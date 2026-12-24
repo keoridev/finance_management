@@ -284,7 +284,7 @@ class ReceiptVisionService {
           '{"merchant": "Название", "items": [{"name": "Товар", "price": 100.0, "categoryId": "cat_groceries", "categoryName": "Продукты", "isImpulseOrJunk": false, "capybaraComment": "текст"}], "total": 100.0, "mainAlert": "текст"}';
 
       final url = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey',
+        'https://generativelanguage.googleapis.com/v1beta/models/${AIRoastService.geminiModel}:generateContent?key=$apiKey',
       );
 
       final request = await client.postUrl(url);
@@ -306,7 +306,7 @@ class ReceiptVisionService {
         ],
         'generationConfig': {
           'temperature': 0.2,
-          'maxOutputTokens': 800,
+          'maxOutputTokens': 4096,
         }
       });
 
@@ -412,7 +412,7 @@ class ReceiptVisionService {
     return null;
   }
 
-  /// Unified vision runner: tries Gemini 1.5/2.0 Flash first, then Cloud Vision OCR
+  /// Unified vision runner: tries Gemini Flash first, then Cloud Vision OCR
   static Future<ParsedReceipt?> analyzeReceiptImage(
     File imageFile, {
     String dreamGoal = 'MacBook Pro M3',

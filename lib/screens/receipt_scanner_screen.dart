@@ -172,20 +172,27 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
           ? widget.controller.savingsGoals.first.title
           : 'MacBook Pro M3';
 
-      // Unified Vision: Gemini Flash 1.5/2.0 and Google Cloud Vision OCR
+      // Unified Vision: Gemini Flash and Google Cloud Vision OCR
       final visionResult = await ReceiptVisionService.analyzeReceiptImage(
         _capturedImage!,
         dreamGoal: dreamGoal,
       );
 
       if (mounted) {
+        // Never substitute sample data for a real photo: it could be saved
+        // as a real expense.
+        final recognised =
+            visionResult != null && visionResult.items.isNotEmpty
+                ? visionResult
+                : null;
         setState(() {
           _isProcessing = false;
-          _currentReceipt = visionResult ??
-              ReceiptVisionService.getPreset('Фрунзе', dreamGoal: dreamGoal);
+          _currentReceipt = recognised;
         });
 
-        if (visionResult != null) {
+        if (recognised == null) {
+          _showRecognitionError();
+        } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               backgroundColor: const Color(0xFF1C1C1E),
@@ -211,10 +218,30 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
         }
       }
     } catch (e) {
+      debugPrint('[ReceiptScanner] Photo processing failed: $e');
       if (mounted) {
-        setState(() => _isProcessing = false);
+        setState(() {
+          _isProcessing = false;
+          if (_capturedImage != null) _currentReceipt = null;
+        });
+        _showRecognitionError();
       }
     }
+  }
+
+  void _showRecognitionError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: const Color(0xFF1C1C1E),
+        behavior: SnackBarBehavior.floating,
+        content: Text(
+          _hasApiKey
+              ? 'Не удалось распознать чек. Проверьте интернет и API-ключ или введите расход вручную.'
+              : 'Чтобы распознавать фото чеков, введите API-ключ.',
+          style: const TextStyle(color: Colors.white, fontSize: 13),
+        ),
+      ),
+    );
   }
 
   void _saveReceiptToARC() {
@@ -653,7 +680,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         SizedBox(
                           height: 48,
                           child: ElevatedButton(
-                            onPressed: _isProcessing ? null : _saveReceiptToARC,
+                            onPressed: _isProcessing || receipt == null ? null : _saveReceiptToARC,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF00C7BE),
                               foregroundColor: Colors.black,

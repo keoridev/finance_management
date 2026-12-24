@@ -26,6 +26,10 @@ class AIRoastResult {
 
 class AIRoastService {
   static const String _prefApiKey = 'arc_ai_roast_api_key';
+
+  /// Gemini model shared by the spending roast and the receipt scanner.
+  /// Google retires old models: a retired ID answers 404 to every request.
+  static const String geminiModel = 'gemini-3.8-flash';
   static const String _prefProvider = 'arc_ai_roast_provider';
 
   static Future<String?> getApiKey() async {
@@ -144,7 +148,7 @@ class AIRoastService {
           '"toxicity": число от 60 до 99}';
 
       final url = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey',
+        'https://generativelanguage.googleapis.com/v1beta/models/$geminiModel:generateContent?key=$apiKey',
       );
 
       final request = await client.postUrl(url);
@@ -160,7 +164,7 @@ class AIRoastService {
         ],
         'generationConfig': {
           'temperature': 0.85,
-          'maxOutputTokens': 400,
+          'maxOutputTokens': 4096,
         }
       });
 
