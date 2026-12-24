@@ -85,6 +85,12 @@ class TransactionGroup extends StatelessWidget {
         for (final c in controller.categories)
           if (c.type == tx.type) c,
       ],
+      photoPath: controller.photoOf(tx.id),
+      onCommentChanged: (text) => controller.updateTransactionComment(tx.id, text),
+      onPhotoChanged: (path) async {
+        final isDone = await controller.setTransactionPhoto(tx.id, path);
+        return (isDone, controller.photoOf(tx.id));
+      },
       onCategoryChanged: (id) => controller.updateTransactionCategory(tx.id, id),
     );
   }

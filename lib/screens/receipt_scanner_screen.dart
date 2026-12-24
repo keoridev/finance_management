@@ -261,7 +261,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
       orElse: () => _currentReceipt!.items.first,
     );
 
+    final id = FinanceController.newTransactionId();
     widget.controller.addTransaction(
+      id: id,
       title: '${_currentReceipt!.merchant}: ${primaryItem.name}',
       amount: _currentReceipt!.totalAmount,
       date: DateTime.now(),
@@ -270,6 +272,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
       accountId: targetAccount,
       note: 'По чеку: ${_currentReceipt!.items.map((i) => "${i.name} (${i.price.toInt()} сом)").join(", ")}',
     );
+    // The photo of a real receipt stays with the payment.
+    final photo = _capturedImage;
+    if (photo != null) widget.controller.setTransactionPhoto(id, photo.path);
 
     Navigator.of(context).pop();
 

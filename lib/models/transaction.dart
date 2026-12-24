@@ -9,7 +9,11 @@ class Transaction {
   final String categoryId;
   final String accountId;
   final String? toAccountId; 
+  /// Where the record came from, e.g. the text of the bank.
   final String? note;
+
+  /// Written by the person.
+  final String? comment;
 
   const Transaction({
     required this.id,
@@ -21,6 +25,7 @@ class Transaction {
     required this.accountId,
     this.toAccountId,
     this.note,
+    this.comment,
   });
 
   Transaction copyWith({
@@ -33,6 +38,7 @@ class Transaction {
     String? accountId,
     String? toAccountId,
     String? note,
+    String? comment,
   }) {
     return Transaction(
       id: id ?? this.id,
@@ -44,6 +50,8 @@ class Transaction {
       accountId: accountId ?? this.accountId,
       toAccountId: toAccountId ?? this.toAccountId,
       note: note ?? this.note,
+      // An empty string removes the comment.
+      comment: comment == null ? this.comment : (comment.isEmpty ? null : comment),
     );
   }
 }

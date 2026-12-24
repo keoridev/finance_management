@@ -7,6 +7,11 @@ import '../models/transaction_type.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'photo_attachment.dart';
+
+/// Saves the photo at the path, or removes it for null. Returns whether it
+/// worked and the path of the photo shown from now on.
+typedef PhotoChanged = Future<(bool, String?)> Function(String? path);
 
 /// Details of a transaction. With [onAmountChanged] the amount can be corrected
 /// in place; the callback returns whether the new amount was accepted.
@@ -19,6 +24,9 @@ class ReceiptDetailModal extends StatefulWidget {
   /// The categories to choose from. Empty when the category cannot be changed.
   final List<TransactionCategory> categories;
   final bool Function(String categoryId)? onCategoryChanged;
+  final String? photoPath;
+  final bool Function(String comment)? onCommentChanged;
+  final PhotoChanged? onPhotoChanged;
 
   const ReceiptDetailModal({
     super.key,
@@ -28,6 +36,9 @@ class ReceiptDetailModal extends StatefulWidget {
     this.onAmountChanged,
     this.categories = const [],
     this.onCategoryChanged,
+    this.photoPath,
+    this.onCommentChanged,
+    this.onPhotoChanged,
   });
 
   static Future<void> show(
@@ -38,6 +49,9 @@ class ReceiptDetailModal extends StatefulWidget {
     bool Function(double amount)? onAmountChanged,
     List<TransactionCategory> categories = const [],
     bool Function(String categoryId)? onCategoryChanged,
+    String? photoPath,
+    bool Function(String comment)? onCommentChanged,
+    PhotoChanged? onPhotoChanged,
   }) {
     HapticFeedback.mediumImpact();
     return showModalBottomSheet(
@@ -51,6 +65,9 @@ class ReceiptDetailModal extends StatefulWidget {
         onAmountChanged: onAmountChanged,
         categories: categories,
         onCategoryChanged: onCategoryChanged,
+        photoPath: photoPath,
+        onCommentChanged: onCommentChanged,
+        onPhotoChanged: onPhotoChanged,
       ),
     );
   }
@@ -62,6 +79,9 @@ class ReceiptDetailModal extends StatefulWidget {
 class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   late Transaction _transaction = widget.transaction;
   final _amountController = TextEditingController();
+  final _commentController = TextEditingController();
+  late String? _photoPath = widget.photoPath;
+  bool _isWriting = false;
   late TransactionCategory? _category = widget.category;
   bool _isChoosingCategory = false;
   bool _isEditing = false;
@@ -79,6 +99,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   @override
   void dispose() {
     _amountController.dispose();
+    _commentController.dispose();
     super.dispose();
   }
 
@@ -128,6 +149,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           'Дата: $_date',
           if (widget.account != null) 'Счёт: ${widget.account!.bankName}',
           if (_category != null) 'Категория: ${_category!.name}',
+          if (_transaction.comment != null) 'Комментарий: ${_transaction.comment}',
         ].join('\n'),
       ),
     );
@@ -181,12 +203,95 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                 _buildRow('Дата', _date),
                 _buildRow('Счёт', widget.account?.bankName ?? 'Счёт удалён'),
                 _buildCategory(),
-                if (note != null && note.isNotEmpty) _buildRow('Заметка', note),
+                _buildComment(),
+                if (note != null && note.isNotEmpty) _buildRow('Источник', note),
+                if (widget.onPhotoChanged != null) ...[
+                  const SizedBox(height: 10),
+                  PhotoAttachment(
+                    path: _photoPath,
+                    onPicked: _changePhoto,
+                    onRemoved: () => _changePhoto(null),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 _buildActions(),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _changePhoto(String? source) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final (isDone, path) = await widget.onPhotoChanged!(source);
+    if (!isDone) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Фото не сохранилось. Проверьте, есть ли место на телефоне')),
+      );
+    }
+    if (mounted) setState(() => _photoPath = path);
+  }
+
+  void _startWriting() {
+    _commentController.text = _transaction.comment ?? '';
+    setState(() => _isWriting = true);
+  }
+
+  void _saveComment() {
+    final text = _commentController.text.trim();
+    if (!widget.onCommentChanged!(text)) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _transaction = _transaction.copyWith(comment: text);
+      _isWriting = false;
+      _isCopied = false;
+    });
+  }
+
+  Widget _buildComment() {
+    final comment = _transaction.comment;
+    if (widget.onCommentChanged == null) {
+      return comment == null ? const SizedBox.shrink() : _buildRow('Комментарий', comment);
+    }
+    if (_isWriting) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: TextField(
+          controller: _commentController,
+          autofocus: true,
+          // Closing the sheet must not lose the text.
+          onTapOutside: (_) => _saveComment(),
+          minLines: 1,
+          maxLines: 4,
+          maxLength: 300,
+          textCapitalization: TextCapitalization.sentences,
+          style: const TextStyle(fontSize: 15, color: Colors.white),
+          decoration: InputDecoration(
+            labelText: 'Комментарий',
+            suffixIcon: IconButton(
+              tooltip: 'Сохранить комментарий',
+              icon: const Icon(Icons.check_rounded, color: AppColors.primary),
+              onPressed: _saveComment,
+            ),
+          ),
+        ),
+      );
+    }
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: _startWriting,
+        child: Row(
+          children: [
+            Expanded(child: _buildRow('Комментарий', comment ?? 'Нет')),
+            const SizedBox(width: 10),
+            Text(
+              comment == null ? 'Написать' : 'Исправить',
+              style: const TextStyle(fontSize: 14, color: AppColors.primary),
+            ),
+          ],
         ),
       ),
     );
@@ -353,7 +458,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 96,
+            width: 104,
             child: Text(
               label,
               style: const TextStyle(

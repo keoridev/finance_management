@@ -867,7 +867,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             const Text(
-              'В копии счета, операции и серия. Сохраните её там, где не потеряется: в заметках или в «Избранном» Telegram.',
+              'В копии счета, операции с комментариями и серия, но без фото. Сохраните её там, где не потеряется: в заметках или в «Избранном» Telegram.',
               style: TextStyle(
                 fontSize: 13,
                 color: Colors.white70,

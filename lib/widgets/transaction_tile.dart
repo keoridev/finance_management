@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/account.dart';
@@ -18,6 +19,9 @@ class TransactionTile extends StatelessWidget {
   final bool Function(double amount)? onAmountChanged;
   final List<TransactionCategory> categories;
   final bool Function(String categoryId)? onCategoryChanged;
+  final String? photoPath;
+  final bool Function(String comment)? onCommentChanged;
+  final PhotoChanged? onPhotoChanged;
 
   /// Shows the date instead of the time, for lists not grouped by day.
   final bool showDate;
@@ -33,6 +37,9 @@ class TransactionTile extends StatelessWidget {
     this.onAmountChanged,
     this.categories = const [],
     this.onCategoryChanged,
+    this.photoPath,
+    this.onCommentChanged,
+    this.onPhotoChanged,
     this.showDate = true,
   });
 
@@ -143,6 +150,9 @@ class TransactionTile extends StatelessWidget {
               onAmountChanged: onAmountChanged,
               categories: categories,
               onCategoryChanged: onCategoryChanged,
+              photoPath: photoPath,
+              onCommentChanged: onCommentChanged,
+              onPhotoChanged: onPhotoChanged,
             );
           }
         },
@@ -184,9 +194,37 @@ class TransactionTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (transaction.comment case final comment?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          comment,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textLight,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                   ],
                 ),
               ),
+              if (photoPath case final path?)
+                Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.file(
+                      File(path),
+                      width: 40,
+                      height: 40,
+                      cacheWidth: 160,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
               const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,

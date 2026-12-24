@@ -14,6 +14,7 @@ import '../models/transaction.dart';
 import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
 import '../models/workout_penalty.dart';
+import '../services/attachment_service.dart';
 import '../services/mbank_parser_service.dart';
 import '../services/merchant_memory_service.dart';
 import '../services/nbkr_rates_service.dart';
@@ -302,7 +303,7 @@ class FinanceController extends ChangeNotifier {
         final matchesTitle = t.title.toLowerCase().contains(query);
         final matchesCategory =
             category?.name.toLowerCase().contains(query) ?? false;
-        final matchesNote = t.note?.toLowerCase().contains(query) ?? false;
+        final matchesNote = '${t.note ?? ''} ${t.comment ?? ''}'.toLowerCase().contains(query);
         if (!matchesTitle && !matchesCategory && !matchesNote) {
           return false;
         }
@@ -458,7 +459,7 @@ class FinanceController extends ChangeNotifier {
   }
 
   static int _txCounter = 0;
-  static String _generateTxId() =>
+  static String newTransactionId() =>
       'tx_${DateTime.now().microsecondsSinceEpoch}_${_txCounter++}';
 
   void addTransaction({
@@ -470,12 +471,13 @@ class FinanceController extends ChangeNotifier {
     required String accountId,
     String? toAccountId,
     String? note,
+    String? comment,
     bool isAutoBank = false,
     String? id,
   }) {
     categoryId = _resolveCategoryId(categoryId, type);
     final newTransaction = Transaction(
-      id: id ?? _generateTxId(),
+      id: id ?? newTransactionId(),
       title: title,
       amount: amount,
       date: date,
@@ -484,6 +486,7 @@ class FinanceController extends ChangeNotifier {
       accountId: accountId,
       toAccountId: toAccountId,
       note: note,
+      comment: comment,
     );
 
     // Update account balances
@@ -577,7 +580,7 @@ class FinanceController extends ChangeNotifier {
     _savingsGoals[0] = goal.copyWith(currentAmount: goal.currentAmount + change);
     _insertTransaction(
       Transaction(
-        id: _generateTxId(),
+        id: newTransactionId(),
         title: 'Округление: ${goal.title}',
         amount: change,
         date: date,
@@ -638,6 +641,31 @@ class FinanceController extends ChangeNotifier {
     _saveToStorage();
     notifyListeners();
     return true;
+  }
+
+  /// Saves the text of the person. An empty one removes it.
+  bool updateTransactionComment(String id, String comment) {
+    final index = _transactions.indexWhere((t) => t.id == id);
+    if (index == -1) return false;
+    _transactions[index] = _transactions[index].copyWith(comment: comment.trim());
+    _saveToStorage();
+    notifyListeners();
+    return true;
+  }
+
+  /// Path to the photo of a transaction, or null.
+  String? photoOf(String transactionId) => AttachmentService.pathOf(transactionId);
+
+  /// Copies the photo from [sourcePath], or removes the photo when it is null.
+  Future<bool> setTransactionPhoto(String id, String? sourcePath) async {
+    var isDone = true;
+    if (sourcePath == null) {
+      await AttachmentService.remove(id);
+    } else {
+      isDone = await AttachmentService.save(id, sourcePath);
+    }
+    if (!_isDisposed) notifyListeners();
+    return isDone;
   }
 
   /// Moves a transaction to another category and remembers it for this shop.
@@ -795,6 +823,7 @@ class FinanceController extends ChangeNotifier {
   /// Permanently removes a transaction from archive (cannot be restored)
   void permanentlyDeleteTransaction(String id) {
     _archivedTransactions.removeWhere((t) => t.id == id);
+    AttachmentService.remove(id);
     HapticFeedback.selectionClick();
     _saveToStorage();
     notifyListeners();
@@ -802,6 +831,9 @@ class FinanceController extends ChangeNotifier {
 
   /// Completely empties the archive of deleted transactions
   void clearArchive() {
+    for (final tx in _archivedTransactions) {
+      AttachmentService.remove(tx.id);
+    }
     _archivedTransactions.clear();
     HapticFeedback.heavyImpact();
     _saveToStorage();
@@ -833,7 +865,7 @@ class FinanceController extends ChangeNotifier {
     _transactions.insert(
       0,
       Transaction(
-        id: _generateTxId(),
+        id: newTransactionId(),
         title: 'Копилка: ${current.title}',
         amount: amount,
         date: DateTime.now(),
@@ -1199,6 +1231,7 @@ class FinanceController extends ChangeNotifier {
     invalidateCapybaraHealthCache();
     _savingsGoals = [];
     await StorageService.clearAll();
+    await AttachmentService.clear();
     _saveToStorage();
     notifyListeners();
   }
@@ -1504,6 +1537,8 @@ class FinanceController extends ChangeNotifier {
         _winterShields = data['winterShields'] as int;
       }
     }
+
+    await AttachmentService.init();
 
     try {
       final prefs = await SharedPreferences.getInstance();

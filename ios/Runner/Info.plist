@@ -25,9 +25,9 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Камера нужна, чтобы сфотографировать чек и распознать покупки.</string>
+	<string>Камера нужна, чтобы снять чек или добавить фото к операции.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Доступ к фото нужен, чтобы выбрать снимок чека из галереи.</string>
+	<string>Доступ к фото нужен, чтобы выбрать снимок чека или картинку для операции.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

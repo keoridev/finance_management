@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'add_bank_account_modal.dart';
 import 'create_category_modal.dart';
+import 'photo_attachment.dart';
 import 'glass_container.dart';
 import 'transaction_success_overlay.dart';
 
@@ -55,7 +56,8 @@ class AddTransactionModal extends StatefulWidget {
 class _AddTransactionModalState extends State<AddTransactionModal> {
   final _amountController = TextEditingController();
   final _titleController = TextEditingController();
-  final _noteController = TextEditingController();
+  final _commentController = TextEditingController();
+  String? _photoPath;
   final _amountFocusNode = FocusNode();
 
   late TransactionType _selectedType;
@@ -77,10 +79,6 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
     if (widget.initialTitle != null && widget.initialTitle!.isNotEmpty) {
       _titleController.text = widget.initialTitle!;
     }
-    if (widget.initialNote != null && widget.initialNote!.isNotEmpty) {
-      _noteController.text = widget.initialNote!;
-    }
-
   }
 
   void _updateDefaultCategory() {
@@ -97,7 +95,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
     _amountFocusNode.dispose();
     _amountController.dispose();
     _titleController.dispose();
-    _noteController.dispose();
+    _commentController.dispose();
     super.dispose();
   }
 
@@ -136,17 +134,30 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
           (_selectedType == TransactionType.expense ? 'Расход' : 'Доход');
     }
 
+    final id = FinanceController.newTransactionId();
     widget.controller.addTransaction(
+      id: id,
       title: title,
       amount: amount,
       date: _selectedDate,
       type: _selectedType,
       categoryId: _selectedCategoryId,
       accountId: _selectedAccountId,
-      note: _noteController.text.trim().isEmpty
+      note: widget.initialNote,
+      comment: _commentController.text.trim().isEmpty
           ? null
-          : _noteController.text.trim(),
+          : _commentController.text.trim(),
     );
+    final photo = _photoPath;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (photo != null) {
+      widget.controller.setTransactionPhoto(id, photo).then((isDone) {
+        if (isDone) return;
+        messenger?.showSnackBar(
+          const SnackBar(content: Text('Операция записана, но фото не сохранилось')),
+        );
+      });
+    }
 
     Navigator.of(context).pop();
 
@@ -484,8 +495,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 filled: true,
                 fillColor: AppColors.surfaceElevated,
                 hintText: _selectedType == TransactionType.income
-                    ? 'Комментарий (Зарплата, Перевод...)'
-                    : 'Комментарий (Обед, Такси, Кофе...)',
+                    ? 'Название: зарплата, перевод'
+                    : 'Название: обед, такси, кофе',
                 hintStyle: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 13,
@@ -500,7 +511,41 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _commentController,
+              minLines: 1,
+              maxLines: 3,
+              inputFormatters: [LengthLimitingTextInputFormatter(300)],
+              textCapitalization: TextCapitalization.sentences,
+              style: const TextStyle(fontSize: 14, color: Colors.white),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: AppColors.surfaceElevated,
+                hintText: 'Комментарий, если нужен',
+                hintStyle: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            PhotoAttachment(
+              path: _photoPath,
+              onPicked: (path) {
+                if (mounted) setState(() => _photoPath = path);
+              },
+              onRemoved: () => setState(() => _photoPath = null),
+            ),
+            const SizedBox(height: 10),
 
             // Select Bank Account Header (Clean single plus)
             Row(

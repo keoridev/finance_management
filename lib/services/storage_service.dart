@@ -80,6 +80,7 @@ class StorageService {
           'accountId': t.accountId.toString(),
           'toAccountId': t.toAccountId?.toString(),
           'note': t.note?.toString(),
+          'comment': t.comment,
         }).toList();
 
         final catList = categories.map((c) => {
@@ -139,6 +140,7 @@ class StorageService {
           'accountId': t.accountId.toString(),
           'toAccountId': t.toAccountId?.toString(),
           'note': t.note?.toString(),
+          'comment': t.comment,
         }).toList();
 
         try { await prefs.setString(_keyAccounts, jsonEncode(accList)); } catch (_) {}
@@ -272,6 +274,7 @@ class StorageService {
             categoryId: m['categoryId'] as String? ?? 'cat_other_expense',
             accountId: m['accountId'] as String? ?? 'acc_mbank',
             toAccountId: m['toAccountId'] as String?,
+            comment: m['comment'] as String?,
             note: m['note'] as String?,
           );
         }).toList();
@@ -298,6 +301,7 @@ class StorageService {
             categoryId: m['categoryId'] as String? ?? 'cat_other_expense',
             accountId: m['accountId'] as String? ?? 'acc_mbank',
             toAccountId: m['toAccountId'] as String?,
+            comment: m['comment'] as String?,
             note: m['note'] as String?,
           );
         }).toList();

@@ -18,7 +18,7 @@ class DatabaseService {
   DatabaseService._internal();
 
   static const String dbName = 'arc_finance_v2.db';
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
 
   Database? _db;
 
@@ -50,6 +50,7 @@ class DatabaseService {
           category_id TEXT NOT NULL,
           account_id TEXT NOT NULL,
           to_account_id TEXT,
+          comment TEXT,
           note TEXT
         )
       ''');
@@ -104,6 +105,17 @@ class DatabaseService {
       await db.execute('ALTER TABLE recurring_payments ADD COLUMN icon INTEGER');
       await db.execute('ALTER TABLE recurring_payments ADD COLUMN anchor_day INTEGER');
     }
+    if (oldVersion < 3) {
+      // The archive is missing in the oldest databases and is created later.
+      final tables = await db.query(
+        'sqlite_master',
+        columns: ['name'],
+        where: "type = 'table' AND name IN ('transactions', 'archived_transactions')",
+      );
+      for (final table in tables) {
+        await db.execute('ALTER TABLE ${table['name']} ADD COLUMN comment TEXT');
+      }
+    }
   }
 
   static Future<void> _onConfigure(Database db) async {
@@ -142,6 +154,7 @@ class DatabaseService {
         category_id TEXT NOT NULL,
         account_id TEXT NOT NULL,
         to_account_id TEXT,
+        comment TEXT,
         note TEXT
       )
     ''');
@@ -160,6 +173,7 @@ class DatabaseService {
         category_id TEXT NOT NULL,
         account_id TEXT NOT NULL,
         to_account_id TEXT,
+        comment TEXT,
         note TEXT
       )
     ''');
@@ -345,6 +359,7 @@ class DatabaseService {
           'account_id': t.accountId,
           'to_account_id': t.toAccountId,
           'note': t.note,
+          'comment': t.comment,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       await batchTx.commit(noResult: true);
@@ -364,6 +379,7 @@ class DatabaseService {
             'account_id': t.accountId,
             'to_account_id': t.toAccountId,
             'note': t.note,
+            'comment': t.comment,
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
         await batchArchived.commit(noResult: true);
@@ -529,6 +545,7 @@ class DatabaseService {
         categoryId: m['category_id'] as String? ?? 'cat_other_expense',
         accountId: m['account_id'] as String? ?? 'acc_mbank',
         toAccountId: m['to_account_id'] as String?,
+        comment: m['comment'] as String?,
         note: m['note'] as String?,
       );
     }).toList();
@@ -546,6 +563,7 @@ class DatabaseService {
         categoryId: m['category_id'] as String? ?? 'cat_other_expense',
         accountId: m['account_id'] as String? ?? 'acc_mbank',
         toAccountId: m['to_account_id'] as String?,
+        comment: m['comment'] as String?,
         note: m['note'] as String?,
       );
     }).toList();
