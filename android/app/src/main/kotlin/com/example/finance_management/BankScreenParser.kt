@@ -108,6 +108,13 @@ object BankScreenParser {
             "за (?:январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр|месяц|недел|сегодня)|" +
             "приз|акци|скидк|выигра|курс|покупк|продаж|плат[её]ж|перевод|оплат|цена|стоимость|комисси|(?:^|\\s)(?:до|от)\\s*$"
     )
+    /** Adverts call to do something: «Закажите карту», «Откройте счёт». */
+    private val ADVERT = Regex(
+        "оформи|закаж|получи(?:те)?(?![а-яё])|открой|подключи|пригласи|успей|выгодн|бесплатн|подар|рефинанс|за[йё]м|" +
+            "предложени|новинк|%|годовых"
+    )
+    private val ADVERT_BELOW = Regex("%|годовых|на срок|на любые|в месяц|без залога|без справок")
+
     private val TOTAL = Regex("общий|всего|итого|все счета|все карты|жалпы")
     private val ACCOUNT_LABEL = Regex("баланс|доступно|остаток|сч[её]т|карт|кошел|калдык|эсеп")
     private val HIDDEN_SUM = Regex("^[•*·●∙]{2,}\\s*(?:сом|kgs|⃀|[сc])?$|показать баланс")
@@ -153,7 +160,9 @@ object BankScreenParser {
         // No card numbers: take the sum next to «Баланс», «Доступно», «Счёт».
         val som = sums.filter { lines[it].money!!.currency == "KGS" && lines[it].money!!.sign >= 0 }
         val labelled = som.filter { ACCOUNT_LABEL.containsMatchIn(contextOf(lines, it)) }
-        val own = labelled.firstOrNull { !TOTAL.containsMatchIn(contextOf(lines, it)) } ?: labelled.firstOrNull()
+        // «Доступно» and «Баланс» say more than the word «карта» nearby.
+        val own = labelled.firstOrNull { BALANCE_WORD.containsMatchIn(contextOf(lines, it)) && !TOTAL.containsMatchIn(contextOf(lines, it)) }
+            ?: labelled.firstOrNull { !TOTAL.containsMatchIn(contextOf(lines, it)) } ?: labelled.firstOrNull()
             // The main screen often shows the sum alone, in large print. Below
             // the first line of the operations a sum is no longer the balance,
             // and several such sums are prices of a shop.
@@ -161,6 +170,7 @@ object BankScreenParser {
                 som.filter { i ->
                     val money = lines[i].money!!
                     money.sign == 0 && (end == null || i < end) &&
+                        lines.getOrNull(i + 1)?.let { ADVERT_BELOW.containsMatchIn(it.lower) } != true &&
                         lines[i].text.length - (money.end - money.start) <= 1
                 }.singleOrNull()
             }
@@ -174,12 +184,14 @@ object BankScreenParser {
     /** The text of the line before the sum and the line above it. */
     private fun contextOf(lines: List<Line>, i: Int): String {
         val own = lines[i].money!!.labelIn(lines[i].text)
-        val above = lines.getOrNull(i - 1)?.takeIf { it.money == null }?.lower ?: ""
+        // The name of a tab, such as «Платежи», says nothing about the sum.
+        val above = lines.getOrNull(i - 1)?.takeIf { it.money == null && !isTab(it.lower) }?.lower ?: ""
         return "$above $own"
     }
 
     private fun isForeignToAccounts(lines: List<Line>, i: Int): Boolean =
         NOT_A_BALANCE.containsMatchIn(contextOf(lines, i)) ||
+            ADVERT.containsMatchIn(contextOf(lines, i)) ||
             NOT_A_BALANCE.containsMatchIn(lines[i].lower.substring(lines[i].money!!.end.coerceAtMost(lines[i].lower.length)))
 
     /**

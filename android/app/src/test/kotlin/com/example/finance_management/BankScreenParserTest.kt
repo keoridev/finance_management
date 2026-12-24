@@ -182,4 +182,15 @@ class BankScreenParserTest {
         assertTrue(BankScreenParser.isBalanceHidden(screen("Главная", "Баланс", "•••• с", "Платежи")))
         assertFalse(BankScreenParser.isBalanceHidden(screen("Главная", "Visa", "•• 1234", "Платежи")))
     }
+
+    @Test
+    fun `adverts never become the balance`() {
+        fun balance(vararg texts: String) = BankScreenParser.accounts(texts.toList()).map { it.balance }
+        val tabs = arrayOf("Главная", "Платежи")
+        assertEquals(listOf(4350.0), balance(*tabs, "Закажите карту", "500 с", "Доступно", "4 350 с", "Откройте счёт", "1 000 с"))
+        assertEquals(listOf(4350.0), balance(*tabs, "Карта с дизайном", "300 с", "Баланс", "4 350 с"))
+        assertEquals(listOf(4350.0), balance(*tabs, "4 350 с", "Деньги на отпуск", "300 000 сом", "под 18% годовых"))
+        assertTrue(balance(*tabs, "Рефинансируйте", "300 000 сом").isEmpty())
+        assertTrue(balance(*tabs, "Деньги на отпуск", "300 000 сом", "на срок до 3 лет").isEmpty())
+    }
 }
