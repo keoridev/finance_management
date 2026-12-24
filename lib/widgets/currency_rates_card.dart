@@ -301,7 +301,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                 ),
                 Text(
                   _toKgs ? _selectedRate.code : 'сом',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -321,7 +321,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   color: Colors.white.withValues(alpha: 0.08),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.swap_vert_rounded, color: AppColors.primary, size: 20),
+                child: Icon(Icons.swap_vert_rounded, color: AppColors.primary, size: 20),
               ),
             ),
           ),

@@ -118,21 +118,21 @@ class TransactionTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: const Color(0xFFF0B04A).withValues(alpha: 0.22),
+          color: AppColors.primary.withValues(alpha: 0.22),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               'В архив',
               style: TextStyle(
-                color: Color(0xFFF0B04A),
+                color: AppColors.primary,
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
               ),
             ),
             SizedBox(width: 8),
-            Icon(Icons.archive_outlined, color: Color(0xFFF0B04A), size: 22),
+            Icon(Icons.archive_outlined, color: AppColors.primary, size: 22),
           ],
         ),
       ),
@@ -230,7 +230,7 @@ class TransactionTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    CurrencyFormatter.formatExact(
+                    CurrencyFormatter.format(
                       isIncome ? transaction.amount : -transaction.amount,
                       showSign: true,
                     ),

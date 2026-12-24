@@ -17,22 +17,35 @@ class CurrencyFormatter {
     decimalDigits: 2,
   );
 
+  /// Set by AppearanceSettings.
+  static bool showTyiyn = true;
+
+  static bool hasTyiyn(double amount) => (amount * 100).round() % 100 != 0;
+
+  /// Shows tyiyn when there are any: «25,50 сом», but «25 сом». A sum is never
+  /// rounded up: hidden tyiyn are cut off.
   static String format(
     double amount, {
     bool showSign = false,
-    bool withDecimals = false,
+    bool? withDecimals,
     String? currency,
   }) {
+    final decimals = withDecimals ?? (showTyiyn && hasTyiyn(amount));
+    // 819.9999999 is an artefact of doubles, not 819 сом.
+    final tyiyn = (amount.abs() * 100).round();
+    final value = decimals ? tyiyn / 100 : (tyiyn ~/ 100).toDouble();
+
     final NumberFormat formatter;
     if (currency == null || currency == defaultCurrency) {
-      formatter = withDecimals ? _decimalFormatter : _formatter;
+      formatter = decimals ? _decimalFormatter : _formatter;
     } else {
-      formatter = withDecimals
-          ? NumberFormat.currency(locale: 'ru_RU', symbol: currency, decimalDigits: 2)
-          : NumberFormat.currency(locale: 'ru_RU', symbol: currency, decimalDigits: 0);
+      formatter = NumberFormat.currency(
+        locale: 'ru_RU',
+        symbol: currency,
+        decimalDigits: decimals ? 2 : 0,
+      );
     }
-
-    final formatted = formatter.format(amount.abs()).trim();
+    final formatted = formatter.format(value).trim();
 
     if (showSign) {
       if (amount > 0) {
@@ -42,29 +55,6 @@ class CurrencyFormatter {
       }
     }
     return formatted;
-  }
-
-  /// Shows tyiyn when there are any: «25,50 сом», but «25 сом».
-  static String formatExact(
-    double amount, {
-    bool showSign = false,
-    String? currency,
-  }) => format(
-    amount,
-    showSign: showSign,
-    currency: currency,
-    withDecimals: (amount * 100).round() % 100 != 0,
-  );
-
-  /// Compact formatting (e.g., 14.5K сом)
-  static String formatCompact(double amount, {String? currency}) {
-    final symbol = currency ?? defaultCurrency;
-    if (amount >= 1000000) {
-      return '${(amount / 1000000).toStringAsFixed(1)}M $symbol';
-    } else if (amount >= 1000) {
-      return '${(amount / 1000).toStringAsFixed(1)}K $symbol';
-    }
-    return format(amount, currency: symbol);
   }
 }
 

@@ -136,6 +136,14 @@ object BankScreenParser {
         return accountsIn(joined.map { Line(it, Money.findAll(it).firstOrNull() ?: bareSum(it), maskOf(it)) })
     }
 
+    /** The sum that begins in the text number [index]. */
+    fun sumAt(texts: List<String>, index: Int): Double? {
+        val line = joinSplitSums(texts.drop(index)).firstOrNull() ?: return null
+        val money = Money.findAll(line).firstOrNull()
+        return if (money != null) money.amount.takeIf { money.sign >= 0 && money.currency == "KGS" }
+        else Money.plainNumber(line)?.takeIf { !line.startsWith("-") && !line.startsWith("−") }
+    }
+
     private val BARE_SUM = Regex("^(?:\\d{1,3}(?:[ ,]\\d{3})+(?:[.,]\\d{1,2})?|\\d+[.,]\\d{2})$")
 
     private fun bareSum(text: String): Money? =
@@ -414,6 +422,13 @@ object BankScreenParser {
                 if (isFraction) {
                     line += next
                     i++
+                } else if (next == "," || next == ".") {
+                    // «5 190» + «,» + «66»
+                    val tyiyn = texts.getOrNull(i + 2)?.let { Money.clean(it).trim() }
+                    if (tyiyn != null && FRACTION.matches(tyiyn) && tyiyn.first().isDigit()) {
+                        line += next + tyiyn
+                        i += 2
+                    }
                 }
                 val currency = texts.getOrNull(i + 1)?.trim()
                 if (currency != null && ONLY_CURRENCY.matches(currency)) {

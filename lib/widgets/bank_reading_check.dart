@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../services/widget_launch_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'glass_container.dart';
+import 'surface_list.dart';
 
-/// Tells whether the screens of the banks are being read and, if not, why.
+/// Tells for every bank whether its screens are being read and, if not, why.
 class BankReadingCheck extends StatelessWidget {
   /// "on", "off" or "stuck", see WidgetLaunchService.getAccessibilityState.
   final String state;
@@ -12,37 +14,139 @@ class BankReadingCheck extends StatelessWidget {
   /// The last screens, newest first.
   final List<Map<String, dynamic>> log;
 
-  const BankReadingCheck({super.key, required this.state, required this.log});
+  /// Banks of the accounts in the app.
+  final Set<String> ownBanks;
 
-  static String explain(String state, List<Map<String, dynamic>> log) {
-    if (state == 'stuck') {
-      return 'Доступ включён, но Android не запустил чтение. Выключите ARC Finance '
-          'в специальных возможностях и включите снова.';
-    }
-    if (state != 'on') {
-      return 'Чтение экрана выключено. Если переключатель в настройках серый, '
+  /// Banks where the person has pointed to the balance.
+  final Set<String> taughtBanks;
+  final VoidCallback? onChanged;
+
+  const BankReadingCheck({
+    super.key,
+    required this.state,
+    required this.log,
+    this.ownBanks = const {},
+    this.taughtBanks = const {},
+    this.onChanged,
+  });
+
+  /// Why nothing is read at all, or null when the reading is on.
+  static String? explainState(String state) => switch (state) {
+    'on' => null,
+    'stuck' =>
+      'Доступ включён, но Android не запустил чтение. Выключите ARC Finance '
+          'в специальных возможностях и включите снова.',
+    _ =>
+      'Чтение экрана выключено. Если переключатель в настройках серый, '
           'откройте «О приложении» ARC Finance, нажмите три точки вверху и '
-          'выберите «Разрешить ограниченные настройки».';
+          'выберите «Разрешить ограниченные настройки».',
+  };
+
+  /// What happened with the screens of one bank, newest first.
+  static String explainBank(List<Map<String, dynamic>> screens) {
+    if (screens.isEmpty) {
+      return 'Экран ещё не видели. Откройте банк, подождите пару секунд на '
+          'главном экране и вернитесь сюда.';
     }
-    if (log.isEmpty) {
-      return 'Чтение включено, но ни одного экрана банка приложение ещё не видело. '
-          'Откройте банк, подождите пару секунд на главном экране и вернитесь сюда.';
-    }
-    // The way back to this screen may pass other screens of the bank.
-    final last = log.firstWhere((e) => e['result'] == 'balance', orElse: () => log.first);
-    final bank = last['bank'];
+    // The way back to the app may pass other screens of the bank.
+    final last = screens.firstWhere((e) => e['result'] == 'balance', orElse: () => screens.first);
     return switch (last['result']) {
-      'balance' => 'Баланс $bank прочитан.',
-      'receipt' => 'Последним в $bank прочитан чек. Для баланса откройте главный экран банка.',
-      'hidden' => 'В $bank суммы скрыты. Покажите баланс в самом банке, обычно это значок глаза.',
-      'empty' => '$bank не отдаёт текст экрана другим приложениям. Баланс можно получать '
-          'из уведомлений или вписать самому.',
-      'no_balance' => '$bank открыт, но баланс на экране не найден. Скопируйте отчёт и отправьте '
-          'разработчику.',
-      _ => '$bank прочитан, но это не похоже на главный экран. Если это был он, скопируйте '
-          'отчёт и отправьте разработчику.',
+      'balance' => 'Баланс прочитан.',
+      'receipt' => 'Прочитан чек. Для баланса откройте главный экран банка.',
+      'hidden' => 'Суммы скрыты. Покажите баланс в самом банке, обычно это значок глаза.',
+      'empty' =>
+        'Банк не отдаёт текст экрана другим приложениям. Баланс можно получать '
+            'из уведомлений или вписать в «Банки и счета».',
+      'no_balance' => 'Экран прочитан, но где на нём баланс, непонятно. Покажите сами.',
+      _ => 'Экран прочитан, но это не похоже на главный. Если это был он, покажите, где баланс.',
     };
   }
+
+  static bool _isRead(List<Map<String, dynamic>> screens) =>
+      screens.any((e) => e['result'] == 'balance');
+
+  /// The places of a screen that may hold the balance: (above, sum, below).
+  static List<(String, String, String)> placesOf(Map<String, dynamic> screen) {
+    final texts = (screen['texts'] as List? ?? const []).cast<String>();
+    String at(int i) => i >= 0 && i < texts.length ? texts[i] : '';
+    final isSum = RegExp(r'^[^\d•*]{0,24}\d[\d .,]*(?:сом|kgs|som|⃀|[сc])?\.?$', caseSensitive: false);
+    return [
+      for (var i = 0; i < texts.length; i++)
+        if (isSum.hasMatch(texts[i].trim())) (at(i - 1), texts[i], at(i + 1)),
+    ];
+  }
+
+  Future<void> _teach(BuildContext context, String bank, List<Map<String, dynamic>> screens) async {
+    final screen = screens.firstWhere((e) => placesOf(e).isNotEmpty);
+    final place = await SheetFrame.show<(String, String, String)>(
+      context,
+      title: 'Где баланс $bank?',
+      child: Builder(
+        builder: (sheet) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Это суммы с последнего экрана банка по порядку, сверху вниз. Вместо цифр '
+              'нули: сами суммы приложение здесь не хранит. Нажмите ту, что стоит на '
+              'месте баланса.',
+              style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            for (final place in placesOf(screen))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.of(sheet).pop(place),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (place.$1.isNotEmpty) _neighbour(place.$1),
+                          Text(
+                            place.$2,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                          if (place.$3.isNotEmpty) _neighbour(place.$3),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (place == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final isSaved = await WidgetLaunchService.teachBalance(bank, place.$1, place.$3);
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          isSaved
+              ? 'Запомнили. Откройте $bank ещё раз, баланс обновится'
+              : 'Не удалось запомнить. Попробуйте ещё раз',
+        ),
+      ),
+    );
+    onChanged?.call();
+  }
+
+  static Widget _neighbour(String text) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+  );
 
   static String report(String state, List<Map<String, dynamic>> log) => [
     'Чтение экрана: $state',
@@ -95,9 +199,8 @@ class BankReadingCheck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isRead = state == 'on' && log.any((e) => e['result'] == 'balance');
-    final time = (log.firstOrNull?['timestamp'] as num?)?.toInt();
-    final at = time == null ? null : DateTime.fromMillisecondsSinceEpoch(time);
+    final problem = explainState(state);
+    final banks = {...ownBanks, for (final e in log) e['bank'] as String};
 
     return GlassContainer(
       borderRadius: BorderRadius.circular(20),
@@ -105,31 +208,88 @@ class BankReadingCheck extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            isRead ? 'Чтение работает' : 'Баланс пока не прочитан',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: isRead ? AppColors.income : AppColors.primary,
-            ),
+          const Text(
+            'Что прочитано',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white),
           ),
-          const SizedBox(height: 6),
-          Text(
-            explain(state, log),
-            style: const TextStyle(fontSize: 14, height: 1.4, color: Colors.white),
-          ),
-          if (at != null) ...[
-            const SizedBox(height: 6),
+          if (problem != null) ...[
+            const SizedBox(height: 8),
             Text(
-              'Последний экран: ${AppDateFormatter.formatShortDate(at)}, ${AppDateFormatter.formatTime(at)}',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              problem,
+              style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.expense),
             ),
+          ],
+          for (final bank in banks)
+            _buildBank(context, bank, [
+              for (final e in log)
+                if (e['bank'] == bank) e,
+            ]),
+          if (log.isNotEmpty)
             TextButton(
               style: TextButton.styleFrom(padding: EdgeInsets.zero),
               onPressed: () => _showReport(context),
               child: const Text('Посмотреть отчёт'),
             ),
-          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBank(BuildContext context, String bank, List<Map<String, dynamic>> screens) {
+    final isRead = _isRead(screens);
+    final time = (screens.firstOrNull?['timestamp'] as num?)?.toInt();
+    final at = time == null ? null : DateTime.fromMillisecondsSinceEpoch(time);
+    final isTaught = taughtBanks.contains(bank);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  bank,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: isRead ? AppColors.income : AppColors.iosYellow,
+                  ),
+                ),
+              ),
+              if (at != null)
+                Text(
+                  '${AppDateFormatter.formatShortDate(at)}, ${AppDateFormatter.formatTime(at)}',
+                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            explainBank(screens),
+            style: const TextStyle(fontSize: 14, height: 1.4, color: Colors.white),
+          ),
+          Wrap(
+            spacing: 12,
+            children: [
+              if (screens.any((e) => placesOf(e).isNotEmpty))
+                TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () => _teach(context, bank, screens),
+                  child: Text(isRead ? 'Баланс неверный' : 'Показать, где баланс'),
+                ),
+              if (isTaught)
+                TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () async {
+                    await WidgetLaunchService.forgetBalance(bank);
+                    onChanged?.call();
+                  },
+                  child: const Text('Забыть моё место'),
+                ),
+            ],
+          ),
         ],
       ),
     );

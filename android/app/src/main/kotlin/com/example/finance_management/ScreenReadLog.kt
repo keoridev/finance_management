@@ -11,14 +11,17 @@ import org.json.JSONObject
  */
 object ScreenReadLog {
     private const val KEY = "arc_bank_screen_log"
-    private const val MAX_SCREENS = 4
+    /** Kept for every bank, so that one bank does not push out another. */
+    private const val MAX_SCREENS = 3
     private const val MAX_TEXTS = 80
     private const val MAX_LENGTH = 80
     private val DIGIT = Regex("\\d")
     private var lastWritten: String? = null
 
+    fun hideDigits(text: String): String = DIGIT.replace(text.take(MAX_LENGTH), "0")
+
     fun add(context: Context, bank: String, pkg: String, texts: List<String>, result: String) {
-        val hidden = texts.take(MAX_TEXTS).map { DIGIT.replace(it.take(MAX_LENGTH), "0") }
+        val hidden = texts.take(MAX_TEXTS).map(::hideDigits)
         // The same screen is read many times.
         val signature = "$pkg|$result|${hidden.hashCode()}"
         if (signature == lastWritten) return
@@ -37,7 +40,12 @@ object ScreenReadLog {
             JSONArray()
         }
         val all = JSONArray().put(entry)
-        for (i in 0 until minOf(old.length(), MAX_SCREENS - 1)) all.put(old.getJSONObject(i))
+        var ofThisBank = 1
+        for (i in 0 until old.length()) {
+            val screen = old.getJSONObject(i)
+            if (screen.optString("bank") == bank && ++ofThisBank > MAX_SCREENS) continue
+            all.put(screen)
+        }
         prefs(context).edit().putString(KEY, all.toString()).apply()
     }
 

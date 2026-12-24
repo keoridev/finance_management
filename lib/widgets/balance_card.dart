@@ -65,7 +65,7 @@ class BalanceCard extends StatelessWidget {
               ],
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 10),
             child: FeltOrnament(color: AppColors.capybaraCopper),
           ),

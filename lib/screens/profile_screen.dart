@@ -181,7 +181,7 @@ class _MoodCard extends StatelessWidget {
                   face == CapybaraFace.happy || face == CapybaraFace.calm,
             ),
           ),
-          const RotatedBox(
+          RotatedBox(
             quarterTurns: 2,
             child: FeltOrnament(color: AppColors.capybaraCopper, height: 22),
           ),

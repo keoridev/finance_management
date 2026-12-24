@@ -150,7 +150,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
               ),
             ),
           ),
-          const FeltOrnament(color: AppColors.capybaraCopper, height: 16),
+          FeltOrnament(color: AppColors.capybaraCopper, height: 16),
           Container(
             color: AppColors.capybaraCopper,
             padding: const EdgeInsets.all(10),

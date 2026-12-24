@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/splash_screen.dart';
 import 'services/merchant_memory_service.dart';
 import 'services/widget_launch_service.dart';
+import 'state/appearance_settings.dart';
 import 'state/finance_controller.dart';
 import 'theme/app_theme.dart';
 
@@ -10,6 +11,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await MerchantMemoryService.init();
+  await AppearanceSettings.instance.load();
   final controller = FinanceController();
   await controller.loadFromStorage();
 
@@ -42,14 +44,28 @@ class _FinanceAppState extends State<FinanceApp> {
   @override
   void initState() {
     super.initState();
+    AppearanceSettings.instance.addListener(_repaint);
     _controller = widget.controller ?? FinanceController();
     if (widget.controller == null) {
       _controller.loadFromStorage();
     }
   }
 
+  /// Colours and sums are read directly by the widgets, so all of them are
+  /// built again. The open screens stay open.
+  void _repaint() {
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    AppearanceSettings.instance.removeListener(_repaint);
     if (widget.controller == null) {
       _controller.dispose();
     }

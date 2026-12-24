@@ -1,0 +1,181 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../state/appearance_settings.dart';
+import '../theme/app_colors.dart';
+import '../utils/formatters.dart';
+import '../widgets/balance_card.dart';
+import '../widgets/surface_list.dart';
+
+class AppearanceScreen extends StatelessWidget {
+  const AppearanceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = AppearanceSettings.instance;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('Оформление')),
+      body: ListenableBuilder(
+        listenable: settings,
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            // An example, not the money of the person.
+            BalanceCard(
+              title: 'Так будет выглядеть баланс',
+              totalBalance: 12345.67,
+              periodIncome: 5000,
+              periodExpense: 820.5,
+              periodLabel: 'Пример',
+            ),
+            const SizedBox(height: 24),
+            _header('Цвет'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 12,
+              children: [
+                for (final accent in AppAccent.values)
+                  _Swatch(
+                    accent: accent,
+                    isSelected: accent == settings.accent,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      settings.setAccent(accent);
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            _header('Суммы'),
+            const SizedBox(height: 8),
+            SurfaceList(
+              children: [
+                SurfaceRow.toggle(
+                  icon: Icons.toll_rounded,
+                  title: 'Показывать тыйыны',
+                  subtitle: settings.showTyiyn
+                      ? 'Суммы видны точно: ${CurrencyFormatter.format(820.5)}'
+                      : 'Тыйыны скрыты, но считаются: ${CurrencyFormatter.format(820.5)}',
+                  value: settings.showTyiyn,
+                  onChanged: settings.setShowTyiyn,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            _header('Главный экран'),
+            const SizedBox(height: 4),
+            const Text(
+              'Включите нужное и перетащите за полоски справа.',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 10),
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              onReorderItem: settings.move,
+              children: [
+                for (final (i, block) in settings.order.indexed)
+                  Padding(
+                    key: ValueKey(block),
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                        child: Row(
+                          children: [
+                            Switch.adaptive(
+                              value: settings.isVisible(block),
+                              activeTrackColor: AppColors.primary,
+                              activeThumbColor: AppColors.onHoney,
+                              onChanged: (value) => settings.setVisible(block, value),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                block.title,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: settings.isVisible(block)
+                                      ? Colors.white
+                                      : AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            ReorderableDragStartListener(
+                              index: i,
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Icon(
+                                  Icons.drag_handle_rounded,
+                                  color: AppColors.textSecondary,
+                                  semanticLabel: 'Переместить: ${block.title}',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header(String text) => Text(
+    text,
+    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white),
+  );
+}
+
+class _Swatch extends StatelessWidget {
+  final AppAccent accent;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _Swatch({required this.accent, required this.isSelected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: isSelected,
+    label: accent.title,
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        width: 64,
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: accent.color,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: isSelected ? const Icon(Icons.check_rounded, color: AppColors.onHoney) : null,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              accent.title,
+              style: TextStyle(
+                fontSize: 13,
+                color: isSelected ? Colors.white : AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

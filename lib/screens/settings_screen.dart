@@ -13,12 +13,14 @@ import '../widgets/create_category_modal.dart';
 import '../widgets/currency_rates_card.dart';
 import '../widgets/capybara.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/edit_account_modal.dart';
 import '../widgets/surface_list.dart';
 import '../widgets/ios_home_widget_preview.dart';
 import '../widgets/widget_installation_guide_modal.dart';
 import 'mbank_sync_screen.dart';
 import 'recurring_payments_screen.dart';
 import 'splash_screen.dart';
+import 'appearance_screen.dart';
 import 'archived_transactions_screen.dart';
 import '../services/storage_service.dart';
 import '../services/ai_roast_service.dart';
@@ -63,6 +65,20 @@ class SettingsScreen extends StatelessWidget {
                 // 1. Official rates
                 CurrencyRatesCard(controller: controller),
                 const SizedBox(height: 20),
+
+                SurfaceList(
+                  children: [
+                    SurfaceRow(
+                      icon: Icons.palette_outlined,
+                      title: 'Оформление',
+                      subtitle: 'Цвет, тыйыны и главный экран',
+                      onTap: () => Navigator.of(context).push(
+                        CupertinoPageRoute(builder: (_) => const AppearanceScreen()),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
 
                 // 2. Раздел: Виджеты на рабочий стол
                 _buildSectionHeader('Рабочий стол'),
@@ -331,7 +347,7 @@ class SettingsScreen extends StatelessWidget {
                           color: AppColors.capybaraAmber.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Icon(Icons.add_rounded, size: 14, color: AppColors.capybaraAmber),
                             SizedBox(width: 4),
@@ -401,6 +417,15 @@ class SettingsScreen extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
+                        ),
+                        IconButton(
+                          tooltip: 'Изменить счёт ${acc.name}',
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            size: 20,
+                            color: AppColors.textSecondary,
+                          ),
+                          onPressed: () => EditAccountForm.show(context, controller, acc),
                         ),
                         if (controller.accounts.length > 1)
                           IconButton(
@@ -506,7 +531,7 @@ class SettingsScreen extends StatelessWidget {
                         color: AppColors.capybaraAmber.withValues(alpha: 0.18),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(Icons.add_rounded, size: 14, color: AppColors.capybaraAmber),
                           SizedBox(width: 4),
@@ -628,7 +653,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               _buildNotificationToggle(
                 icon: Icons.shield_rounded,
-                iconColor: const Color(0xFFF0B04A),
+                iconColor: AppColors.primary,
                 title: 'Отметить день',
                 subtitle: 'В 21:00, если день ещё не отмечен',
                 value: notifCtrl?.winterArcReminderEnabled ?? true,

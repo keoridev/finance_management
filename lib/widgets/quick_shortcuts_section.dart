@@ -104,7 +104,7 @@ class QuickShortcutsSection extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${CurrencyFormatter.formatExact(shortcut.amount)}, ${account?.name ?? 'счёт удалён'}',
+                            '${CurrencyFormatter.format(shortcut.amount)}, ${account?.name ?? 'счёт удалён'}',
                             style: TextStyle(
                               fontSize: 13,
                               color: Colors.white.withValues(alpha: 0.6),
@@ -269,7 +269,7 @@ class QuickShortcutsSection extends StatelessWidget {
                 color: AppColors.capybaraAmber.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.add_task_rounded,
                 color: AppColors.capybaraAmber,
                 size: 20,
@@ -299,7 +299,7 @@ class QuickShortcutsSection extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               color: AppColors.capybaraAmber,
               size: 20,
@@ -329,7 +329,7 @@ class QuickShortcutsSection extends StatelessWidget {
                 color: AppColors.capybaraAmber.withValues(alpha: 0.18),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.add_rounded,
                 size: 14,
                 color: AppColors.capybaraAmber,
@@ -550,7 +550,6 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
 
   static const List<Color> _shortcutColors = [
     AppColors.iosBlue,
-    AppColors.capybaraAmber,
     AppColors.iosGreen,
     AppColors.iosOrange,
     AppColors.iosPurple,
@@ -735,7 +734,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
             ],
 
             // Everyday Kyrgyz Presets Row
-            const Text(
+            Text(
               'Готовые варианты',
               style: TextStyle(
                 fontSize: 12,
@@ -891,7 +890,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                     decoration: InputDecoration(
                       labelText: 'Сумма',
                       suffixText: 'сом',
-                      suffixStyle: const TextStyle(
+                      suffixStyle: TextStyle(
                         color: AppColors.capybaraAmber,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1107,7 +1106,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
               child: Container(
                 height: 50,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: [AppColors.capybaraAmber, AppColors.capybaraGold],
                   ),
                   borderRadius: BorderRadius.circular(16),

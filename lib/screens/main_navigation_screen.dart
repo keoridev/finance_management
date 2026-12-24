@@ -518,7 +518,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   /// Without a rate the payment would be recorded with a wrong sum.
   void _showUnknownRate(ParsedMBankNotification parsed) {
-    final sum = CurrencyFormatter.formatExact(parsed.amount, currency: parsed.currency);
+    final sum = CurrencyFormatter.format(parsed.amount, currency: parsed.currency);
     _showBankBanner(
       title: 'Не записано: $sum, ${parsed.title}',
       body: 'Курс этой валюты неизвестен. Добавьте операцию вручную в сомах',
@@ -609,7 +609,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                     categoryId: 'cat_restaurants',
                     accountId: 'acc_mbank',
                     icon: Icons.bolt_rounded,
-                    color: const Color(0xFFF0B04A),
+                    color: AppColors.primary,
                   ),
           );
           title = match.title;
@@ -705,14 +705,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (updated && mounted) {
       _showBankBanner(
         title: digits == null ? bank : '$bank, карта $digits',
-        body: 'Баланс ${CurrencyFormatter.formatExact(balance)}',
+        body: 'Баланс ${CurrencyFormatter.format(balance)}',
+        actionLabel: 'Смотреть',
+        tab: 0,
+      );
+    } else if (mounted && digits == null && widget.controller.isAccountUnclear(bank)) {
+      _showBankBanner(
+        title: '$bank: ${CurrencyFormatter.format(balance)}',
+        body: 'Счетов $bank несколько, и непонятно, чей это баланс. Удалите лишний в «Банки и счета»',
         actionLabel: 'Смотреть',
         tab: 0,
       );
     } else if (mounted && widget.controller.isRefusedAsDrop(balance)) {
       // Much less than before: a spent salary or a price read by mistake.
       _showBankBanner(
-        title: 'В $bank сейчас ${CurrencyFormatter.formatExact(balance)}?',
+        title: 'В $bank сейчас ${CurrencyFormatter.format(balance)}?',
         body: 'Это намного меньше, чем записано в приложении',
         actionLabel: 'Да, обновить',
         tab: 0,

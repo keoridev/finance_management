@@ -1122,6 +1122,34 @@ class FinanceController extends ChangeNotifier {
     }
   }
 
+  /// What the person changed by hand. An empty [lastDigits] removes the number.
+  void editAccount(
+    String id, {
+    required String name,
+    required String lastDigits,
+    required Color color,
+    double? balance,
+  }) {
+    final index = _accounts.indexWhere((a) => a.id == id);
+    if (index == -1) return;
+    _accounts[index] = _accounts[index].copyWith(
+      name: name,
+      lastDigits: lastDigits,
+      color: color,
+      balance: balance,
+    );
+    _saveToStorage();
+    notifyListeners();
+  }
+
+  /// Whether a balance of [bankName] without a card number fits several
+  /// accounts, so it is not known which one to change.
+  bool isAccountUnclear(String bankName) {
+    final bank = Bank.of(bankName);
+    final own = _accounts.where((a) => Bank.of(a.bankName) == bank);
+    return bank != null && own.length > 1 && own.where((a) => a.lastDigits?.isEmpty ?? true).length != 1;
+  }
+
   void addAccount({
     required String name,
     String bankName = 'Банк',
@@ -1675,7 +1703,7 @@ class FinanceController extends ChangeNotifier {
           .firstOrNull
           ?.officialRate;
       if (rate == null) return BankEventResult(BankEventOutcome.unknownRate, foreign);
-      original = '${CurrencyFormatter.formatExact(foreign.amount, currency: foreign.currency)} по курсу НБКР';
+      original = '${CurrencyFormatter.format(foreign.amount, currency: foreign.currency)} по курсу НБКР';
       parsed = foreign.copyWith(
         amount: (foreign.amount * rate * 100).roundToDouble() / 100,
         currency: 'KGS',
@@ -1766,8 +1794,10 @@ class FinanceController extends ChangeNotifier {
     }
     if (own.isNotEmpty) {
       if (isPayment || digits == null) {
-        // Without a number it is unclear whose balance this is.
-        return isPayment || own.length == 1 ? own.first : -1;
+        if (isPayment || own.length == 1) return own.first;
+        // Without a number it is the only account without one, or it is unclear.
+        final unnumbered = own.where((i) => _accounts[i].lastDigits?.isEmpty ?? true);
+        return unnumbered.length == 1 ? unnumbered.first : -1;
       }
       // Two cards of one account show the same balance. It must count once.
       if (balance != null && balance > 0 && own.any((i) => (_accounts[i].balance - balance).abs() < 0.005)) {

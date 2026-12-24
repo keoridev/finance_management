@@ -152,7 +152,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: SurfaceList(
-                    children: const [
+                    children: [
                       SurfaceRow(
                         icon: Icons.layers_outlined,
                         iconColor: AppColors.primary,

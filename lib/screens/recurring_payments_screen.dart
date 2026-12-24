@@ -82,7 +82,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
+                        borderSide: BorderSide(
                           color: AppColors.capybaraAmber,
                           width: 1.5,
                         ),
@@ -112,7 +112,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                       fillColor: Colors.white.withValues(alpha: 0.06),
                       labelText: 'Сумма (сом)',
                       suffixText: 'сом',
-                      suffixStyle: const TextStyle(
+                      suffixStyle: TextStyle(
                         color: AppColors.capybaraAmber,
                         fontWeight: FontWeight.w700,
                       ),
@@ -121,7 +121,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
+                        borderSide: BorderSide(
                           color: AppColors.capybaraAmber,
                           width: 1.5,
                         ),
@@ -265,7 +265,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Добавить платеж',
-            icon: const Icon(
+            icon: Icon(
               Icons.add_circle_rounded,
               color: AppColors.capybaraAmber,
               size: 26,
@@ -297,7 +297,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                         color: AppColors.capybaraAmber.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.autorenew_rounded,
                         color: AppColors.capybaraAmber,
                         size: 28,
@@ -536,12 +536,12 @@ class RecurringPaymentsScreen extends StatelessWidget {
                                         ),
                                       );
                                     },
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.check_circle_rounded,
                                       size: 14,
                                       color: AppColors.capybaraAmber,
                                     ),
-                                    label: const Text(
+                                    label: Text(
                                       'Оплатить',
                                       style: TextStyle(
                                         fontSize: 11,

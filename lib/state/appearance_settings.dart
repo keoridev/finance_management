@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../theme/app_colors.dart';
+import '../utils/formatters.dart';
+
+/// Parts of the main screen under the balance.
+enum HomeBlock {
+  shortcuts('Быстрые платежи'),
+  accounts('Банки и счета'),
+  recent('Последние операции'),
+  limits('Лимиты на месяц'),
+  goals('Копилки'),
+  subscriptions('Подписки');
+
+  final String title;
+  const HomeBlock(this.title);
+}
+
+/// How the app looks: the accent, tyiyn in sums, the parts of the main screen.
+class AppearanceSettings extends ChangeNotifier {
+  AppearanceSettings._();
+  static final AppearanceSettings instance = AppearanceSettings._();
+
+  static const _accentKey = 'arc_accent';
+  static const _tyiynKey = 'arc_show_tyiyn';
+  static const _orderKey = 'arc_home_order';
+  static const _hiddenKey = 'arc_home_hidden';
+  static const Set<HomeBlock> _hiddenByDefault = {
+    HomeBlock.limits,
+    HomeBlock.goals,
+    HomeBlock.subscriptions,
+  };
+
+  AppAccent _accent = AppAccent.honey;
+  bool _showTyiyn = true;
+  List<HomeBlock> _order = HomeBlock.values;
+  Set<HomeBlock> _hidden = _hiddenByDefault;
+
+  AppAccent get accent => _accent;
+  bool get showTyiyn => _showTyiyn;
+
+  /// All the parts, the hidden ones too, in the order of the person.
+  List<HomeBlock> get order => List.unmodifiable(_order);
+  bool isVisible(HomeBlock block) => !_hidden.contains(block);
+
+  Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    _accent = AppAccent.values.asNameMap()[prefs.getString(_accentKey)] ?? AppAccent.honey;
+    _showTyiyn = prefs.getBool(_tyiynKey) ?? true;
+    final byName = HomeBlock.values.asNameMap();
+    final saved = [for (final name in prefs.getStringList(_orderKey) ?? <String>[]) ?byName[name]];
+    // A part added by a newer version goes to the end.
+    _order = {...saved, ...HomeBlock.values}.toList();
+    final hidden = prefs.getStringList(_hiddenKey);
+    _hidden = hidden == null ? _hiddenByDefault : {for (final name in hidden) ?byName[name]};
+    _apply();
+  }
+
+  void setAccent(AppAccent value) {
+    _accent = value;
+    _changed();
+  }
+
+  void setShowTyiyn(bool value) {
+    _showTyiyn = value;
+    _changed();
+  }
+
+  void setVisible(HomeBlock block, bool isVisible) {
+    _hidden = {..._hidden}..remove(block);
+    if (!isVisible) _hidden.add(block);
+    _changed();
+  }
+
+  void move(int from, int to) {
+    final order = [..._order];
+    order.insert(to, order.removeAt(from));
+    _order = order;
+    _changed();
+  }
+
+  void _apply() {
+    AppColors.accent = _accent;
+    CurrencyFormatter.showTyiyn = _showTyiyn;
+    notifyListeners();
+  }
+
+  Future<void> _changed() async {
+    _apply();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_accentKey, _accent.name);
+    await prefs.setBool(_tyiynKey, _showTyiyn);
+    await prefs.setStringList(_orderKey, [for (final b in _order) b.name]);
+    await prefs.setStringList(_hiddenKey, [for (final b in _hidden) b.name]);
+  }
+}

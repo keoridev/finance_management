@@ -193,4 +193,16 @@ class BankScreenParserTest {
         assertTrue(balance(*tabs, "Рефинансируйте", "300 000 сом").isEmpty())
         assertTrue(balance(*tabs, "Деньги на отпуск", "300 000 сом", "на срок до 3 лет").isEmpty())
     }
+
+    @Test
+    fun `balance is read where the person pointed to it`() {
+        val rule = BalanceRule("Айбек", "QR")
+        assertEquals(5190.66, rule.find(screen("Айбек", "5 190,66 с", "QR", "Чехол", "300 с"))!!, 0.001)
+        assertEquals(12.0, rule.find(screen("Айбек", "12", "QR"))!!, 0.001)
+        assertNull(rule.find(screen("Маркет", "300 с", "QR")))
+        assertNull(rule.find(screen("Айбек", "1 с", "QR", "Айбек", "2 с", "QR")))
+        // The neighbours are kept without digits.
+        assertEquals(700.0, BalanceRule("Visa *0000", "").find(screen("Visa *1234", "700 с"))!!, 0.001)
+        assertEquals(listOf(ScreenAccount(null, 5190.66)), BankScreenParser.accounts(screen("Главная", "Платежи", "Баланс", "5 190", ",", "66", "с")))
+    }
 }

@@ -145,7 +145,7 @@ class TransactionDay extends StatelessWidget {
                 ),
                 if (spent > 0)
                   Text(
-                    CurrencyFormatter.formatExact(-spent, showSign: true),
+                    CurrencyFormatter.format(-spent, showSign: true),
                     style: const TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,

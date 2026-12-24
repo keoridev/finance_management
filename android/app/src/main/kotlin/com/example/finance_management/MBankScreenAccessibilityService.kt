@@ -211,8 +211,14 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
     internal fun onScreenRead(pkg: String, texts: List<String>) {
         val screen = BankScreenParser.screenOf(texts)
-        logScreen(pkg, texts, screen)
+        val taught = taughtBalance(pkg, texts, screen)
+        logScreen(pkg, texts, screen, taught != null)
         if (texts.isEmpty()) return
+        if (taught != null) {
+            clearPendingTransfer()
+            publishBalances(pkg, listOf(taught))
+            return
+        }
 
         // Shops are read only for the pause before a payment.
         if (!isTargetBankingApp(pkg)) {
@@ -231,10 +237,20 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun logScreen(pkg: String, texts: List<String>, screen: BankScreen) {
+    /** The balance at the place the person has pointed to. */
+    private fun taughtBalance(pkg: String, texts: List<String>, screen: BankScreen): ScreenAccount? {
+        if (screen == BankScreen.RECEIPT || screen == BankScreen.PAYMENT_FORM) return null
+        val bank = BankPatternConfig.bankByPackage(pkg)?.name ?: return null
+        val balance = BalanceRules.of(this, bank)?.find(texts) ?: return null
+        val digits = BankScreenParser.accounts(texts).firstOrNull { Math.abs(it.balance - balance) < 0.005 }?.digits
+        return ScreenAccount(digits, balance)
+    }
+
+    private fun logScreen(pkg: String, texts: List<String>, screen: BankScreen, isTaught: Boolean) {
         val bank = BankPatternConfig.bankByPackage(pkg)?.name ?: return
         val result = when {
             texts.isEmpty() -> "empty"
+            isTaught -> "balance"
             screen == BankScreen.RECEIPT -> "receipt"
             screen != BankScreen.ACCOUNTS -> "other"
             BankScreenParser.accounts(texts).isNotEmpty() -> "balance"
@@ -726,8 +742,11 @@ class MBankScreenAccessibilityService : AccessibilityService() {
     // =========================================================================
 
     private fun analyzeDashboardBalances(texts: List<String>, pkg: String) {
+        publishBalances(pkg, BankScreenParser.accounts(texts))
+    }
+
+    private fun publishBalances(pkg: String, accounts: List<ScreenAccount>) {
         val bank = BankPatternConfig.bankByPackage(pkg)?.name ?: return
-        val accounts = BankScreenParser.accounts(texts)
         val now = System.currentTimeMillis()
 
         accounts.firstOrNull()?.let {
@@ -1076,7 +1095,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                     background = chipBg
                     setOnClickListener {
                         val currentVal = amountInput.text.toString().replace(',', '.').toDoubleOrNull() ?: 0.0
-                        amountInput.setText(String.format(Locale.US, "%.0f", currentVal + amt))
+                        amountInput.setText(formatAmount(currentVal + amt))
                         amountInput.setSelection(amountInput.text.length)
                     }
                 }

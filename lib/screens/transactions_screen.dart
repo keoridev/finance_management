@@ -71,8 +71,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       right: 6,
                       child: Container(
                         padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF0B04A),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
                           shape: BoxShape.circle,
                         ),
                         constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
@@ -181,7 +181,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? const Color(0xFFF0B04A)
+                            ? AppColors.primary
                             : AppColors.surface,
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -250,7 +250,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFFF0B04A)
+              ? AppColors.primary
               : AppColors.surface,
           borderRadius: BorderRadius.circular(12),
         ),

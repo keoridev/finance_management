@@ -341,7 +341,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             Icon(s.icon, size: 14, color: s.color),
                             const SizedBox(width: 6),
                             Text(
-                              '${s.title} ${CurrencyFormatter.formatExact(s.amount)}',
+                              '${s.title} ${CurrencyFormatter.format(s.amount)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
@@ -471,10 +471,10 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                           ),
                           child: Text(
                             '+$val',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFFF0B04A),
+                              color: AppColors.primary,
                             ),
                           ),
                         ),

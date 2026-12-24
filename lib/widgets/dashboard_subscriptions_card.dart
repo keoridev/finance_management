@@ -54,7 +54,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                       color: AppColors.capybaraAmber.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(9),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.autorenew_rounded,
                       size: 16,
                       color: AppColors.capybaraAmber,
@@ -89,13 +89,13 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                     children: [
                       Text(
                         'Все (${active.length})',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppColors.capybaraAmber,
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
                         size: 16,
                         color: AppColors.capybaraAmber,
@@ -175,7 +175,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                         ),
                       );
                     },
-                    child: const Text(
+                    child: Text(
                       'Добавить подписку',
                       style: TextStyle(
                         fontSize: 12,

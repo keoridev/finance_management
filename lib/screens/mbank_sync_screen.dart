@@ -1,6 +1,7 @@
 ﻿import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/bank.dart';
 import '../models/transaction_type.dart';
 import '../services/mbank_parser_service.dart';
 import '../services/widget_launch_service.dart';
@@ -23,6 +24,7 @@ class MBankSyncScreen extends StatefulWidget {
 class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingObserver {
   String _accessibilityState = 'off';
   List<Map<String, dynamic>> _screenLog = const [];
+  Set<String> _taughtBanks = const {};
   bool _isListenerEnabled = false;
   bool _canDrawOverlays = false;
   List<Map<String, dynamic>> _pendingNotifications = [];
@@ -72,6 +74,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   Future<void> _checkPermissionAndPending() async {
     final accessibilityState = await WidgetLaunchService.getAccessibilityState();
     final screenLog = await WidgetLaunchService.getBankScreenLog();
+    final taughtBanks = await WidgetLaunchService.getTaughtBanks();
     final listenerEnabled = await WidgetLaunchService.isNotificationListenerEnabled();
     final canDrawOverlays = await WidgetLaunchService.canDrawOverlays();
     final rawPending = await WidgetLaunchService.getPendingBankNotifications();
@@ -88,6 +91,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
       setState(() {
         _accessibilityState = accessibilityState;
         _screenLog = screenLog;
+        _taughtBanks = taughtBanks;
         _isListenerEnabled = listenerEnabled;
         _canDrawOverlays = canDrawOverlays;
         _pendingNotifications = pendingList;
@@ -238,7 +242,16 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
             children: [
               _buildPermissions(),
               const SizedBox(height: 16),
-              BankReadingCheck(state: _accessibilityState, log: _screenLog),
+              BankReadingCheck(
+                state: _accessibilityState,
+                log: _screenLog,
+                taughtBanks: _taughtBanks,
+                ownBanks: {
+                  for (final account in widget.controller.accounts)
+                    ?Bank.of(account.bankName)?.name,
+                },
+                onChanged: _checkPermissionAndPending,
+              ),
               const SizedBox(height: 16),
 
               // 3. Pending Queue Card
@@ -340,7 +353,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               color: AppColors.income,
               semanticLabel: 'Разрешено',
             )
-          : const Text(
+          : Text(
               'Включить',
               style: TextStyle(
                 fontSize: 14,
@@ -495,7 +508,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   color: AppColors.capybaraAmber.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.science_rounded, color: AppColors.capybaraAmber, size: 18),
+                child: Icon(Icons.science_rounded, color: AppColors.capybaraAmber, size: 18),
               ),
               const SizedBox(width: 10),
               const Expanded(
@@ -575,7 +588,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.capybaraAmber),
+                borderSide: BorderSide(color: AppColors.capybaraAmber),
               ),
             ),
           ),
@@ -626,7 +639,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                                 color: AppColors.capybaraAmber.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'Зарплата',
                                 style: TextStyle(
                                   fontSize: 10,

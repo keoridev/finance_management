@@ -62,7 +62,7 @@ class _WidgetInstallationGuideModalState
                   width: 28,
                   child: Text(
                     '${i + 1}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 17,
                       height: 1.3,
                       fontWeight: FontWeight.w700,

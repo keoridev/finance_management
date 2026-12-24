@@ -174,15 +174,15 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0B04A).withValues(alpha: 0.10),
+                    color: AppColors.primary.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.restore_page_rounded,
-                        color: Color(0xFFF0B04A),
+                        color: AppColors.primary,
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -192,8 +192,8 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                           children: [
                             Text(
                               'В архиве: ${archived.length} ${plural(archived.length, 'операция', 'операции', 'операций')}',
-                              style: const TextStyle(
-                                color: Color(0xFFF0B04A),
+                              style: TextStyle(
+                                color: AppColors.primary,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13.5,
                               ),

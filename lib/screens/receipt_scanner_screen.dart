@@ -122,7 +122,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFF0B04A),
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.black,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -378,14 +378,14 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               children: [
                                 Icon(
                                   _hasApiKey ? Icons.check_circle_rounded : Icons.vpn_key_rounded,
-                                  color: _hasApiKey ? const Color(0xFF8BD3A0) : const Color(0xFFF0B04A),
+                                  color: _hasApiKey ? const Color(0xFF8BD3A0) : AppColors.primary,
                                   size: 13,
                                 ),
                                 const SizedBox(width: 5),
                                 Text(
                                   _hasApiKey ? 'Ключ добавлен' : 'Ввести ключ',
                                   style: TextStyle(
-                                    color: _hasApiKey ? const Color(0xFF8BD3A0) : const Color(0xFFF0B04A),
+                                    color: _hasApiKey ? const Color(0xFF8BD3A0) : AppColors.primary,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -658,7 +658,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                                 ? null
                                 : _saveReceiptToARC,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFF0B04A),
+                              backgroundColor: AppColors.primary,
                               foregroundColor: Colors.black,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               elevation: 0,

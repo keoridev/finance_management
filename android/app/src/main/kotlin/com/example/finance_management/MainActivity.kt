@@ -229,6 +229,22 @@ class MainActivity : FlutterActivity() {
                 "getAccessibilityState" -> {
                     result.success(accessibilityState())
                 }
+                "teachBalance" -> {
+                    val bank = call.argument<String>("bank").orEmpty()
+                    val rule = BalanceRule(
+                        call.argument<String>("above").orEmpty(),
+                        call.argument<String>("below").orEmpty()
+                    )
+                    BalanceRules.save(this, bank, rule)
+                    result.success(true)
+                }
+                "forgetBalance" -> {
+                    BalanceRules.forget(this, call.argument<String>("bank").orEmpty())
+                    result.success(true)
+                }
+                "getTaughtBanks" -> {
+                    result.success(BalanceRules.banks(this))
+                }
                 "getBankScreenLog" -> {
                     result.success(ScreenReadLog.read(this))
                 }

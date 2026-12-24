@@ -80,6 +80,9 @@ class _AnimatedCurrencyTextState extends State<AnimatedCurrencyText>
             _animation.value,
             currency: widget.currency,
             showSign: widget.showSign,
+            // The width must not jump while the digits run.
+            withDecimals:
+                CurrencyFormatter.showTyiyn && CurrencyFormatter.hasTyiyn(widget.amount),
           ),
           style: widget.style,
         );

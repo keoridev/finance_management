@@ -91,7 +91,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   bool get _isIncome => _transaction.type == TransactionType.income;
 
   String get _signedAmount =>
-      '${_isIncome ? '+' : '−'}${CurrencyFormatter.formatExact(_transaction.amount)}';
+      '${_isIncome ? '+' : '−'}${CurrencyFormatter.format(_transaction.amount)}';
 
   String get _date =>
       '${AppDateFormatter.formatFullDate(_transaction.date)} в ${AppDateFormatter.formatTime(_transaction.date)}';
@@ -272,7 +272,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
             labelText: 'Комментарий',
             suffixIcon: IconButton(
               tooltip: 'Сохранить комментарий',
-              icon: const Icon(Icons.check_rounded, color: AppColors.primary),
+              icon: Icon(Icons.check_rounded, color: AppColors.primary),
               onPressed: _saveComment,
             ),
           ),
@@ -289,7 +289,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
             const SizedBox(width: 10),
             Text(
               comment == null ? 'Написать' : 'Исправить',
-              style: const TextStyle(fontSize: 14, color: AppColors.primary),
+              style: TextStyle(fontSize: 14, color: AppColors.primary),
             ),
           ],
         ),
@@ -325,7 +325,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                 Expanded(child: row),
                 Text(
                   _isChoosingCategory ? 'Скрыть' : 'Изменить',
-                  style: const TextStyle(fontSize: 14, color: AppColors.primary),
+                  style: TextStyle(fontSize: 14, color: AppColors.primary),
                 ),
               ],
             ),

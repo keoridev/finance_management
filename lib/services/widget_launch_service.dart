@@ -275,6 +275,34 @@ class WidgetLaunchService {
     }
   }
 
+  /// Remembers that the balance of [bank] stands between these two texts.
+  static Future<bool> teachBalance(String bank, String above, String below) async {
+    try {
+      return await _channel.invokeMethod<bool>('teachBalance', {
+            'bank': bank,
+            'above': above,
+            'below': below,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> forgetBalance(String bank) async {
+    try {
+      await _channel.invokeMethod('forgetBalance', {'bank': bank});
+    } catch (_) {}
+  }
+
+  static Future<Set<String>> getTaughtBanks() async {
+    try {
+      return (await _channel.invokeListMethod<String>('getTaughtBanks') ?? const []).toSet();
+    } catch (_) {
+      return const {};
+    }
+  }
+
   /// Open Android system Accessibility settings so user can activate screen receipt scanning
   static Future<void> openAccessibilitySettings() async {
     try {

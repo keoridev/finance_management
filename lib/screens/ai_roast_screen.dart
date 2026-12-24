@@ -140,7 +140,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
               else ...[
                 Text(
                   roast.verdict,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.displayFont,
                     fontSize: 24,
                     height: 1.2,
