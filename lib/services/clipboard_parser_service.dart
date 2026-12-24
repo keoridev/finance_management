@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'merchant_memory_service.dart';
 
 class ParsedClipboardExpense {
   final double amount;
@@ -88,48 +89,17 @@ class ClipboardParserService {
     final amount = double.tryParse(cleaned);
     if (amount == null || amount <= 0 || amount > 1000000) return null;
 
-    String categoryId = 'cat_other_expense';
-    String categoryName = 'Другие расходы';
-    String title = 'Расход из буфера';
-
-    if (lower.contains('обед') ||
-        lower.contains('ужин') ||
-        lower.contains('кафе') ||
-        lower.contains('еда') ||
-        lower.contains('шаурма') ||
-        lower.contains('кофе') ||
-        lower.contains('додо') ||
-        lower.contains('фаиза') ||
-        lower.contains('ланч')) {
-      categoryId = 'cat_restaurants';
-      categoryName = 'Кафе и еда';
-      title = 'Обед / Кафе';
-    } else if (lower.contains('такси') ||
-        lower.contains('бензин') ||
-        lower.contains('дорога') ||
-        lower.contains('проезд') ||
-        lower.contains('яндекс')) {
-      categoryId = 'cat_transport';
-      categoryName = 'Транспорт';
-      title = 'Такси / Поездка';
-    } else if (lower.contains('глобус') ||
-        lower.contains('фрунзе') ||
-        lower.contains('продукты') ||
-        lower.contains('магазин') ||
-        lower.contains('маркет') ||
-        lower.contains('народный')) {
-      categoryId = 'cat_groceries';
-      categoryName = 'Продукты';
-      title = 'Продукты';
-    } else if (lower.contains('вайлдберриз') ||
-        lower.contains('wildberries') ||
-        lower.contains('ozon') ||
-        lower.contains('озон') ||
-        lower.contains('покупка')) {
-      categoryId = 'cat_shopping';
-      categoryName = 'Шоппинг';
-      title = 'Покупки';
-    }
+    final guessed = MerchantMemoryService.guessCategory(text);
+    final (categoryId, categoryName, title) = switch (guessed) {
+      'cat_restaurants' => (guessed!, 'Кафе и еда', 'Обед / Кафе'),
+      'cat_transport' => (guessed!, 'Транспорт', 'Такси / Поездка'),
+      'cat_groceries' => (guessed!, 'Продукты', 'Продукты'),
+      'cat_shopping' => (guessed!, 'Шоппинг', 'Покупки'),
+      'cat_health' => (guessed!, 'Здоровье', 'Аптека'),
+      'cat_housing' => (guessed!, 'Жильё и связь', 'Жильё и связь'),
+      'cat_entertainment' => (guessed!, 'Развлечения', 'Развлечения'),
+      _ => ('cat_other_expense', 'Другие расходы', 'Расход из буфера'),
+    };
 
     return ParsedClipboardExpense(
       amount: amount,

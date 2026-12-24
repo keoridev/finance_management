@@ -9,12 +9,14 @@ class BudgetProgressCard extends StatelessWidget {
   final CategoryBudget budget;
   final TransactionCategory category;
   final double spent;
+  final VoidCallback? onTap;
 
   const BudgetProgressCard({
     super.key,
     required this.budget,
     required this.category,
     required this.spent,
+    this.onTap,
   });
 
   @override
@@ -30,6 +32,7 @@ class BudgetProgressCard extends StatelessWidget {
         : (isWarning ? AppColors.iosOrange : category.color);
 
     return GlassContainer(
+      onTap: onTap,
       padding: const EdgeInsets.all(16),
       borderRadius: BorderRadius.circular(18),
       surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
@@ -81,7 +84,6 @@ class BudgetProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Progress Bar with Apple Rounded Ends
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/account.dart';
+import '../models/bank.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import 'glass_container.dart';
@@ -29,19 +30,11 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
   final _lastDigitsController = TextEditingController();
   final _balanceController = TextEditingController();
 
-  final AccountType _selectedType = AccountType.card;
   Color _selectedColor = AppColors.iosBlue;
   String? _selectedBankPreset = 'MBank';
 
-  static const List<String> _bankPresets = [
-    'MBank',
-    'Оптима Банк',
-    'Бакай Банк',
-    'Demir Bank',
-    'KICB',
-    'РСК Банк',
-    'Айыл Банк',
-    'Finca Банк',
+  static final List<String> _bankPresets = [
+    for (final bank in Bank.all) bank.name,
     'Наличные',
     'Свой банк',
   ];
@@ -61,7 +54,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
   void initState() {
     super.initState();
     _bankNameController.text = 'MBank';
-    _nameController.text = 'MBank Visa';
+    _nameController.text = 'MBank';
   }
 
   @override
@@ -81,7 +74,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
         _nameController.clear();
       } else {
         _bankNameController.text = preset;
-        _nameController.text = '$preset Card';
+        _nameController.text = preset;
       }
     });
   }
@@ -104,7 +97,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
       bankName: bankName,
       lastDigits: lastDigits.isNotEmpty ? lastDigits : null,
       initialBalance: balance,
-      type: _selectedType,
+      type: _selectedBankPreset == 'Наличные' ? AccountType.cash : AccountType.card,
       color: _selectedColor,
       currency: 'сом',
     );

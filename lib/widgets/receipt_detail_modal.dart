@@ -16,12 +16,18 @@ class ReceiptDetailModal extends StatefulWidget {
   final Account? account;
   final bool Function(double amount)? onAmountChanged;
 
+  /// The categories to choose from. Empty when the category cannot be changed.
+  final List<TransactionCategory> categories;
+  final bool Function(String categoryId)? onCategoryChanged;
+
   const ReceiptDetailModal({
     super.key,
     required this.transaction,
     this.category,
     this.account,
     this.onAmountChanged,
+    this.categories = const [],
+    this.onCategoryChanged,
   });
 
   static Future<void> show(
@@ -30,6 +36,8 @@ class ReceiptDetailModal extends StatefulWidget {
     TransactionCategory? category,
     Account? account,
     bool Function(double amount)? onAmountChanged,
+    List<TransactionCategory> categories = const [],
+    bool Function(String categoryId)? onCategoryChanged,
   }) {
     HapticFeedback.mediumImpact();
     return showModalBottomSheet(
@@ -41,6 +49,8 @@ class ReceiptDetailModal extends StatefulWidget {
         category: category,
         account: account,
         onAmountChanged: onAmountChanged,
+        categories: categories,
+        onCategoryChanged: onCategoryChanged,
       ),
     );
   }
@@ -52,6 +62,8 @@ class ReceiptDetailModal extends StatefulWidget {
 class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   late Transaction _transaction = widget.transaction;
   final _amountController = TextEditingController();
+  late TransactionCategory? _category = widget.category;
+  bool _isChoosingCategory = false;
   bool _isEditing = false;
   bool _isCopied = false;
   String? _error;
@@ -115,7 +127,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           'Сумма: $_signedAmount',
           'Дата: $_date',
           if (widget.account != null) 'Счёт: ${widget.account!.bankName}',
-          if (widget.category != null) 'Категория: ${widget.category!.name}',
+          if (_category != null) 'Категория: ${_category!.name}',
         ].join('\n'),
       ),
     );
@@ -168,7 +180,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                 const SizedBox(height: 20),
                 _buildRow('Дата', _date),
                 _buildRow('Счёт', widget.account?.bankName ?? 'Счёт удалён'),
-                _buildRow('Категория', widget.category?.name ?? 'Без категории'),
+                _buildCategory(),
                 if (note != null && note.isNotEmpty) _buildRow('Заметка', note),
                 const SizedBox(height: 20),
                 _buildActions(),
@@ -177,6 +189,74 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           ),
         ),
       ),
+    );
+  }
+
+  void _chooseCategory(TransactionCategory category) {
+    HapticFeedback.selectionClick();
+    if (category.id != _category?.id && !widget.onCategoryChanged!(category.id)) {
+      return;
+    }
+    setState(() {
+      _category = category;
+      _isChoosingCategory = false;
+      _isCopied = false;
+    });
+  }
+
+  Widget _buildCategory() {
+    final row = _buildRow('Категория', _category?.name ?? 'Без категории');
+    if (widget.onCategoryChanged == null || widget.categories.isEmpty) return row;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          child: InkWell(
+            onTap: () => setState(() => _isChoosingCategory = !_isChoosingCategory),
+            child: Row(
+              children: [
+                Expanded(child: row),
+                Text(
+                  _isChoosingCategory ? 'Скрыть' : 'Изменить',
+                  style: const TextStyle(fontSize: 14, color: AppColors.primary),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_isChoosingCategory) ...[
+          const Padding(
+            padding: EdgeInsets.only(top: 4, bottom: 10),
+            child: Text(
+              'Следующие операции с этим названием попадут туда же',
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final category in widget.categories)
+                ActionChip(
+                  avatar: Icon(category.icon, size: 18, color: category.color),
+                  label: Text(category.name),
+                  labelStyle: const TextStyle(fontSize: 14, color: Colors.white),
+                  backgroundColor: category.id == _category?.id
+                      ? category.color.withValues(alpha: 0.28)
+                      : AppColors.surfaceElevated,
+                  side: BorderSide.none,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onPressed: () => _chooseCategory(category),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
     );
   }
 

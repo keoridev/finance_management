@@ -10,6 +10,6 @@
     <string name="widget_mini_description">Баланс и кнопка расхода</string>
     <string name="widget_quick_name">Быстрые платежи</string>
     <string name="widget_quick_description">Четыре частые траты, каждая записывается одним нажатием</string>
-    <string name="accessibility_service_name">ARC Finance — Сканер чеков MBank</string>
-    <string name="accessibility_service_description">Служба специальных возможностей для чтения сумм и чеков прямо из интерфейса MBank. Обеспечивает надежный учет без задержек и независимо от оптимизации батареи.</string>
+    <string name="accessibility_service_name">ARC Finance: чеки и баланс банков</string>
+    <string name="accessibility_service_description">Читает чеки и остатки на экранах MBank, Simbank, Bakai, Optima и других банков и записывает их в ARC Finance. Поля с паролями не читаются.</string>
 </resources>

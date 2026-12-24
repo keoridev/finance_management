@@ -234,7 +234,7 @@ class NotificationController extends ChangeNotifier {
 
     if (controller != null) {
       for (final budget in controller.budgets) {
-        final spent = controller.getCategorySpending(budget.categoryId);
+        final spent = controller.getMonthSpending(budget.categoryId);
         if (budget.monthlyLimit > 0 && spent > budget.monthlyLimit) {
           final name = controller.getCategoryById(budget.categoryId)?.name;
           pool.add(

@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/account.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/transaction_type.dart';
 import '../state/finance_controller.dart';
@@ -281,8 +282,9 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setSheetState) => DraggableScrollableSheet(
+      builder: (ctx) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => DraggableScrollableSheet(
           initialChildSize: 0.75,
           maxChildSize: 0.92,
           minChildSize: 0.45,
@@ -372,7 +374,7 @@ class SettingsScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                acc.bankName,
+                                acc.name,
                                 style: const TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w600,
@@ -380,7 +382,10 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                acc.type.label,
+                                [
+                                  acc.bankName,
+                                  if (acc.lastDigits?.isNotEmpty ?? false) 'карта ${acc.lastDigits}',
+                                ].join(', '),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: Colors.white.withValues(alpha: 0.5),
@@ -397,6 +402,16 @@ class SettingsScreen extends StatelessWidget {
                             color: Colors.white,
                           ),
                         ),
+                        if (controller.accounts.length > 1)
+                          IconButton(
+                            tooltip: 'Удалить счёт ${acc.name}',
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 20,
+                              color: AppColors.textSecondary,
+                            ),
+                            onPressed: () => _confirmDeleteAccount(context, acc),
+                          ),
                       ],
                     ),
                   );
@@ -408,6 +423,34 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context, Account account) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceElevated,
+        title: Text('Удалить счёт ${account.name}?'),
+        content: Text(
+          '${CurrencyFormatter.format(account.balance)} уйдут из общего баланса. '
+          'Операции останутся в истории.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Отмена'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Удалить',
+              style: TextStyle(color: AppColors.expense),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) controller.deleteAccount(account.id);
   }
 
   void _showCategoriesModal(BuildContext context) {

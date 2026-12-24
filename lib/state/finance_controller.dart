@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
+import '../models/bank.dart';
 import '../models/category_budget.dart';
 import '../models/currency_rate.dart';
 import '../models/quick_payment_shortcut.dart';
@@ -40,6 +41,9 @@ enum BankEventOutcome {
 
   /// A push confirmed a transaction captured earlier from the bank screen.
   verified,
+
+  /// A payment in a currency without a known rate. It must be entered by hand.
+  unknownRate,
 
   /// Only the account balance was updated.
   balanceUpdated,
@@ -357,6 +361,10 @@ class FinanceController extends ChangeNotifier {
     }
   }
 
+  /// Limits are monthly whatever period is chosen on the screen.
+  double getMonthSpending(String categoryId) =>
+      getCategorySpending(categoryId, period: PeriodFilter.thisMonth);
+
   double getCategorySpending(String categoryId, {PeriodFilter? period}) {
     final targetPeriod = period ?? _selectedPeriod;
     final now = DateTime.now();
@@ -509,12 +517,9 @@ class FinanceController extends ChangeNotifier {
         categoryId == 'cat_entertainment') {
       final budget = _budgets.firstWhere(
         (b) => b.categoryId == 'cat_entertainment',
-        orElse: () => const CategoryBudget(
-          categoryId: 'cat_entertainment',
-          monthlyLimit: 5000.0,
-        ),
+        orElse: () => const CategoryBudget(categoryId: 'cat_entertainment', monthlyLimit: 0),
       );
-      final spent = getCategorySpending('cat_entertainment');
+      final spent = getMonthSpending('cat_entertainment');
       if (budget.monthlyLimit > 0 && spent > budget.monthlyLimit) {
         final excess = spent - budget.monthlyLimit;
         _activeWorkoutPenalty = WorkoutPenalty(
@@ -540,8 +545,12 @@ class FinanceController extends ChangeNotifier {
     }
 
     // Intelligently learn merchant -> category association for future auto-categorization
-    if (title.trim().isNotEmpty && categoryId.isNotEmpty) {
-      MerchantMemoryService.learnMerchant(title, categoryId);
+    if (!isAutoBank && type != TransactionType.transfer && !categoryId.startsWith('cat_other')) {
+      MerchantMemoryService.learnMerchant(
+        title,
+        categoryId,
+        isIncome: type == TransactionType.income,
+      );
     }
 
     invalidateCapybaraHealthCache();
@@ -631,18 +640,24 @@ class FinanceController extends ChangeNotifier {
     return true;
   }
 
-  /// Recategorizes an existing transaction and immediately learns the merchant mapping
-  void updateTransactionCategory(String transactionId, String newCategoryId) {
+  /// Moves a transaction to another category and remembers it for this shop.
+  bool updateTransactionCategory(String transactionId, String newCategoryId) {
     final idx = _transactions.indexWhere((t) => t.id == transactionId);
-    if (idx != -1) {
-      final tx = _transactions[idx];
-      _transactions[idx] = tx.copyWith(categoryId: newCategoryId);
-      // Permanently remember that this merchant maps to this new category!
-      MerchantMemoryService.learnMerchant(tx.title, newCategoryId);
-      invalidateCapybaraHealthCache();
-      _saveToStorage();
-      notifyListeners();
-    }
+    if (idx == -1 || getCategoryById(newCategoryId) == null) return false;
+    final tx = _transactions[idx];
+    final updated = tx.copyWith(categoryId: newCategoryId);
+    _shiftGoalProgress(tx, isRemoved: true);
+    _shiftGoalProgress(updated, isRemoved: false);
+    _transactions[idx] = updated;
+    MerchantMemoryService.learnMerchant(
+      tx.title,
+      newCategoryId,
+      isIncome: tx.type == TransactionType.income,
+    );
+    invalidateCapybaraHealthCache();
+    _saveToStorage();
+    notifyListeners();
+    return true;
   }
 
   void toggleSmartRoundUp(bool value) {
@@ -1095,11 +1110,23 @@ class FinanceController extends ChangeNotifier {
       color: color,
     );
     _accounts.add(newAcc);
+    final bank = Bank.of(bankName);
+    if (bank != null) {
+      _hiddenAccounts.removeWhere((key) => key.startsWith('${bank.name}|'));
+    }
     _saveToStorage();
     notifyListeners();
   }
 
+  /// Sets the monthly limit of a category. Zero removes it.
   void updateBudget(String categoryId, double limit) {
+    if (limit <= 0) {
+      _budgets.removeWhere((b) => b.categoryId == categoryId);
+      invalidateCapybaraHealthCache();
+      _saveToStorage();
+      notifyListeners();
+      return;
+    }
     final index = _budgets.indexWhere((b) => b.categoryId == categoryId);
     if (index != -1) {
       _budgets[index] = _budgets[index].copyWith(monthlyLimit: limit);
@@ -1268,7 +1295,7 @@ class FinanceController extends ChangeNotifier {
     if (_budgets.isNotEmpty) {
       for (final b in _budgets) {
         if (b.monthlyLimit <= 0) continue;
-        final spent = getCategorySpending(b.categoryId);
+        final spent = getMonthSpending(b.categoryId);
         if (spent > b.monthlyLimit) {
           score -= 20;
           break;
@@ -1370,7 +1397,6 @@ class FinanceController extends ChangeNotifier {
         id: 'acc_mbank',
         name: 'MBank',
         bankName: 'MBank',
-        lastDigits: '4820',
         balance: 0.0,
         currency: 'сом',
         type: AccountType.card,
@@ -1400,14 +1426,8 @@ class FinanceController extends ChangeNotifier {
       ),
     ];
 
-    _budgets = [
-      const CategoryBudget(categoryId: 'cat_groceries', monthlyLimit: 30000.0),
-      const CategoryBudget(
-        categoryId: 'cat_restaurants',
-        monthlyLimit: 15000.0,
-      ),
-      const CategoryBudget(categoryId: 'cat_transport', monthlyLimit: 5000.0),
-    ];
+    // The person sets the limits in the analytics.
+    _budgets = [];
 
     final now = DateTime.now();
 
@@ -1494,6 +1514,12 @@ class FinanceController extends ChangeNotifier {
       _capybaraFilterEnabled = prefs.getBool('arc_capybara_filter_enabled') ?? true;
       _floatingCapyEnabled = prefs.getBool('arc_floating_capy_enabled') ?? false;
       _capybaraWidgetEnabled = prefs.getBool('arc_capybara_widget_enabled') ?? true;
+      // Earlier versions gave the first account a made-up card number.
+      final first = _accounts.indexWhere((a) => a.id == 'acc_mbank' && a.lastDigits == '4820');
+      if (first != -1) _accounts[first] = _accounts[first].copyWith(lastDigits: '');
+      _hiddenAccounts = (prefs.getStringList(_hiddenAccountsKey) ?? []).toSet();
+      // Needed at once for queued payments in a foreign currency.
+      _currencyRates = await NbkrRatesService.readCache();
       _dailyDisciplineSteps = prefs.getInt(_disciplineStepsKey) ?? 0;
       _dailyDisciplineDate = DateTime.tryParse(
         prefs.getString(_disciplineDateKey) ?? '',
@@ -1577,14 +1603,16 @@ class FinanceController extends ChangeNotifier {
   /// the queue read after a restart carry the same event, so it is recognised
   /// by its `eventId` rather than by the amount.
   BankEventResult importBankEvent(Map<String, dynamic> event) {
-    final parsed = MBankParserService.fromEvent(event);
+    var parsed = MBankParserService.fromEvent(event);
     if (parsed == null) return const BankEventResult(BankEventOutcome.ignored);
 
-    final bankName = MBankParserService.detectBank(event);
+    final bank = MBankParserService.detectBank(event);
+    final digits = parsed.cardLastDigits;
     if (parsed.isBalanceOnly) {
       final updated = updateScrapedBankBalance(
-        bankName,
+        bank?.name ?? '',
         parsed.balanceAfter ?? 0.0,
+        digits: digits,
         isTrusted: true,
       );
       return BankEventResult(
@@ -1599,24 +1627,40 @@ class FinanceController extends ChangeNotifier {
       if (!isVerification) {
         return BankEventResult(BankEventOutcome.duplicate, parsed);
       }
-      _applyBankBalance(bankName, parsed.balanceAfter);
+      _setBalance(_findBankAccount(bank, digits, isPayment: true), parsed.balanceAfter);
       return BankEventResult(BankEventOutcome.verified, parsed);
     }
 
-    final text = parsed.rawText;
-    final isQr = text.toLowerCase().contains('qr');
-    final isScreen =
-        event['source'] == 'accessibility_screen' ||
-        event['status'] == 'CONFIRMED_UI';
-    final String note;
-    if (event['source'] == 'quick_sheet') {
-      note = 'Записано через шторку Капибары';
-    } else if (isQr) {
-      note = 'Оплата по QR, $bankName: ${parsed.title}';
-    } else {
-      note = isScreen ? 'Чек с экрана: $text' : 'Пуш банка: $text';
+    // The balances are kept in som.
+    String? original;
+    if (parsed.currency != 'KGS') {
+      final foreign = parsed;
+      final rate = _currencyRates
+          .where((r) => r.code == foreign.currency)
+          .firstOrNull
+          ?.officialRate;
+      if (rate == null) return BankEventResult(BankEventOutcome.unknownRate, foreign);
+      original = '${CurrencyFormatter.formatExact(foreign.amount, currency: foreign.currency)} по курсу НБКР';
+      parsed = foreign.copyWith(
+        amount: (foreign.amount * rate * 100).roundToDouble() / 100,
+        currency: 'KGS',
+      );
     }
 
+    final text = parsed.rawText;
+    final isScreen =
+        event['source'] == 'screen' || event['status'] == 'CONFIRMED_UI';
+    final note = [
+      ?original,
+      if (event['source'] == 'quick_sheet')
+        'Записано через кнопку поверх банка'
+      else
+        '${isScreen ? 'Чек с экрана' : 'Уведомление банка'}: $text',
+    ].join('. ');
+
+    if (_isBankHidden(bank)) {
+      return BankEventResult(BankEventOutcome.ignored, parsed);
+    }
     final added = addMBankAutoTransaction(
       title: parsed.title,
       amount: parsed.amount,
@@ -1626,7 +1670,8 @@ class FinanceController extends ChangeNotifier {
       balanceAfter: parsed.balanceAfter,
       date: parsed.timestamp,
       eventId: eventId,
-      bankName: bankName,
+      bankName: bank?.name,
+      cardDigits: digits,
     );
     return BankEventResult(
       added ? BankEventOutcome.added : BankEventOutcome.duplicate,
@@ -1642,38 +1687,115 @@ class FinanceController extends ChangeNotifier {
         _archivedTransactions.any((t) => t.id == id);
   }
 
-  static const Map<String, List<String>> _bankAliases = {
-    'mbank': ['mbank', 'мбанк'],
-    'optima': ['optima', 'оптима'],
-    'bakai': ['bakai', 'бакай'],
-    'demir': ['demir', 'демир'],
-  };
+  static const String _hiddenAccountsKey = 'arc_hidden_bank_accounts';
 
-  /// Index of the account of [bankName], or -1. The primary card stands in only
-  /// for MBank: another bank must never overwrite its balance.
-  int _findBankAccountIndex(String bankName) {
-    final lower = bankName.toLowerCase();
-    final aliases = _bankAliases.entries
-        .firstWhere(
-          (e) => lower.contains(e.key),
-          orElse: () => MapEntry(lower, [lower]),
-        )
-        .value;
-    final index = _accounts.indexWhere(
-      (a) => aliases.any(a.bankName.toLowerCase().contains),
+  /// Accounts the person has deleted, as «bank|digits». They are not created
+  /// again when the bank is opened.
+  Set<String> _hiddenAccounts = {};
+
+  bool _isBankHidden(Bank? bank) =>
+      bank != null &&
+      _hiddenAccounts.contains('${bank.name}|') &&
+      !_accounts.any((a) => Bank.of(a.bankName) == bank);
+
+  /// Index of the account for a message or a screen of [bank], or -1.
+  ///
+  /// The card number decides first. An account without a number takes the first
+  /// one it meets. A bank or a card that is seen for the first time gets an
+  /// account of its own, so that no bank changes the balance of another.
+  int _findBankAccount(Bank? bank, String? digits, {required bool isPayment, double? balance}) {
+    if (bank == null) {
+      if (!isPayment) return -1;
+      // Google Wallet names the card, but not the bank.
+      final byCard = digits == null ? -1 : _accounts.indexWhere((a) => a.lastDigits == digits);
+      if (byCard != -1) return byCard;
+      final primary = _accounts.indexWhere((a) => a.id == 'acc_mbank');
+      if (primary != -1) return primary;
+      final card = _accounts.indexWhere((a) => a.type == AccountType.card);
+      return card != -1 ? card : (_accounts.isEmpty ? -1 : 0);
+    }
+
+    final own = [
+      for (var i = 0; i < _accounts.length; i++)
+        if (Bank.of(_accounts[i].bankName) == bank) i,
+    ];
+    if (digits != null) {
+      for (final i in own) {
+        if (_accounts[i].lastDigits == digits) return i;
+      }
+      for (final i in own) {
+        if (_accounts[i].lastDigits?.isNotEmpty ?? false) continue;
+        _accounts[i] = _accounts[i].copyWith(lastDigits: digits);
+        return i;
+      }
+    }
+    if (own.isNotEmpty) {
+      if (isPayment || digits == null) {
+        // Without a number it is unclear whose balance this is.
+        return isPayment || own.length == 1 ? own.first : -1;
+      }
+      // Two cards of one account show the same balance. It must count once.
+      if (balance != null && balance > 0 && own.any((i) => (_accounts[i].balance - balance).abs() < 0.005)) {
+        return -1;
+      }
+    }
+    if (_hiddenAccounts.contains('${bank.name}|${digits ?? ''}')) return -1;
+    return _createBankAccount(bank, digits);
+  }
+
+  static const List<Color> _accountColors = [
+    Color(0xFF7FC4CE),
+    Color(0xFF8BD3A0),
+    Color(0xFFC3A0D8),
+    Color(0xFFF0B04A),
+    Color(0xFF9FA8DC),
+    Color(0xFFE58FA6),
+  ];
+
+  int _createBankAccount(Bank bank, String? digits) {
+    _accounts.add(
+      Account(
+        id: 'acc_${DateTime.now().microsecondsSinceEpoch}_${_txCounter++}',
+        name: digits == null ? bank.name : '${bank.name} $digits',
+        bankName: bank.name,
+        lastDigits: digits,
+        balance: 0,
+        type: AccountType.card,
+        color: _accountColors[_accounts.length % _accountColors.length],
+      ),
     );
-    if (index != -1 || !lower.contains('mbank')) return index;
+    return _accounts.length - 1;
+  }
 
-    final byId = _accounts.indexWhere((a) => a.id == 'acc_mbank');
-    if (byId != -1) return byId;
-    return _accounts.indexWhere((a) => a.type == AccountType.card);
+  /// Deletes an account. Its transactions stay in the history.
+  bool deleteAccount(String id) {
+    final index = _accounts.indexWhere((a) => a.id == id);
+    if (index == -1 || _accounts.length == 1) return false;
+    final removed = _accounts.removeAt(index);
+    final bank = Bank.of(removed.bankName);
+    if (bank != null) {
+      _hiddenAccounts.add('${bank.name}|${removed.lastDigits ?? ''}');
+      if (!_accounts.any((a) => Bank.of(a.bankName) == bank)) {
+        _hiddenAccounts.add('${bank.name}|');
+      }
+    }
+    if (_selectedAccountId == id) _selectedAccountId = null;
+
+    final other = _accounts.first.id;
+    _quickShortcuts = [
+      for (final s in _quickShortcuts) s.accountId == id ? s.copyWith(accountId: other) : s,
+    ];
+    _recurringPayments = [
+      for (final r in _recurringPayments) r.accountId == id ? r.copyWith(accountId: other) : r,
+    ];
+    _saveToStorage();
+    notifyListeners();
+    return true;
   }
 
   /// The balance named by the bank itself is authoritative.
-  void _applyBankBalance(String bankName, double? balance) {
-    if (balance == null || balance < 0) return;
-    final index = _findBankAccountIndex(bankName);
-    if (index == -1) return;
+  void _setBalance(int index, double? balance) {
+    if (index == -1 || balance == null || balance < 0) return;
     _accounts[index] = _accounts[index].copyWith(balance: balance);
     invalidateCapybaraHealthCache();
     _saveToStorage();
@@ -1722,10 +1844,12 @@ class FinanceController extends ChangeNotifier {
     bool isBalanceOnly = false,
     DateTime? date,
     String? eventId,
-    String bankName = 'MBank',
+    String? bankName = 'MBank',
+    String? cardDigits,
   }) {
+    final bank = Bank.of(bankName);
     if (isBalanceOnly || amount <= 0) {
-      _applyBankBalance(bankName, balanceAfter);
+      _setBalance(_findBankAccount(bank, cardDigits, isPayment: false), balanceAfter);
       return false;
     }
 
@@ -1735,15 +1859,20 @@ class FinanceController extends ChangeNotifier {
         : _hasSimilarRecentTransaction(title, amount, type, txDate);
     if (isDuplicate) {
       debugPrint('[FinanceController] Ignored duplicate bank transaction');
-      if (eventId == null) _applyBankBalance(bankName, balanceAfter);
+      if (eventId == null) {
+        _setBalance(_findBankAccount(bank, cardDigits, isPayment: true), balanceAfter);
+      }
       return false;
     }
 
-    var accountIndex = _findBankAccountIndex(bankName);
-    if (accountIndex == -1) accountIndex = _findBankAccountIndex('MBank');
-    final accountId = accountIndex != -1
-        ? _accounts[accountIndex].id
-        : (_accounts.isNotEmpty ? _accounts.first.id : 'acc_mbank');
+    final knownAccounts = _accounts.length;
+    final accountIndex = _findBankAccount(bank, cardDigits, isPayment: true);
+    if (accountIndex == -1) return false;
+    final isNewAccount = _accounts.length > knownAccounts;
+    final account = _accounts[accountIndex];
+    // Tells whether the message named the card or only the bank.
+    final isExact = cardDigits != null && account.lastDigits == cardDigits ||
+        bank != null && _accounts.where((a) => Bank.of(a.bankName) == bank).length == 1;
 
     addTransaction(
       id: eventId == null ? null : _bankTxId(eventId),
@@ -1756,11 +1885,12 @@ class FinanceController extends ChangeNotifier {
           (type == TransactionType.income
               ? 'cat_other_income'
               : 'cat_other_expense'),
-      accountId: accountId,
-      note: note ?? 'Автоматически из уведомления $bankName',
+      accountId: account.id,
+      note: note ?? 'Из уведомления банка',
       isAutoBank: true,
     );
-    _applyBankBalance(bankName, balanceAfter);
+    // A new account starts from zero until the bank names its balance.
+    if (isExact) _setBalance(accountIndex, balanceAfter ?? (isNewAccount ? 0 : null));
     return true;
   }
 
@@ -1769,7 +1899,7 @@ class FinanceController extends ChangeNotifier {
 
   /// A sudden drop of more than 90% is usually a price or a promo banner read
   /// from the bank screen. It is accepted only when the same value is still
-  /// there 10 minutes later.
+  /// there a minute later.
   bool _isSuspiciousDrop(double current, double next) {
     if (current - next < 1000 || next >= current * 0.1) {
       _suspiciousBalance = null;
@@ -1781,24 +1911,33 @@ class FinanceController extends ChangeNotifier {
       _suspiciousBalanceTime = now;
       return true;
     }
-    return now.difference(_suspiciousBalanceTime!) < const Duration(minutes: 10);
+    return now.difference(_suspiciousBalanceTime!) < const Duration(minutes: 1);
   }
 
   /// Updates the balance read from the bank app screen, or, when [isTrusted],
-  /// from a message of the bank itself.
+  /// from a message of the bank itself. A balance under a card number needs no
+  /// check: prices and adverts have none.
   bool updateScrapedBankBalance(
     String bankName,
     double newBalance, {
+    String? digits,
     bool isTrusted = false,
   }) {
-    if (!_isStorageLoaded || newBalance <= 0) return false;
-    final index = _findBankAccountIndex(bankName);
+    if (!_isStorageLoaded || newBalance < 0) return false;
+    final index = _findBankAccount(
+      Bank.of(bankName),
+      digits,
+      isPayment: false,
+      balance: newBalance,
+    );
     if (index == -1) return false;
-    if (!isTrusted && _isSuspiciousDrop(_accounts[index].balance, newBalance)) {
+    if (!isTrusted &&
+        digits == null &&
+        _isSuspiciousDrop(_accounts[index].balance, newBalance)) {
       debugPrint('[FinanceController] Rejected a suspicious scraped balance');
       return false;
     }
-    _applyBankBalance(bankName, newBalance);
+    _setBalance(index, newBalance);
     return true;
   }
 
@@ -1867,6 +2006,7 @@ class FinanceController extends ChangeNotifier {
         await prefs.setBool('arc_capybara_filter_enabled', _capybaraFilterEnabled);
         await prefs.setBool('arc_floating_capy_enabled', _floatingCapyEnabled);
         await prefs.setBool('arc_capybara_widget_enabled', _capybaraWidgetEnabled);
+        await prefs.setStringList(_hiddenAccountsKey, _hiddenAccounts.toList());
         await prefs.setInt(_disciplineStepsKey, _dailyDisciplineSteps);
         await prefs.setString(
           _disciplineDateKey,

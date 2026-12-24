@@ -1,5 +1,6 @@
 package com.example.finance_management
 
+import org.json.JSONObject
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -244,10 +245,10 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "getPendingScrapedBalances" -> {
-                    result.success(getPendingScrapedBalancesJson())
+                    result.success(BankBalanceStore.pending(this))
                 }
                 "clearPendingScrapedBalances" -> {
-                    clearPendingScrapedBalances()
+                    BankBalanceStore.clear(this)
                     result.success(true)
                 }
                 "openBatterySettings" -> {
@@ -584,81 +585,28 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun getPendingScrapedBalancesJson(): String {
-        return try {
-            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            prefs.getString("flutter.arc_scraped_bank_balances", null)
-                ?: prefs.getString("arc_scraped_bank_balances", null)
-                ?: "{}"
-        } catch (e: Exception) {
-            "{}"
-        }
-    }
-
-    private fun clearPendingScrapedBalances() {
-        try {
-            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            prefs.edit()
-                .putString("flutter.arc_scraped_bank_balances", "{}")
-                .putString("arc_scraped_bank_balances", "{}")
-                .apply()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+    /** The services send the same JSON that they put into the queue. */
+    private fun eventOf(intent: Intent): Map<String, Any?>? {
+        val json = JSONObject(intent.getStringExtra("event") ?: return null)
+        return json.keys().asSequence().associateWith { key -> json.get(key).takeUnless { it == JSONObject.NULL } }
     }
 
     private fun setupBankNotificationReceiver() {
         if (bankReceiver != null) return
         bankReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                when (intent?.action) {
-                    // All capture services share this action
-                    MBankNotificationListenerService.ACTION_BANK_NOTIFICATION_RECEIVED,
-                    TransactionDeduplicationManager.ACTION_TRANSACTION_EVENT -> {
-                        val title = intent.getStringExtra("title") ?: ""
-                        val body = intent.getStringExtra("body") ?: ""
-                        val source = intent.getStringExtra("source") ?: "notification"
-                        val status = intent.getStringExtra("status") ?: "CONFIRMED_PUSH"
-                        val amount = intent.getDoubleExtra("amount", 0.0)
-                        val currency = intent.getStringExtra("currency") ?: "KGS"
-                        val targetIdentifier = intent.getStringExtra("targetIdentifier") ?: "UNKNOWN"
-                        val timestamp = intent.getLongExtra("timestamp", System.currentTimeMillis())
-                        val isIncome = intent.getBooleanExtra("isIncome", false)
-                        val type = intent.getStringExtra("type") ?: if (isIncome) "income" else "expense"
-                        val payload = mapOf(
-                            "eventId" to intent.getStringExtra("eventId"),
-                            "categoryId" to intent.getStringExtra("categoryId"),
-                            "title" to title,
-                            "body" to body,
-                            "timestamp" to timestamp,
-                            "rawText" to (intent.getStringExtra("rawText") ?: "$title: $body"),
-                            "source" to source,
-                            "status" to status,
-                            "amount" to amount,
-                            "currency" to currency,
-                            "targetIdentifier" to targetIdentifier,
-                            "isIncome" to isIncome,
-                            "type" to type
-                        )
-                        methodChannel?.invokeMethod("onBankNotificationReceived", payload)
-                    }
-                    MBankScreenAccessibilityService.ACTION_BANK_BALANCE_SCRAPED -> {
-                        val bank = intent.getStringExtra("bank") ?: "MBank"
-                        val balance = intent.getDoubleExtra("balance", 0.0)
-                        val timestamp = intent.getLongExtra("timestamp", System.currentTimeMillis())
-                        val payload = mapOf(
-                            "bank" to bank,
-                            "balance" to balance,
-                            "timestamp" to timestamp
-                        )
-                        methodChannel?.invokeMethod("onBankBalanceScraped", payload)
-                    }
+                val event = intent?.let(::eventOf) ?: return
+                when (intent.action) {
+                    TransactionDeduplicationManager.ACTION_TRANSACTION_EVENT ->
+                        methodChannel?.invokeMethod("onBankNotificationReceived", event)
+                    BankBalanceStore.ACTION ->
+                        methodChannel?.invokeMethod("onBankBalanceScraped", event)
                 }
             }
         }
         val filter = IntentFilter().apply {
-            addAction(MBankNotificationListenerService.ACTION_BANK_NOTIFICATION_RECEIVED)
-            addAction(MBankScreenAccessibilityService.ACTION_BANK_BALANCE_SCRAPED)
+            addAction(TransactionDeduplicationManager.ACTION_TRANSACTION_EVENT)
+            addAction(BankBalanceStore.ACTION)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(bankReceiver, filter, Context.RECEIVER_NOT_EXPORTED)

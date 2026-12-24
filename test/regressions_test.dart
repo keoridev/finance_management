@@ -1,3 +1,4 @@
+import 'package:finance_management/models/account.dart';
 import 'package:finance_management/models/recurring_payment.dart';
 import 'package:finance_management/models/transaction_type.dart';
 import 'package:finance_management/services/database_service.dart';
@@ -47,6 +48,9 @@ void main() {
   });
 
   double balance() => controller.getAccountById('acc_mbank')!.balance;
+
+  Account accountOf(String bank) =>
+      controller.accounts.singleWhere((a) => a.bankName == bank);
 
   Map<String, dynamic> push(
     String id,
@@ -162,14 +166,16 @@ void main() {
       expect(controller.transactions.single.date.day, yesterday.day);
     });
 
-    test('another bank does not overwrite the MBank balance', () {
+    test('another bank has its own account and balance', () {
       controller.importBankEvent(
         push('1', 'Оплата 100 сом. Баланс: 77 сом', title: 'Optima'),
       );
 
-      expect(balance(), 9900);
-      expect(controller.updateScrapedBankBalance('Optima', 77), isFalse);
-      expect(balance(), 9900);
+      expect(balance(), 10000);
+      expect(accountOf('Optima').balance, 77);
+      expect(controller.updateScrapedBankBalance('Optima', 60), isTrue);
+      expect(accountOf('Optima').balance, 60);
+      expect(balance(), 10000);
     });
 
     test('quick sheet keeps the typed amount and category', () {

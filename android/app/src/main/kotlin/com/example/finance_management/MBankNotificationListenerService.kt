@@ -5,13 +5,11 @@ import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import java.util.regex.Pattern
 
 class MBankNotificationListenerService : NotificationListenerService() {
 
     companion object {
         private const val TAG = "MBankListener"
-        const val ACTION_BANK_NOTIFICATION_RECEIVED = "com.example.finance_management.BANK_NOTIFICATION_RECEIVED"
 
         @Volatile
         var isListenerRunning = false
@@ -52,92 +50,45 @@ class MBankNotificationListenerService : NotificationListenerService() {
             val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim() ?: ""
             val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim() ?: ""
             val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim() ?: ""
-            val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim() ?: ""
-            val infoText = extras.getCharSequence(Notification.EXTRA_INFO_TEXT)?.toString()?.trim() ?: ""
-            val ticker = notification.tickerText?.toString()?.trim() ?: ""
+            if (title.isEmpty() && text.isEmpty() && bigText.isEmpty()) return
 
-            val combined = "$title $text $bigText $subText $infoText $ticker".trim()
-            if (combined.isEmpty()) return
+            val isWallet = BankPatternConfig.isWallet(pkg)
+            // Any app may name a bank in its title, so only SMS are trusted by sender.
+            val bank = BankPatternConfig.bankByPackage(pkg)
+                ?: if (BankPatternConfig.isSmsApp(pkg)) BankPatternConfig.bankBySender(title) else null
+            if (bank == null && !isWallet) return
 
-            // 1. Whitelist package or bank sender check (Section 3.2)
-            val isWhitelisted = BankPatternConfig.isWhitelistedPackage(pkg)
-            val isSms = pkg.contains("messaging") || pkg.contains("mms") || pkg.contains("sms")
-            val isBankSender = title == "1444" || title == "2424" || title == "2929" ||
-                    title.contains("mbank", ignoreCase = true) ||
-                    title.contains("optima", ignoreCase = true) ||
-                    title.contains("bakai", ignoreCase = true) ||
-                    title.contains("demir", ignoreCase = true)
-            if (!isWhitelisted && !isSms && !isBankSender) {
-                return
-            }
+            val body = if (bigText.contains(text)) bigText else listOf(text, bigText).filter { it.isNotEmpty() }.joinToString(". ")
+            // The title may hold the sum («−500 с») or the shop, not only the name of the bank.
+            val isNamed = title.isEmpty() || title in body || BankPatternConfig.bankBySender(title) != null
+            val message = if (isNamed) body else "$title. $body"
+            val balance = BankPatternConfig.balanceIn(message)
+            val digits = BankScreenParser.maskOf(message)
 
-            // 2. Stop-words filter (Section 3.2: Skip promo, login alerts, terms updates)
-            if (BankPatternConfig.isStopWordPush(combined)) {
-                Log.d(TAG, "Notification skipped by stop-word filter: $combined")
-                return
-            }
-
-            // 3. Check for expense/income markers or currency
-            val hasExpenseMarker = BankPatternConfig.PUSH_EXPENSE_MARKERS.any { combined.contains(it, ignoreCase = true) }
-            val isIncome = BankPatternConfig.isIncomeTransaction(combined)
-            val hasCurrency = combined.contains("сом", ignoreCase = true) ||
-                    combined.contains("KGS", ignoreCase = true) ||
-                    combined.contains("som", ignoreCase = true) ||
-                    Pattern.compile("\\d+\\s*(?:с\\.|c\\.|[cс]\\b)", Pattern.CASE_INSENSITIVE).matcher(combined).find()
-
-            if (!hasExpenseMarker && !isIncome && !hasCurrency) {
-                return
-            }
-
-            // 4. Parse Amount & Currency via accurate multi-pass extractor
-            val parsedPair = BankPatternConfig.extractTransactionAmount(combined)
-            val amount = parsedPair?.first ?: 0.0
-            val currency = parsedPair?.second ?: "KGS"
-
-            // 5. Extract Recipient / Target Identifier (Section 3.3)
-            var targetIdentifier = "UNKNOWN"
-            for (p in BankPatternConfig.RECIPIENT_PATTERNS) {
-                val m = p.matcher(combined)
-                if (m.find()) {
-                    targetIdentifier = m.group(1)?.trim() ?: "UNKNOWN"
-                    break
+            if (!isWallet && BankPatternConfig.isNotAPayment(message)) {
+                if (balance != null && BankPatternConfig.isBalanceMessage(message)) {
+                    BankBalanceStore.publish(this, bank!!.name, ScreenAccount(digits, balance), sbn.postTime)
                 }
+                return
             }
+            val sum = BankPatternConfig.extractTransactionAmount(message) ?: return
 
-            val bestBody = when {
-                bigText.isNotEmpty() && !bigText.equals(text, ignoreCase = true) -> {
-                    if (bigText.contains(text, ignoreCase = true)) bigText else "$text. $bigText"
-                }
-                text.isNotEmpty() -> text
-                else -> bigText
-            }
-
-            val finalBody = if (subText.isNotEmpty() && !bestBody.contains(subText, ignoreCase = true)) {
-                "$bestBody ($subText)"
-            } else {
-                bestBody
-            }
-
-            val bankTitle = when {
-                title == "1444" || title.contains("mbank", ignoreCase = true) || pkg.contains("maanavan") || pkg.contains("mb_kyrgyzstan") || pkg.contains("mbank") -> "MBank"
-                title == "2424" || title.contains("optima", ignoreCase = true) || pkg.contains("optima") -> "Optima"
-                title == "2929" || title.contains("bakai", ignoreCase = true) || pkg.contains("bakai") -> "Bakai Bank"
-                title.isNotEmpty() && !title.equals("SMS", ignoreCase = true) -> title
-                else -> "Банк"
-            }
-
-            // 6. Forward to TransactionDeduplicationManager with 15-minute sliding TTL window (Section 3.3)
-            if (amount > 0.0) {
-                TransactionDeduplicationManager.getInstance(this).onPushNotificationCaptured(
-                    packageName = pkg,
-                    amount = amount,
-                    currency = currency,
-                    targetIdentifier = targetIdentifier,
-                    title = bankTitle,
-                    body = finalBody,
-                    timestamp = sbn.postTime,
-                    isIncome = isIncome
-                )
+            val recorded = TransactionDeduplicationManager.getInstance(this).onPushNotificationCaptured(
+                packageName = pkg,
+                bank = bank?.name,
+                amount = sum.amount,
+                currency = sum.currency,
+                // Google Wallet puts the shop into the title.
+                merchant = if (isWallet) title.ifEmpty { null } else null,
+                cardDigits = digits,
+                balanceAfter = balance,
+                body = message,
+                timestamp = sbn.postTime,
+                isIncome = !isWallet && BankPatternConfig.isIncome(message, sum)
+            )
+            // The payment is known from another app, but the balance may be new.
+            if (recorded == null && balance != null && bank != null) {
+                BankBalanceStore.publish(this, bank.name, ScreenAccount(digits, balance), sbn.postTime)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error handling notification: ${e.message}", e)

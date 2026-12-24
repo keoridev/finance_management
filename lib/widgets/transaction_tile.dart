@@ -16,6 +16,8 @@ class TransactionTile extends StatelessWidget {
   final VoidCallback? onDuplicate;
   final VoidCallback? onTap;
   final bool Function(double amount)? onAmountChanged;
+  final List<TransactionCategory> categories;
+  final bool Function(String categoryId)? onCategoryChanged;
 
   /// Shows the date instead of the time, for lists not grouped by day.
   final bool showDate;
@@ -29,6 +31,8 @@ class TransactionTile extends StatelessWidget {
     this.onDuplicate,
     this.onTap,
     this.onAmountChanged,
+    this.categories = const [],
+    this.onCategoryChanged,
     this.showDate = true,
   });
 
@@ -137,6 +141,8 @@ class TransactionTile extends StatelessWidget {
               category: category,
               account: account,
               onAmountChanged: onAmountChanged,
+              categories: categories,
+              onCategoryChanged: onCategoryChanged,
             );
           }
         },

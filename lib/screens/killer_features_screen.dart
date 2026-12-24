@@ -170,7 +170,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                     icon: Icons.bubble_chart_outlined,
                     title: 'Кнопка поверх банка',
                     subtitle:
-                        'Плавающая капибара в MBank и Оптиме: нажмите, чтобы '
+                        'Плавающая капибара в приложении банка: нажмите, чтобы '
                         'записать трату не выходя из банка',
                     value: controller.floatingCapyEnabled && _canShowOverlay,
                     onChanged: (enabled) => _toggleOverlayFeature(

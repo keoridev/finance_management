@@ -9,6 +9,7 @@ import '../models/transaction_type.dart';
 import '../models/workout_penalty.dart';
 import '../services/clipboard_parser_service.dart';
 import '../services/geoshame_service.dart';
+import '../services/mbank_parser_service.dart';
 import '../services/widget_launch_service.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
@@ -269,7 +270,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             ),
             const SizedBox(height: 8),
             Text(
-              'Разрешите доступ к уведомлениям, и оплаты через MBank и Google Pay будут попадать в список операций сами.',
+              'Разрешите доступ к уведомлениям, и оплаты через MBank, Simbank, Bakai и Google Pay будут попадать в список операций сами.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -474,6 +475,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     final result = widget.controller.importBankEvent(event);
     final parsed = result.parsed;
     if (parsed == null) return;
+    final bank = MBankParserService.detectBank(event)?.name;
     final amount = CurrencyFormatter.format(parsed.amount);
 
     switch (result.outcome) {
@@ -483,7 +485,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       case BankEventOutcome.balanceUpdated:
         _showBankBanner(
           title: 'Баланс: ${CurrencyFormatter.format(parsed.balanceAfter!)}',
-          body: 'По уведомлению банка',
+          body: bank == null ? 'По уведомлению банка' : 'По уведомлению $bank',
           actionLabel: 'Смотреть',
           tab: 0,
         );
@@ -492,14 +494,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           title: 'Подтверждено банком: ${parsed.title}',
           body: '$amount. Уже записано с экрана, второй раз не добавлено',
         );
+      case BankEventOutcome.unknownRate:
+        _showUnknownRate(parsed);
       case BankEventOutcome.added:
         final sign = parsed.type == TransactionType.income ? '+' : '−';
         _showBankBanner(
           title: parsed.isSalary ? 'Зарплата зачислена' : parsed.title,
-          body: '$sign$amount, баланс обновлён',
+          body: [?bank, '$sign$amount'].join(', '),
           actionLabel: 'Смотреть',
         );
     }
+  }
+
+  /// Without a rate the payment would be recorded with a wrong sum.
+  void _showUnknownRate(ParsedMBankNotification parsed) {
+    final sum = CurrencyFormatter.formatExact(parsed.amount, currency: parsed.currency);
+    _showBankBanner(
+      title: 'Не записано: $sum, ${parsed.title}',
+      body: 'Курс этой валюты неизвестен. Добавьте операцию вручную в сомах',
+    );
   }
 
   void _handleQuickShortcutExecution(String shortcutKey) {
@@ -649,6 +662,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         if (_handledBankEvents.contains(_bankEventKey(event))) continue;
         final result = widget.controller.importBankEvent(event);
         if (result.outcome == BankEventOutcome.added) importedCount++;
+        if (result.outcome == BankEventOutcome.unknownRate && mounted) {
+          _showUnknownRate(result.parsed!);
+        }
       } catch (e) {
         debugPrint('[BankImport] Skipped an event: $e');
       }
@@ -656,32 +672,30 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
     if (importedCount > 0 && mounted) {
       _showBankBanner(
-        title: 'Синхронизация MBank',
-        body: 'Автоматически импортировано операций: $importedCount',
+        title: 'Операции из банков',
+        body: 'Записано: $importedCount',
       );
     }
   }
 
+  /// The balance of one account, read from the screen of the bank.
   void _handleIncomingScrapedBalance(Map<String, dynamic> data) {
-    final bank = data['bank'] as String? ?? 'MBank';
-    final balance = (data['balance'] as num?)?.toDouble() ?? 0.0;
-    if (balance <= 0) return;
+    final bank = data['bank'] as String?;
+    final balance = (data['balance'] as num?)?.toDouble();
+    if (bank == null || balance == null) return;
 
-    final updated = widget.controller.updateScrapedBankBalance(bank, balance);
+    final digits = data['digits'] as String?;
+    final updated = widget.controller.updateScrapedBankBalance(
+      bank,
+      balance,
+      digits: digits,
+    );
     if (updated && mounted) {
-      _notificationController.showNotification(
-        AppNotification(
-          id: 'scraped_bal_${DateTime.now().millisecondsSinceEpoch}',
-          type: NotificationType.mbankAutoSync,
-          title: 'Баланс $bank обновлен',
-          body:
-              '${CurrencyFormatter.format(balance)}, по данным приложения банка',
-          actionLabel: 'Баланс',
-          onAction: () {
-            _notificationController.dismissActiveNotification();
-            _switchTab(0);
-          },
-        ),
+      _showBankBanner(
+        title: digits == null ? bank : '$bank, карта $digits',
+        body: 'Баланс ${CurrencyFormatter.formatExact(balance)}',
+        actionLabel: 'Смотреть',
+        tab: 0,
       );
     }
   }
@@ -689,14 +703,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   Future<void> _checkAndImportPendingScrapedBalances() async {
     final rawJson = await WidgetLaunchService.getPendingScrapedBalances();
     if (rawJson.isEmpty || rawJson == '{}') return;
+    await WidgetLaunchService.clearPendingScrapedBalances();
 
     try {
       final decoded = jsonDecode(rawJson);
-      if (decoded is Map<String, dynamic>) {
-        await WidgetLaunchService.clearPendingScrapedBalances();
-        _handleIncomingScrapedBalance(decoded);
+      if (decoded is! Map<String, dynamic>) return;
+      for (final entry in decoded.values.whereType<Map>()) {
+        _handleIncomingScrapedBalance(Map<String, dynamic>.from(entry));
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[BankImport] Unreadable balances: $e');
+    }
   }
 
   List<Widget> _buildScreens() {

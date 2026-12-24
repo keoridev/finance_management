@@ -4,6 +4,7 @@ import '../models/transaction_category.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import '../widgets/budget_limits_section.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/interactive_donut_chart.dart';
 import '../widgets/empty_state_view.dart';
@@ -298,6 +299,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 );
               },
             ),
+          const SizedBox(height: 24),
+          BudgetLimitsSection(controller: controller),
           const SizedBox(height: 100),
         ],
       ),

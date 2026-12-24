@@ -2,205 +2,143 @@ package com.example.finance_management
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import android.util.Log
+import org.json.JSONObject
 
 /**
- * SQLite Local Database Helper implementing Section 5 of Technical Specification.
- * 100% offline, zero network requests, strictly local.
+ * Payments seen lately. Only needed to recognise the same payment in a push and
+ * on the screen: the history itself is kept by the Flutter side.
  */
-class TransactionDatabaseHelper(context: Context) : SQLiteOpenHelper(
-    context,
-    DATABASE_NAME,
-    null,
-    DATABASE_VERSION
-) {
-
-    companion object {
-        private const val TAG = "TxDbHelper"
-        private const val DATABASE_NAME = "arc_transactions.db"
-        private const val DATABASE_VERSION = 2
-
-        const val TABLE_TRANSACTIONS = "transactions"
-        const val COLUMN_ID = "id"
-        const val COLUMN_FINGERPRINT = "fingerprint"
-        const val COLUMN_AMOUNT = "amount"
-        const val COLUMN_CURRENCY = "currency"
-        const val COLUMN_PACKAGE_NAME = "package_name"
-        const val COLUMN_SOURCE_TYPE = "source_type"
-        const val COLUMN_STATUS = "status"
-        const val COLUMN_IS_VERIFIED = "is_verified"
-        const val COLUMN_TARGET_IDENTIFIER = "target_identifier"
-        const val COLUMN_TITLE = "title"
-        const val COLUMN_RAW_TEXT = "raw_text"
-        const val COLUMN_CREATED_AT = "created_at"
-    }
+class TransactionDatabaseHelper(context: Context) :
+    SQLiteOpenHelper(context, "arc_transactions.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
-        val createTableSql = """
-            CREATE TABLE IF NOT EXISTS $TABLE_TRANSACTIONS (
-                $COLUMN_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                $COLUMN_FINGERPRINT TEXT,
-                $COLUMN_AMOUNT REAL NOT NULL,
-                $COLUMN_CURRENCY TEXT NOT NULL,
-                $COLUMN_PACKAGE_NAME TEXT NOT NULL,
-                $COLUMN_SOURCE_TYPE TEXT NOT NULL,
-                $COLUMN_STATUS TEXT NOT NULL,
-                $COLUMN_IS_VERIFIED INTEGER NOT NULL DEFAULT 0,
-                $COLUMN_TARGET_IDENTIFIER TEXT NOT NULL,
-                $COLUMN_TITLE TEXT,
-                $COLUMN_RAW_TEXT TEXT,
-                $COLUMN_CREATED_AT INTEGER NOT NULL
-            );
-        """.trimIndent()
-        db.execSQL(createTableSql)
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_tx_fingerprint ON $TABLE_TRANSACTIONS ($COLUMN_FINGERPRINT);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_tx_created_at ON $TABLE_TRANSACTIONS ($COLUMN_CREATED_AT);")
+        db.execSQL(
+            """
+            CREATE TABLE transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                bank TEXT,
+                package_name TEXT NOT NULL,
+                amount REAL NOT NULL,
+                currency TEXT NOT NULL,
+                is_income INTEGER NOT NULL,
+                merchant TEXT,
+                card_digits TEXT,
+                balance_after REAL,
+                source_type TEXT NOT NULL,
+                status TEXT NOT NULL,
+                is_verified INTEGER NOT NULL,
+                raw_text TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_tx_created_at ON transactions (created_at)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_TRANSACTIONS")
+        db.execSQL("DROP TABLE IF EXISTS transactions")
         onCreate(db)
     }
 
-    fun insertTransaction(
-        fingerprint: String,
-        amount: Double,
-        currency: String,
-        packageName: String,
-        sourceType: String,
-        status: String,
-        isVerified: Boolean,
-        targetIdentifier: String,
-        title: String,
-        rawText: String,
-        createdAt: Long
-    ): Long {
-        val db = writableDatabase
-        val values = ContentValues().apply {
-            put(COLUMN_FINGERPRINT, fingerprint)
-            put(COLUMN_AMOUNT, amount)
-            put(COLUMN_CURRENCY, currency)
-            put(COLUMN_PACKAGE_NAME, packageName)
-            put(COLUMN_SOURCE_TYPE, sourceType)
-            put(COLUMN_STATUS, status)
-            put(COLUMN_IS_VERIFIED, if (isVerified) 1 else 0)
-            put(COLUMN_TARGET_IDENTIFIER, targetIdentifier)
-            put(COLUMN_TITLE, title)
-            put(COLUMN_RAW_TEXT, rawText)
-            put(COLUMN_CREATED_AT, createdAt)
-        }
-        return try {
-            db.insertWithOnConflict(
-                TABLE_TRANSACTIONS,
-                null,
-                values,
-                SQLiteDatabase.CONFLICT_IGNORE
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Error inserting transaction: ${e.message}")
-            -1L
-        }
+    fun insertTransaction(tx: StoredTransaction): Long {
+        // Older records are never compared with anything.
+        writableDatabase.delete("transactions", "created_at < ?", arrayOf((tx.createdAt - KEEP_MS).toString()))
+        return writableDatabase.insert("transactions", null, ContentValues().apply {
+            put("bank", tx.bank)
+            put("package_name", tx.packageName)
+            put("amount", tx.amount)
+            put("currency", tx.currency)
+            put("is_income", if (tx.isIncome) 1 else 0)
+            put("merchant", tx.merchant)
+            put("card_digits", tx.cardDigits)
+            put("balance_after", tx.balanceAfter)
+            put("source_type", tx.sourceType)
+            put("status", tx.status)
+            put("is_verified", if (tx.isVerified) 1 else 0)
+            put("raw_text", tx.rawText)
+            put("created_at", tx.createdAt)
+        })
     }
 
-    fun markVerifiedByPush(id: Long, packageName: String, rawPushText: String) {
-        val db = writableDatabase
-        val values = ContentValues().apply {
-            put(COLUMN_IS_VERIFIED, 1)
-            put(COLUMN_STATUS, "VERIFIED_BY_PUSH")
-            put(COLUMN_PACKAGE_NAME, packageName)
-            if (rawPushText.isNotEmpty()) {
-                put(COLUMN_RAW_TEXT, rawPushText)
-            }
-        }
-        try {
-            db.update(
-                TABLE_TRANSACTIONS,
-                values,
-                "$COLUMN_ID = ?",
-                arrayOf(id.toString())
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Error updating transaction to verified: ${e.message}")
-        }
+    fun markVerifiedByPush(id: Long, packageName: String, rawText: String) {
+        writableDatabase.update("transactions", ContentValues().apply {
+            put("is_verified", 1)
+            put("status", "VERIFIED_BY_PUSH")
+            put("package_name", packageName)
+            put("raw_text", rawText)
+        }, "id = ?", arrayOf(id.toString()))
     }
 
-    /**
-     * Records of the same amount and a compatible recipient within the sliding
-     * TTL window (default 15 minutes), newest first.
-     */
-    fun findMatchingRecentTransactions(
-        amount: Double,
-        targetIdentifier: String,
-        windowStartTime: Long
-    ): List<StoredTransaction> {
-        val matches = mutableListOf<StoredTransaction>()
-        val db = readableDatabase
-        val query = """
-            SELECT * FROM $TABLE_TRANSACTIONS
-            WHERE $COLUMN_CREATED_AT >= ?
-            AND ABS($COLUMN_AMOUNT - ?) < 0.01
-            ORDER BY $COLUMN_CREATED_AT DESC
-            LIMIT 20
-        """.trimIndent()
+    /** Payments of the same sum since [since], newest first. */
+    fun findRecent(amount: Double, since: Long): List<StoredTransaction> = readableDatabase.rawQuery(
+        "SELECT * FROM transactions WHERE created_at >= ? AND ABS(amount - ?) < 0.01 ORDER BY created_at DESC, id DESC LIMIT 20",
+        arrayOf(since.toString(), amount.toString())
+    ).use { cursor -> generateSequence { if (cursor.moveToNext()) cursor.toTransaction() else null }.toList() }
 
-        val cursor = db.rawQuery(
-            query,
-            arrayOf(windowStartTime.toString(), amount.toString())
+    private fun Cursor.toTransaction(): StoredTransaction {
+        fun text(name: String): String? = getString(getColumnIndexOrThrow(name))
+        fun flag(name: String) = getInt(getColumnIndexOrThrow(name)) == 1
+        val balance = getColumnIndexOrThrow("balance_after")
+        return StoredTransaction(
+            id = getLong(getColumnIndexOrThrow("id")),
+            bank = text("bank"),
+            packageName = text("package_name")!!,
+            amount = getDouble(getColumnIndexOrThrow("amount")),
+            currency = text("currency")!!,
+            isIncome = flag("is_income"),
+            merchant = text("merchant"),
+            cardDigits = text("card_digits"),
+            balanceAfter = if (isNull(balance)) null else getDouble(balance),
+            sourceType = text("source_type")!!,
+            status = text("status")!!,
+            isVerified = flag("is_verified"),
+            rawText = text("raw_text")!!,
+            createdAt = getLong(getColumnIndexOrThrow("created_at"))
         )
+    }
 
-        cursor.use { c ->
-            while (c.moveToNext()) {
-                val existingTarget = c.getString(c.getColumnIndexOrThrow(COLUMN_TARGET_IDENTIFIER))
-                val isCompatible = targetIdentifier == "UNKNOWN" ||
-                        existingTarget == "UNKNOWN" ||
-                        existingTarget.equals(targetIdentifier, ignoreCase = true) ||
-                        existingTarget.contains(targetIdentifier, ignoreCase = true) ||
-                        targetIdentifier.contains(existingTarget, ignoreCase = true)
-
-                if (isCompatible) {
-                    val rawTitle = c.getString(c.getColumnIndexOrThrow(COLUMN_TITLE)) ?: ""
-                    val rawBody = c.getString(c.getColumnIndexOrThrow(COLUMN_RAW_TEXT)) ?: ""
-                    val isIncome = BankPatternConfig.isIncomeTransaction("$rawTitle $rawBody")
-
-                    matches.add(StoredTransaction(
-                        id = c.getLong(c.getColumnIndexOrThrow(COLUMN_ID)),
-                        fingerprint = c.getString(c.getColumnIndexOrThrow(COLUMN_FINGERPRINT)),
-                        amount = c.getDouble(c.getColumnIndexOrThrow(COLUMN_AMOUNT)),
-                        currency = c.getString(c.getColumnIndexOrThrow(COLUMN_CURRENCY)),
-                        packageName = c.getString(c.getColumnIndexOrThrow(COLUMN_PACKAGE_NAME)),
-                        sourceType = c.getString(c.getColumnIndexOrThrow(COLUMN_SOURCE_TYPE)),
-                        status = c.getString(c.getColumnIndexOrThrow(COLUMN_STATUS)),
-                        isVerified = c.getInt(c.getColumnIndexOrThrow(COLUMN_IS_VERIFIED)) == 1,
-                        targetIdentifier = existingTarget,
-                        title = rawTitle,
-                        rawText = rawBody,
-                        createdAt = c.getLong(c.getColumnIndexOrThrow(COLUMN_CREATED_AT)),
-                        isIncome = isIncome
-                    ))
-                }
-            }
-        }
-        return matches
+    private companion object {
+        const val KEEP_MS = 24 * 60 * 60 * 1000L
     }
 }
 
 data class StoredTransaction(
-    val id: Long,
-    val fingerprint: String,
+    val id: Long = 0,
+    /** A name from [BankPatternConfig.BANKS], or null for Google Wallet. */
+    val bank: String?,
+    val packageName: String,
     val amount: Double,
     val currency: String,
-    val packageName: String,
+    val isIncome: Boolean,
+    val merchant: String?,
+    val cardDigits: String?,
+    val balanceAfter: Double?,
     val sourceType: String,
     val status: String,
-    val isVerified: Boolean,
-    val targetIdentifier: String,
-    val title: String,
+    val isVerified: Boolean = false,
     val rawText: String,
-    val createdAt: Long,
-    val isIncome: Boolean = false
+    val createdAt: Long
 ) {
     /** Lets Flutter recognise the same event in the broadcast and in the queue. */
     val eventId: String get() = "${createdAt}_$id"
+
+    /** The event read by MBankParserService.fromEvent. */
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("eventId", eventId)
+        put("status", status)
+        put("bank", bank)
+        put("merchant", merchant)
+        put("cardDigits", cardDigits)
+        put("balanceAfter", balanceAfter)
+        put("amount", amount)
+        put("currency", currency)
+        put("isIncome", isIncome)
+        put("title", bank ?: "")
+        put("body", rawText)
+        put("timestamp", createdAt)
+        put("source", if (sourceType == "UI") "screen" else "notification")
+    }
 }

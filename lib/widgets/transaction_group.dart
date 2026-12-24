@@ -81,6 +81,11 @@ class TransactionGroup extends StatelessWidget {
       onDuplicate: () => _repeat(context, tx, account?.bankName ?? ''),
       onAmountChanged: (amount) =>
           controller.updateTransactionAmount(tx.id, amount),
+      categories: [
+        for (final c in controller.categories)
+          if (c.type == tx.type) c,
+      ],
+      onCategoryChanged: (id) => controller.updateTransactionCategory(tx.id, id),
     );
   }
 }

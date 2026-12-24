@@ -146,8 +146,9 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
     if (_parsedTestResult!.isBalanceOnly) {
       if (_parsedTestResult!.balanceAfter != null && _parsedTestResult!.balanceAfter! > 0) {
         widget.controller.updateScrapedBankBalance(
-          'MBank',
+          _parsedTestResult!.bank?.name ?? 'MBank',
           _parsedTestResult!.balanceAfter!,
+          digits: _parsedTestResult!.cardLastDigits,
           isTrusted: true,
         );
       }
@@ -160,6 +161,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         note: 'Введено вручную: ${_parsedTestResult!.rawText}',
         balanceAfter: _parsedTestResult!.balanceAfter,
         isBalanceOnly: _parsedTestResult!.isBalanceOnly,
+        bankName: _parsedTestResult!.bank?.name,
+        cardDigits: _parsedTestResult!.cardLastDigits,
       );
     }
 
@@ -275,8 +278,9 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               icon: Icons.document_scanner_outlined,
               title: 'Чтение чека с экрана',
               subtitle:
-                  'Когда MBank, Optima или Bakai показывает чек или остаток, '
-                  'операция и баланс записываются сразу',
+                  'Когда MBank, Simbank, Bakai, Optima или другой банк '
+                  'показывает чек или остаток, операция и баланс записываются '
+                  'на счёт этого банка',
               isGranted: _isAccessibilityEnabled,
               onTap: WidgetLaunchService.openAccessibilitySettings,
             ),
