@@ -73,10 +73,6 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                 decoration: BoxDecoration(
                   color: const Color(0xFF17353C).withValues(alpha: 0.88),
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    width: 0.8,
-                  ),
 
                 ),
                 child: Column(

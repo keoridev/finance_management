@@ -42,7 +42,7 @@ class GeoshameService {
       longitude: 74.6148,
       radiusMeters: 250.0,
       toxicWarning:
-          '«Я всё вижу. Убери кошелек, мы копим на Mac M3! Либо покупаешь только воду!»',
+          'Здесь легко потратить лишнее. Проверьте, что вы идёте за нужным.',
     ),
     DangerZone(
       id: 'dz_dordoi_plaza',
@@ -53,7 +53,7 @@ class GeoshameService {
       longitude: 74.6163,
       radiusMeters: 300.0,
       toxicWarning:
-          '«Ты зависаешь в Дордой Плазе! Положи банковскую карту в самый дальний карман и немедленно покинь периметр!»',
+          'Здесь легко потратить лишнее. Проверьте, что вы идёте за нужным.',
     ),
     DangerZone(
       id: 'dz_asia_mall',
@@ -64,7 +64,7 @@ class GeoshameService {
       longitude: 74.5869,
       radiusMeters: 300.0,
       toxicWarning:
-          '«Запах фудкорта в Asia Mall не должен сломать твой стрик Winter Arc. Вспомни баланс счета!»',
+          'Здесь легко потратить лишнее. Проверьте, что вы идёте за нужным.',
     ),
     DangerZone(
       id: 'dz_bishkek_park',
@@ -75,7 +75,7 @@ class GeoshameService {
       longitude: 74.5910,
       radiusMeters: 250.0,
       toxicWarning:
-          '«Бишкек Парк затягивает. Никаких покупок дороже 0 сом, держи железную дисциплину!»',
+          'Здесь легко потратить лишнее. Проверьте, что вы идёте за нужным.',
     ),
     DangerZone(
       id: 'dz_navat',
@@ -86,7 +86,7 @@ class GeoshameService {
       longitude: 74.6180,
       radiusMeters: 200.0,
       toxicWarning:
-          '«Чайхана Navat зафиксирована радаром. Пей зелёный чай без сахара и десертов — мы копим на мечту!»',
+          'Здесь легко потратить лишнее. Проверьте, что вы идёте за нужным.',
     ),
   ];
 
@@ -170,7 +170,7 @@ class GeoshameService {
         AppNotification(
           id: 'geoshame_${now.millisecondsSinceEpoch}',
           type: NotificationType.hourlyExpense,
-          title: 'ГЕО-ШЕЙМИНГ: ${zone.name}',
+          title: zone.name,
           body: zone.toxicWarning,
           actionLabel: 'Понял, ухожу',
           onAction: () {

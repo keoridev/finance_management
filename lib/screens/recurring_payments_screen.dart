@@ -34,7 +34,6 @@ class RecurringPaymentsScreen extends StatelessWidget {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
             ),
             padding: EdgeInsets.only(
               top: 14,
@@ -289,7 +288,6 @@ class RecurringPaymentsScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 borderRadius: BorderRadius.circular(22),
                 surfaceColor: const Color(0xFF132D33),
-                borderColor: AppColors.capybaraAmber.withValues(alpha: 0.22),
                 borderWidth: 1.1,
                 child: Row(
                   children: [
@@ -329,7 +327,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${list.where((r) => r.isActive).length} активных регулярных списаний',
+                            'Активных: ${list.where((r) => r.isActive).length}',
                             style: const TextStyle(
                               fontSize: 11,
                               color: AppColors.textMuted,
@@ -370,7 +368,6 @@ class RecurringPaymentsScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(32),
                   borderRadius: BorderRadius.circular(20),
                   surfaceColor: const Color(0xFF132D33),
-                  borderColor: Colors.white.withValues(alpha: 0.08),
                   child: const Center(
                     child: Text(
                       'Нет запланированных регулярных платежей',
@@ -398,7 +395,6 @@ class RecurringPaymentsScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(16),
                       borderRadius: BorderRadius.circular(20),
                       surfaceColor: const Color(0xFF132D33),
-                      borderColor: Colors.white.withValues(alpha: 0.08),
                       child: Column(
                         children: [
                           Row(
@@ -432,7 +428,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '${item.frequency.label} • ${account?.name ?? 'Счет'}',
+                                      '${item.frequency.label}, ${account?.name ?? 'счёт удалён'}',
                                       style: const TextStyle(
                                         fontSize: 11,
                                         color: AppColors.textSecondary,
@@ -532,7 +528,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                                       ).showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            'Платеж "${item.title}" успешно оплачен!',
+                                            'Платеж "${item.title}" оплачен',
                                           ),
                                           backgroundColor: const Color(
                                             0xFF1C1C1E,

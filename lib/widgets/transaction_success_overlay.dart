@@ -126,18 +126,7 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xF521454D),
-                    Color(0xFA17353C),
-                  ],
-                ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  width: 1.0,
-                ),
+                color: AppColors.surfaceElevated,
 
               ),
               child: Row(
@@ -149,10 +138,6 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                     decoration: BoxDecoration(
                       color: accentColor.withValues(alpha: 0.22),
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: accentColor.withValues(alpha: 0.45),
-                        width: 1.2,
-                      ),
                     ),
                     child: Center(
                       child: Icon(
@@ -187,11 +172,11 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                         Text(
                           widget.bankName != null
                               ? (widget.isIncome
-                                  ? 'Пополнение • ${widget.bankName}'
-                                  : 'Списано • ${widget.bankName}')
+                                  ? 'Пополнение, ${widget.bankName}'
+                                  : 'Списано, ${widget.bankName}')
                               : (widget.isIncome
                                   ? 'Пополнение баланса'
-                                  : 'Быстрый расход учтен'),
+                                  : 'Расход записан'),
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,
@@ -202,7 +187,7 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                   ),
 
                   // Amount
-                  Text(
+                  if (widget.amount != 0) Text(
                     CurrencyFormatter.format(widget.amount, showSign: true),
                     style: TextStyle(
                       fontSize: 15,

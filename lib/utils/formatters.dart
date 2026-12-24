@@ -63,6 +63,20 @@ class CurrencyFormatter {
   }
 }
 
+/// Picks the Russian plural: 1 день, 2 дня, 5 дней.
+String plural(int count, String one, String few, String many) {
+  final tens = count.abs() % 100;
+  final units = tens % 10;
+  if (tens > 10 && tens < 20) return many;
+  if (units == 1) return one;
+  return units >= 2 && units <= 4 ? few : many;
+}
+
+/// The length of the no-spend streak, as on the Android widget.
+String streakLabel(int days) => days <= 0
+    ? 'Начните серию'
+    : '$days ${plural(days, 'день', 'дня', 'дней')} подряд';
+
 class AppDateFormatter {
   AppDateFormatter._();
 

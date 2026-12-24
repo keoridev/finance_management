@@ -17,20 +17,6 @@ class BudgetProgressCard extends StatelessWidget {
     required this.spent,
   });
 
-  String _getHumorAlert(String categoryId) {
-    if (categoryId == 'cat_restaurants') {
-      return '«Ормон, хорош заказывать фастфуд, до зарплаты еще далеко!»';
-    } else if (categoryId == 'cat_entertainment') {
-      return '«Ормон, тусовки подождут — лимит уже трещит по швам!»';
-    } else if (categoryId == 'cat_transport') {
-      return '«Ормон, пересаживайся на велики или пешком, лимит на такси сгорел!»';
-    } else if (categoryId == 'cat_shopping') {
-      return '«Ормон, тормози с покупками, кошелек уже на пределе!»';
-    } else {
-      return '«Ормон, лимит превышен! Притормози с тратами до конца месяца!»';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final ratio = budget.monthlyLimit > 0 ? (spent / budget.monthlyLimit) : 0.0;
@@ -47,9 +33,6 @@ class BudgetProgressCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       borderRadius: BorderRadius.circular(18),
       surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
-      borderColor: isExceeded
-          ? AppColors.expense.withValues(alpha: 0.5)
-          : (isWarning ? AppColors.iosOrange.withValues(alpha: 0.35) : null),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -139,72 +122,6 @@ class BudgetProgressCard extends StatelessWidget {
               ),
             ],
           ),
-
-          // Humorous Overrun Alert (if exceeded)
-          if (isExceeded)
-            Container(
-              margin: const EdgeInsets.only(top: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.expense.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.expense.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.error_outline_rounded,
-                    color: AppColors.expense,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _getHumorAlert(category.id),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFFFFB3B0),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else if (isWarning)
-            Container(
-              margin: const EdgeInsets.only(top: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.iosOrange.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.iosOrange.withValues(alpha: 0.25),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.warning_amber_rounded,
-                    color: AppColors.iosOrange,
-                    size: 15,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Ормон, потрачено ${(ratio * 100).toInt()}% лимита! До зарплаты держи темп.',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.iosOrange,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );

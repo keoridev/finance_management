@@ -18,15 +18,10 @@ void main() async {
       controller.totalBalance,
       streak: controller.noSpendStreak,
       isWinterChecked: controller.isWinterCheckedToday,
+      lastWinterCheckIn: controller.lastWinterCheckInDate,
       accountName: controller.activeAccountLabel,
       todaySpent: controller.todaySpentLabel,
       quickButtons: controller.quickButtonsForWidget,
-    );
-    await WidgetLaunchService.syncCapyPrediction(
-      title: 'ПРЕДСКАЗАНИЕ КАПИБАРЫ',
-      body:
-          'Лучший способ сберечь 1000 сом — это просто не покупать то, без чего можно обойтись. Пей чай и отдыхай.',
-      statusTag: 'ДЗЕН',
     );
   } catch (_) {}
 
@@ -64,7 +59,7 @@ class _FinanceAppState extends State<FinanceApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Финансы KG - Кыргызский менеджер',
+      title: 'ARC Finance',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkGlassTheme,
       localizationsDelegates: const [

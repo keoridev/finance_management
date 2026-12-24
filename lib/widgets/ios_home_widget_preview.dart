@@ -1,17 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../models/transaction_type.dart';
+import '../models/capybara_tips.dart';
 import '../services/widget_launch_service.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
-import 'add_transaction_modal.dart';
-import 'glass_container.dart';
-import 'transaction_success_overlay.dart';
+import 'capybara.dart';
+import 'felt_ornament.dart';
 import 'widget_installation_guide_modal.dart';
 
-enum WidgetDisplayMode { winterArc, quickActions, capybara, medium, small, lockScreen }
+enum _HomeWidget {
+  finance('finance', 'Баланс', '4×2', true),
+  mini('mini', 'Мини', '2×2', false),
+  winter('winter', 'Winter Arc', '2×2', false),
+  quick('quick', 'Быстрые траты', '4×2', true),
+  capy('capy', 'Капибара', '2×2', false);
 
+  final String type;
+  final String title;
+  final String size;
+  final bool isWide;
+
+  const _HomeWidget(this.type, this.title, this.size, this.isWide);
+}
+
+/// Shows the Android home screen widgets with the person's own numbers and
+/// puts them on the home screen.
 class IosHomeWidgetPreview extends StatefulWidget {
   final FinanceController controller;
 
@@ -22,1425 +36,370 @@ class IosHomeWidgetPreview extends StatefulWidget {
 }
 
 class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
-  WidgetDisplayMode _mode = WidgetDisplayMode.winterArc;
-  String? _selectedAccountId; // null means all accounts
-  bool _showForecast = true;
-  bool _showQuickActions = true;
-  int _capyQuoteIndex = 0;
+  _HomeWidget _selected = _HomeWidget.finance;
+  int _tipTaps = 0;
 
-  static const List<Map<String, String>> _capyQuotes = [
-    {
-      'tag': 'ДЗЕН',
-      'quote': '«Лучший способ сберечь 1000 сом — это просто не покупать то, без чего можно обойтись. Пей чай и чилль.»',
-    },
-    {
-      'tag': 'СКИДКИ',
-      'quote': '«Увидел скидку 70%? Капибара советует полежать 10 минут. Скидка 100% — это не покупать вовсе.»',
-    },
-    {
-      'tag': 'БАЛАНС',
-      'quote': '«Деньги имеют свойство испаряться, когда забываешь их учитывать. Заглядывай в ARC чаще, бро!»',
-    },
-    {
-      'tag': 'СОВЕТ',
-      'quote': '«Импульсивная покупка длится 5 секунд, а дефицит на карте — до конца месяца. Будь дзен.»',
-    },
-    {
-      'tag': 'КОПИЛКА',
-      'quote': '«Положи 100 сом в копилку мечты прямо сейчас. Капибара довольно жмурится с апельсином на голове.»',
-    },
-    {
-      'tag': 'ЧИЛЛ',
-      'quote': '«Богат не тот, у кого миллион спонтанных трат, а тот, кто спокойно чиллит без долгов и суеты.»',
-    },
-    {
-      'tag': 'СТРИК',
-      'quote': '«Твой стрик дисциплины крепнет. Самурай кошелька не суетится — самурай уверен в завтрашнем дне.»',
-    },
-    {
-      'tag': 'ПОКОЙ',
-      'quote': '«Капибара сидит в горячем источнике и напоминает: финансовая подушка греет лучше любого пледа.»',
-    },
-    {
-      'tag': 'ДЗЕН',
-      'quote': '«Не покупай статус — покупай свободу и спокойный сон. Капибара гарантирует гармонию.»',
-    },
-  ];
-
-  Future<void> _requestPinCurrentWidget() async {
-    HapticFeedback.heavyImpact();
-    final String widgetType;
-    final String widgetName;
-    switch (_mode) {
-      case WidgetDisplayMode.quickActions:
-        widgetType = 'quick';
-        widgetName = 'Быстрые платежи (1 тап)';
-        break;
-      case WidgetDisplayMode.winterArc:
-        widgetType = 'winter';
-        widgetName = 'Winter Arc (Сетка квадратов)';
-        break;
-      case WidgetDisplayMode.capybara:
-        widgetType = 'capy';
-        widgetName = 'Предсказания Капибары';
-        break;
-      case WidgetDisplayMode.small:
-        widgetType = 'mini';
-        widgetName = 'Мини-баланс (2×2)';
-        break;
-      case WidgetDisplayMode.medium:
-      case WidgetDisplayMode.lockScreen:
-        widgetType = 'finance';
-        widgetName = 'Баланс и быстрые действия (4×2)';
-        break;
-    }
-
-    final bool pinned = await WidgetLaunchService.requestPinWidget(widgetType);
-    if (!mounted) return;
-
-    if (pinned) {
-      TransactionSuccessOverlay.show(
-        context,
-        title: widgetName,
-        amount: 0,
-        bankName: 'Подтвердите установку в окне Android',
-        isIncome: true,
-      );
-    } else {
-      // Launcher does not support pinWidget (or on iOS) -> show installation instructions modal
-      WidgetInstallationGuideModal.show(context);
-    }
+  Future<void> _pin() async {
+    HapticFeedback.mediumImpact();
+    final isAsked = await WidgetLaunchService.requestPinWidget(_selected.type);
+    if (!mounted || isAsked) return;
+    // The launcher cannot add widgets on request: show how to do it by hand
+    WidgetInstallationGuideModal.show(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final balance = _selectedAccountId == null
-        ? widget.controller.totalBalance
-        : widget.controller.getAccountById(_selectedAccountId!)?.balance ?? 0.0;
-
-    final accountName = _selectedAccountId == null
-        ? 'ВСЕ СЧЕТА'
-        : widget.controller
-                  .getAccountById(_selectedAccountId!)
-                  ?.bankName
-                  .toUpperCase() ??
-              'СЧЕТ';
-
-    final shortcuts = widget.controller.quickShortcuts.take(3).toList();
-
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Header
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Expanded(
-              child: Row(
-                children: [
-                  Icon(Icons.widgets_rounded, size: 18, color: Colors.white),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Нативные виджеты (Android & iOS)',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        letterSpacing: -0.3,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                WidgetInstallationGuideModal.show(context);
-              },
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.iosBlue.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.iosBlue.withValues(alpha: 0.35),
-                    width: 0.8,
-                  ),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.help_outline_rounded, size: 13, color: AppColors.iosBlue),
-                    SizedBox(width: 4),
-                    Text(
-                      'Инструкция',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.iosBlue,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [for (final kind in _HomeWidget.values) _buildTab(kind)],
         ),
-        const SizedBox(height: 10),
-
-        Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
+        const SizedBox(height: 18),
+        ListenableBuilder(
+          listenable: widget.controller,
+          builder: (context, _) => Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: _selected.isWide ? 360 : 180,
               ),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildSizeToggle(
-                      label: 'Winter Arc',
-                      selected: _mode == WidgetDisplayMode.winterArc,
-                      onTap: () =>
-                          setState(() => _mode = WidgetDisplayMode.winterArc),
-                    ),
-                    _buildSizeToggle(
-                      label: 'Быстрые кнопки',
-                      selected: _mode == WidgetDisplayMode.quickActions,
-                      onTap: () =>
-                          setState(() => _mode = WidgetDisplayMode.quickActions),
-                    ),
-                    _buildSizeToggle(
-                      label: 'Капибара 2×2',
-                      selected: _mode == WidgetDisplayMode.capybara,
-                      onTap: () =>
-                          setState(() => _mode = WidgetDisplayMode.capybara),
-                    ),
-                    _buildSizeToggle(
-                      label: '4×2 Баланс',
-                      selected: _mode == WidgetDisplayMode.medium,
-                      onTap: () =>
-                          setState(() => _mode = WidgetDisplayMode.medium),
-                    ),
-                    _buildSizeToggle(
-                      label: '2×2 Мини',
-                      selected: _mode == WidgetDisplayMode.small,
-                      onTap: () =>
-                          setState(() => _mode = WidgetDisplayMode.small),
-                    ),
-                    _buildSizeToggle(
-                      label: 'Lock',
-                      selected: _mode == WidgetDisplayMode.lockScreen,
-                      onTap: () =>
-                          setState(() => _mode = WidgetDisplayMode.lockScreen),
-                    ),
-                  ],
+              child: SizedBox(
+                height: 190,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(26),
+                  child: switch (_selected) {
+                    _HomeWidget.finance => _buildBalance(isWide: true),
+                    _HomeWidget.mini => _buildBalance(isWide: false),
+                    _HomeWidget.winter => _buildWinter(),
+                    _HomeWidget.quick => _buildQuick(),
+                    _HomeWidget.capy => _buildCapybara(),
+                  },
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // Apple & Android Widget Container with interactive preview
-        Center(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
-            width: double.infinity,
-            constraints: BoxConstraints(
-              maxWidth: (_mode == WidgetDisplayMode.medium || _mode == WidgetDisplayMode.quickActions)
-                  ? 360
-                  : ((_mode == WidgetDisplayMode.winterArc || _mode == WidgetDisplayMode.capybara)
-                      ? 290
-                      : (_mode == WidgetDisplayMode.small ? 180 : 150)),
-            ),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF141416),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: (_mode == WidgetDisplayMode.winterArc ||
-                        _mode == WidgetDisplayMode.capybara ||
-                        _mode == WidgetDisplayMode.quickActions)
-                    ? const Color(0xFFFF9F0A).withValues(alpha: 0.40)
-                    : Colors.white.withValues(alpha: 0.16),
-                width: 1.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.65),
-                  blurRadius: 22,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: _mode == WidgetDisplayMode.quickActions
-                ? _buildQuickActionsWidget(balance, accountName)
-                : (_mode == WidgetDisplayMode.winterArc
-                    ? _buildWinterArcWidget(balance, accountName)
-                    : (_mode == WidgetDisplayMode.capybara
-                        ? _buildCapybaraWidget()
-                        : (_mode == WidgetDisplayMode.medium
-                            ? _buildMediumWidget(balance, accountName, shortcuts)
-                            : (_mode == WidgetDisplayMode.small
-                                ? _buildSmallWidget(balance, accountName)
-                                : _buildLockScreenWidget(balance))))),
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        // Prominent 1-tap Pin to Home Screen Button
-        InkWell(
-          onTap: _requestPinCurrentWidget,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFF9F0A), Color(0xFFFFB340)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFFF9F0A).withValues(alpha: 0.35),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.install_mobile_rounded,
-                  size: 18,
-                  color: Color(0xFF161412),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  _mode == WidgetDisplayMode.winterArc
-                      ? 'Установить Winter Arc на рабочий стол'
-                      : (_mode == WidgetDisplayMode.quickActions
-                          ? 'Установить Быстрые кнопки на рабочий стол'
-                          : (_mode == WidgetDisplayMode.capybara
-                              ? 'Установить Предсказания Капибары'
-                              : 'Установить Виджет Баланса на рабочий стол')),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF161412),
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ],
             ),
           ),
         ),
-
-        const SizedBox(height: 16),
-
-        // Widget Configurator Controls
-        GlassContainer(
-          padding: const EdgeInsets.all(16),
-          borderRadius: BorderRadius.circular(18),
-          surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.65),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Настройка виджета',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  letterSpacing: -0.2,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Account Selector for Widget
-              const Text(
-                'Отображаемый счет',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 36,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _buildAccountChip(
-                      id: null,
-                      title: 'Все банки (Общий)',
-                      isSelected: _selectedAccountId == null,
-                    ),
-                    const SizedBox(width: 8),
-                    ...widget.controller.accounts.map((acc) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: _buildAccountChip(
-                          id: acc.id,
-                          title: acc.bankName,
-                          isSelected: _selectedAccountId == acc.id,
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              // Toggles
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Показывать прогноз трат',
-                    style: TextStyle(fontSize: 13, color: Colors.white),
-                  ),
-                  Switch.adaptive(
-                    value: _showForecast,
-                    activeThumbColor: Colors.white,
-                    activeTrackColor: AppColors.iosGreen,
-                    onChanged: (val) {
-                      HapticFeedback.selectionClick();
-                      setState(() => _showForecast = val);
-                    },
-                  ),
-                ],
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Кнопки быстрых оплат (1 тап)',
-                    style: TextStyle(fontSize: 13, color: Colors.white),
-                  ),
-                  Switch.adaptive(
-                    value: _showQuickActions,
-                    activeThumbColor: Colors.white,
-                    activeTrackColor: AppColors.iosGreen,
-                    onChanged: (val) {
-                      HapticFeedback.selectionClick();
-                      setState(() => _showQuickActions = val);
-                    },
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              // Export / Add to Home button
-              InkWell(
-                onTap: () async {
-                  HapticFeedback.heavyImpact();
-                  await WidgetLaunchService.syncBalanceToWidget(
-                    widget.controller.totalBalance,
-                    streak: widget.controller.noSpendStreak,
-                    isWinterChecked: widget.controller.isWinterCheckedToday,
-                    accountName: widget.controller.activeAccountLabel,
-                    todaySpent: widget.controller.todaySpentLabel,
-                    quickButtons: widget.controller.quickButtonsForWidget,
-                  );
-                  final quote = _capyQuotes[_capyQuoteIndex % _capyQuotes.length];
-                  await WidgetLaunchService.syncCapyPrediction(
-                    title: 'ПРЕДСКАЗАНИЕ КАПИБАРЫ',
-                    body: quote['quote'] ?? 'Будь спокоен и держи баланс.',
-                    statusTag: quote['tag'] ?? 'ДЗЕН',
-                  );
-                  if (!context.mounted) return;
-                  TransactionSuccessOverlay.show(
-                    context,
-                    title: 'Данные виджетов обновлены',
-                    amount: 0,
-                    bankName: 'Android Виджеты',
-                    isIncome: true,
-                  );
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF9F0A),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.check_circle_rounded,
-                          size: 16,
-                          color: Color(0xFF161412),
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Синхронизировать с виджетами',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF161412),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        const SizedBox(height: 18),
+        ElevatedButton(
+          onPressed: _pin,
+          child: const Text('Добавить на рабочий стол'),
+        ),
+        TextButton(
+          onPressed: () => WidgetInstallationGuideModal.show(context),
+          child: const Text('Как добавить вручную'),
         ),
       ],
     );
   }
 
-  Widget _buildAccountChip({
-    required String? id,
-    required String title,
-    required bool isSelected,
-  }) {
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _selectedAccountId = id);
-      },
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFFFF9F0A)
-              : Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Center(
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-              color: isSelected ? const Color(0xFF161412) : Colors.white,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSizeToggle({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFF9F0A) : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-            color: selected
-                ? const Color(0xFF161412)
-                : Colors.white.withValues(alpha: 0.6),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMediumWidget(
-    double balance,
-    String accountName,
-    List shortcuts,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Title Bar with clean KGS pill badge in line with typography
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: const Text(
-                    'KGS',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'ФИНАНСЫ • $accountName',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.iosGreen.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
+  Widget _buildTab(_HomeWidget kind) {
+    final isSelected = kind == _selected;
+    return Semantics(
+      selected: isSelected,
+      button: true,
+      child: Material(
+        color: isSelected ? AppColors.primary : AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _selected = kind);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+            child: Text(
+              '${kind.title} ${kind.size}',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? AppColors.onHoney : Colors.white,
               ),
-              child: const Row(
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBalance({required bool isWide}) {
+    final controller = widget.controller;
+    return ColoredBox(
+      color: AppColors.primary,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.circle, size: 6, color: AppColors.iosGreen),
-                  SizedBox(width: 4),
-                  Text(
-                    'LIVE',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.iosGreen,
-                    ),
+                  _text(controller.activeAccountLabel, 13, AppColors.onHoney),
+                  _text(
+                    CurrencyFormatter.format(controller.totalBalance),
+                    isWide ? 28 : 22,
+                    AppColors.onHoney,
+                    isBold: true,
                   ),
+                  _text(controller.todaySpentLabel, 12, AppColors.onHoney),
                 ],
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          const FeltOrnament(color: AppColors.capybaraCopper, height: 16),
+          Container(
+            color: AppColors.capybaraCopper,
+            padding: const EdgeInsets.all(10),
+            child: Row(
               children: [
-                Text(
-                  CurrencyFormatter.format(balance),
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    letterSpacing: -0.6,
+                Expanded(
+                  child: _button(
+                    isWide ? 'Расход' : 'Добавить расход',
+                    AppColors.onHoney,
+                    AppColors.primary,
                   ),
                 ),
-                if (_showForecast) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'До конца месяца: ~${CurrencyFormatter.format(balance * 0.35)}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.white.withValues(alpha: 0.5),
+                if (isWide) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _button(
+                      'Доход',
+                      AppColors.primary,
+                      AppColors.onHoney,
                     ),
                   ),
                 ],
               ],
             ),
-          ],
-        ),
-
-        if (_showQuickActions) ...[
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              for (final s in shortcuts) ...[
-                Expanded(
-                  child: InkWell(
-                    onTap: () {
-                      widget.controller.executeShortcut(s);
-                      TransactionSuccessOverlay.show(
-                        context,
-                        title: s.title,
-                        amount: s.amount,
-                        bankName: 'Виджет iOS',
-                        isIncome: false,
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8,
-                        horizontal: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(s.icon, size: 16, color: s.color),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${s.amount.toInt()} с.',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              InkWell(
-                onTap: () =>
-                    AddTransactionModal.show(context, widget.controller),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.iosBlue,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.add_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ],
           ),
         ],
-      ],
+      ),
     );
   }
 
-  Widget _buildCapybaraWidget() {
-    final item = _capyQuotes[_capyQuoteIndex % _capyQuotes.length];
-    final tag = item['tag'] ?? 'ДЗЕН';
-    final quote = item['quote'] ?? '';
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 1. Header: Mascot sparkle + Tag pill
-        Row(
-          children: [
-            const Icon(
-              Icons.auto_awesome_rounded,
-              size: 13,
-              color: Color(0xFFFF9F0A),
-            ),
-            const SizedBox(width: 5),
-            const Expanded(
-              child: Text(
-                'КАПИБАРА',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
-                  color: Color(0xFFFF9F0A),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.clip,
-                softWrap: false,
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFF9F0A).withValues(alpha: 0.20),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: const Color(0xFFFF9F0A).withValues(alpha: 0.35),
-                  width: 0.8,
-                ),
-              ),
-              child: Text(
-                tag,
-                style: const TextStyle(
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFFF9F0A),
-                ),
-                maxLines: 1,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        // 2. Quote Body
-        Text(
-          quote,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            height: 1.35,
-            letterSpacing: -0.2,
-          ),
-          maxLines: 4,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 12),
-
-        // 3. Footer: Author + Cycle button
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '— Капибара',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white.withValues(alpha: 0.5),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            InkWell(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                setState(() {
-                  _capyQuoteIndex = (_capyQuoteIndex + 1) % _capyQuotes.length;
-                });
-                final current = _capyQuotes[_capyQuoteIndex];
-                WidgetLaunchService.syncCapyPrediction(
-                  title: 'Капибара советует',
-                  body: current['quote']!,
-                  statusTag: current['tag'],
-                );
-              },
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF9F0A),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.refresh_rounded,
-                      size: 11,
-                      color: Color(0xFF161412),
-                    ),
-                    SizedBox(width: 3),
-                    Text(
-                      'Новая мысль',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF161412),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildWinterArcWidget(double balance, String accountName) {
-    final streak = widget.controller.noSpendStreak;
-    final isChecked = widget.controller.isWinterCheckedToday;
+  Widget _buildWinter() {
+    final controller = widget.controller;
+    final isChecked = controller.isWinterCheckedToday;
+    final streak = controller.noSpendStreak;
+    final today = DateTime.now().weekday - 1;
+    // Days since the last check-in; the streak runs back from it
+    final last = controller.lastWinterCheckInDate;
     final now = DateTime.now();
-    final currentWeekday = now.weekday; // 1 = Mon ... 7 = Sun
-    const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    final sinceLast = last == null
+        ? null
+        : DateTime.utc(now.year, now.month, now.day)
+              .difference(DateTime.utc(last.year, last.month, last.day))
+              .inDays;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 1. Header: WINTER ARC and Check-in action button
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Text(
-                          'WINTER ARC',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
-                            color: Color(0xFFFF9F0A),
-                          ),
-                        ),
-                        SizedBox(width: 3),
-                        Icon(
-                          Icons.bolt_rounded,
-                          size: 12,
-                          color: Color(0xFFFF9F0A),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      CurrencyFormatter.format(balance),
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            InkWell(
-              onTap: () {
-                HapticFeedback.heavyImpact();
-                widget.controller.checkInWinterDay();
-                TransactionSuccessOverlay.show(
-                  context,
-                  title: isChecked ? 'День уже отмечен' : 'День зафиксирован!',
-                  amount: 0,
-                  bankName: 'Winter Arc Виджет',
-                  isIncome: true,
-                );
-              },
-              borderRadius: BorderRadius.circular(7),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                decoration: BoxDecoration(
-                  color: isChecked
-                      ? AppColors.income.withValues(alpha: 0.22)
-                      : const Color(0xFFFF9F0A),
-                  borderRadius: BorderRadius.circular(7),
-                  border: isChecked
-                      ? Border.all(
-                          color: AppColors.income.withValues(alpha: 0.4),
-                          width: 0.8,
-                        )
-                      : null,
-                ),
-                child: Text(
-                  isChecked ? 'Отмечено' : 'Отметить',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    color: isChecked ? AppColors.income : const Color(0xFF161412),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // 2. Weekdays Header Row: Пн Вт Ср Чт Пт Сб Вс
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(7, (i) {
-            final isToday = (i + 1) == currentWeekday;
-            return Expanded(
-              child: Center(
-                child: Text(
-                  weekdays[i],
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
-                    color: isToday
-                        ? const Color(0xFFFF9F0A)
-                        : Colors.white.withValues(alpha: 0.45),
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
-        const SizedBox(height: 6),
-
-        // 3. Row 1: Habit Squares (Mon .. Sun) with clean 4dp horizontal margins
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(7, (i) {
-            final dayNum = i + 1;
-            final isPast = dayNum < currentWeekday;
-            final isToday = dayNum == currentWeekday;
-
-            return Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                child: _buildHabitSquare(
-                  isDone: isPast || (isToday && isChecked),
-                  isToday: isToday,
-                  isChecked: isChecked,
-                ),
-              ),
-            );
-          }),
-        ),
-        const SizedBox(height: 8),
-
-        // 4. Row 2: Habit Squares (Cycle / Streak Days)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(7, (i) {
-            final row2Done = streak > 7
-                ? (i < (streak - 7).clamp(0, 7))
-                : (i < streak.clamp(0, currentWeekday));
-
-            return Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                child: _buildHabitSquare(
-                  isDone: row2Done,
-                  isToday: false,
-                  isChecked: false,
-                ),
-              ),
-            );
-          }),
-        ),
-        const SizedBox(height: 12),
-
-        // 5. Footer: "X дн. без спонтанных трат"
-        Text(
-          '$streak дн. без спонтанных трат',
-          style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFFFF9F0A),
-            letterSpacing: -0.2,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHabitSquare({
-    required bool isDone,
-    required bool isToday,
-    required bool isChecked,
-  }) {
-    Color bg;
-    Border? border;
-    Widget? child;
-
-    if (isToday) {
-      if (isChecked) {
-        bg = const Color(0xFFFF9F0A);
-        border = Border.all(color: const Color(0xFFFFB340), width: 0.8);
-        child = const Center(
-          child: Icon(Icons.check_rounded, size: 10, color: Color(0xFF161412)),
-        );
-      } else {
-        bg = const Color(0xFFFF9F0A).withValues(alpha: 0.18);
-        border = Border.all(color: const Color(0xFFFF9F0A), width: 1.2);
-      }
-    } else if (isDone) {
-      bg = const Color(0xFF2EA043);
-      border = Border.all(color: const Color(0xFF48C764), width: 0.8);
-      child = const Center(
-        child: Icon(Icons.check_rounded, size: 10, color: Colors.white),
-      );
-    } else {
-      bg = const Color(0xFF191D24);
-      border = Border.all(color: const Color(0xFF2C313A), width: 0.8);
+    Color cell(int index) {
+      final daysAgo = 7 + today - index;
+      if (daysAgo == 0) return isChecked ? AppColors.primary : Colors.black12;
+      final isDone =
+          sinceLast != null &&
+          daysAgo >= sinceLast &&
+          daysAgo < sinceLast + streak;
+      return isDone ? AppColors.income : AppColors.surfaceElevated;
     }
 
-    return AspectRatio(
-      aspectRatio: 1.0,
-      child: Container(
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(6.0),
-          border: border,
-          boxShadow: (isToday && isChecked)
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFFFF9F0A).withValues(alpha: 0.4),
-                    blurRadius: 6,
-                    offset: const Offset(0, 1),
-                  ),
-                ]
-              : null,
-        ),
-        child: child,
-      ),
-    );
-  }
-
-  Widget _buildQuickActionsWidget(double balance, String accountName) {
-    final quickButtons = widget.controller.quickButtonsForWidget.take(4).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Title Bar with clean KGS pill badge
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return ColoredBox(
+      color: AppColors.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _text(streakLabel(streak), 15, Colors.white, isBold: true),
+            const SizedBox(height: 8),
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF9F0A).withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: const Text(
-                    '1 ТАП',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                      color: Color(0xFFFF9F0A),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'БЫСТРЫЕ ПЛАТЕЖИ • $accountName',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            InkWell(
-              onTap: () => AddTransactionModal.show(context, widget.controller),
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF9F0A).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0xFFFF9F0A).withValues(alpha: 0.4),
-                    width: 0.8,
-                  ),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add_rounded, size: 12, color: Color(0xFFFF9F0A)),
-                    SizedBox(width: 2),
-                    Text(
-                      'Свой расход',
+                for (final (i, day) in const [
+                  'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс', //
+                ].indexed)
+                  Expanded(
+                    child: Text(
+                      day,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFFFF9F0A),
+                        fontSize: 11,
+                        color: i == today
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
                       ),
                     ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            for (var row = 0; row < 2; row++)
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var day = 0; day < 7; day++)
+                      Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: cell(row * 7 + day),
+                            borderRadius: BorderRadius.circular(6),
+                            border: row == 1 && day == today && !isChecked
+                                ? Border.all(
+                                    color: AppColors.primary,
+                                    width: 1.5,
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
-            ),
+            const SizedBox(height: 10),
+            isChecked
+                ? _button(
+                    'День отмечен',
+                    AppColors.surfaceElevated,
+                    AppColors.textSecondary,
+                  )
+                : _button(
+                    'Отметить день',
+                    AppColors.primary,
+                    AppColors.onHoney,
+                  ),
           ],
-        ),
-        const SizedBox(height: 8),
-
-        Text(
-          CurrencyFormatter.format(balance),
-          style: const TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-            letterSpacing: -0.5,
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // 4 Fast payment tiles (prioritizes user's most recent entered expenses)
-        Row(
-          children: [
-            for (int i = 0; i < quickButtons.length; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
-              _buildQuickTile(
-                icon: quickButtons[i].icon,
-                iconColor: quickButtons[i].color,
-                title: quickButtons[i].title,
-                amount: quickButtons[i].amount,
-                onTap: () => _executeQuickPayment(
-                  quickButtons[i].title,
-                  quickButtons[i].amount,
-                  quickButtons[i].categoryId,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildQuickTile({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required double amount,
-    required VoidCallback onTap,
-  }) {
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.heavyImpact();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.07),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.12),
-              width: 0.8,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.16),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 14, color: iconColor),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white.withValues(alpha: 0.7),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 1),
-              Text(
-                amount % 1.0 == 0.0 ? '${amount.toInt()} сом' : '${amount.toStringAsFixed(1)} сом',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
         ),
       ),
     );
   }
 
-  void _executeQuickPayment(String title, double amount, String categoryId) {
-    final targetAccount = widget.controller.accounts.isNotEmpty
-        ? widget.controller.accounts.first.id
-        : 'acc_mbank';
-    widget.controller.addTransaction(
-      title: title,
-      amount: amount,
-      date: DateTime.now(),
-      type: TransactionType.expense,
-      categoryId: categoryId,
-      accountId: targetAccount,
-      note: 'Быстрый 1-тап с виджета',
-    );
-    TransactionSuccessOverlay.show(
-      context,
-      title: title,
-      amount: amount,
-      bankName: 'Виджет (1 тап)',
-      isIncome: false,
+  Widget _buildQuick() {
+    final buttons = widget.controller.quickButtonsForWidget.take(4).toList();
+    return ColoredBox(
+      color: AppColors.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _text('Записать в один тап', 13, AppColors.textSecondary),
+            _text(
+              CurrencyFormatter.format(widget.controller.totalBalance),
+              20,
+              Colors.white,
+              isBold: true,
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, button) in buttons.indexed) ...[
+                    if (i > 0) const SizedBox(width: 6),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _text(button.title, 12, AppColors.textSecondary),
+                            const SizedBox(height: 2),
+                            _text(
+                              CurrencyFormatter.format(button.amount),
+                              14,
+                              Colors.white,
+                              isBold: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildSmallWidget(double balance, String accountName) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        // Top Row: Title + KGS badge cleanly balanced
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildCapybara() {
+    return ColoredBox(
+      color: AppColors.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              accountName,
-              style: const TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Text(
-                'KGS',
-                style: TextStyle(
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w800,
+            Expanded(
+              child: Text(
+                capybaraTip(taps: _tipTaps),
+                maxLines: 5,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.3,
                   color: Colors.white,
                 ),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          CurrencyFormatter.format(balance),
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            letterSpacing: -0.4,
-          ),
-        ),
-        if (_showForecast) ...[
-          const SizedBox(height: 4),
-          Text(
-            'До конца мес.\n~${CurrencyFormatter.format(balance * 0.35)}',
-            style: TextStyle(
-              fontSize: 10,
-              color: Colors.white.withValues(alpha: 0.5),
-              height: 1.3,
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        InkWell(
-          onTap: () {
-            if (widget.controller.quickShortcuts.isNotEmpty) {
-              final s = widget.controller.quickShortcuts.first;
-              widget.controller.executeShortcut(s);
-              TransactionSuccessOverlay.show(
-                context,
-                title: s.title,
-                amount: s.amount,
-                bankName: 'Виджет iOS',
-                isIncome: false,
-              );
-            }
-          },
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Icon(
-                  Icons.directions_bus_rounded,
-                  size: 14,
-                  color: AppColors.iosOrange,
-                ),
-                SizedBox(width: 5),
-                Text(
-                  'Маршрутка 20 с.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                const Capybara(size: 54),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => setState(() => _tipTaps++),
+                    child: _button(
+                      'Ещё',
+                      AppColors.surfaceElevated,
+                      AppColors.primary,
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildLockScreenWidget(double balance) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'БАЛАНС',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                color: Colors.white70,
-              ),
-            ),
-            Icon(Icons.lock_rounded, size: 11, color: Colors.white54),
-          ],
+  Widget _text(String text, double size, Color color, {bool isBold = false}) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        text,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: isBold ? FontWeight.w700 : FontWeight.w400,
+          color: color,
         ),
-        const SizedBox(height: 6),
-        Text(
-          CurrencyFormatter.format(balance),
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          'Лимит в норме',
-          style: TextStyle(
-            fontSize: 9,
-            color: Colors.white.withValues(alpha: 0.5),
-          ),
-        ),
-      ],
+      ),
+    );
+  }
+
+  Widget _button(String label, Color background, Color foreground) {
+    return Container(
+      height: 36,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: _text(label, 13, foreground, isBold: true),
     );
   }
 }

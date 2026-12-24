@@ -191,7 +191,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           IconButton(
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.all(6),
-            tooltip: 'Капибара и Winter Arc',
+            tooltip: 'Помощники',
             icon: const Icon(
               Icons.bolt_rounded,
               color: AppColors.textLight,
@@ -258,7 +258,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 periodIncome: widget.controller.periodIncome,
                 periodExpense: widget.controller.periodExpense,
                 periodLabel: widget.controller.selectedAccountId != null
-                    ? '${widget.controller.activeAccountLabel} • ${widget.controller.selectedPeriod.label}'
+                    ? '${widget.controller.activeAccountLabel}, ${widget.controller.selectedPeriod.label.toLowerCase()}'
                     : widget.controller.selectedPeriod.label,
               ),
             ),
@@ -447,7 +447,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         icon: Icons.receipt_long_rounded,
                         title: 'Пока нет операций',
                         subtitle:
-                            'Нажмите кнопку «+» внизу, чтобы добавить первую транзакцию',
+                            'Нажмите кнопку «+» внизу, чтобы добавить первую операцию',
                       ),
                     )
                   else

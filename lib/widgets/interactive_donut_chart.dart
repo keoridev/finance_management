@@ -244,12 +244,6 @@ class _InteractiveDonutChartState extends State<InteractiveDonutChart>
                       ? seg.color.withValues(alpha: 0.25)
                       : Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isSelected
-                        ? seg.color
-                        : Colors.white.withValues(alpha: 0.08),
-                    width: isSelected ? 1.2 : 0.8,
-                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

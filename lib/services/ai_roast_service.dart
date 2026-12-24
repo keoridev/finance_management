@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/transaction.dart';
 import '../models/transaction_type.dart';
+import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 
 class AIRoastResult {
@@ -80,8 +81,8 @@ class AIRoastService {
     required List<Transaction> transactions,
     required double totalBalance,
     required int streak,
-    String dreamGoal = 'MacBook Pro M3',
-    double remainingGoal = 120000.0,
+    String dreamGoal = 'свою цель',
+    double remainingGoal = 0,
   }) async {
     final apiKey = await getApiKey();
 
@@ -101,7 +102,7 @@ class AIRoastService {
       }
     }
 
-    return _generateLocalBishkekRoast(
+    return _generateLocalRoast(
       transactions: transactions,
       totalBalance: totalBalance,
       streak: streak,
@@ -139,11 +140,11 @@ class AIRoastService {
           'Ты — циничная, жесткая, саркастичная капибара-финансист из Бишкека в рамках Winter Arc. '
           'Прожарь пользователя максимально токсично за его недельные траты. Используй молодежный сленг, '
           'бишкекский колорит (маршрутки, лагманы, Фаиза, Дордой, Яндекс Такси). '
-          'Цель пользователя: накопить на $dreamGoal (осталось ${remainingGoal.toInt()} сом). '
+          '${remainingGoal > 0 ? 'Цель пользователя: $dreamGoal (осталось ${remainingGoal.toInt()} сом). ' : ''}'
           'Текущий баланс: ${totalBalance.toInt()} сом. Стрик без спонтанных трат: $streak дней. '
           'Список трат за неделю: ${jsonEncode(recent)}. '
           'Формат ответа строго JSON:\n'
-          '{"verdict": "КОРОТКИЙ ВЕРДИКТ В ВЕРХНЕМ РЕГИСТРЕ (до 20 символов)", '
+          '{"verdict": "Короткий вердикт обычными буквами (до 20 символов)", '
           '"roast": "Текст прожарки на 3-5 предложений. Без эмодзи, только чистый сарказм.", '
           '"toxicity": число от 60 до 99}';
 
@@ -191,9 +192,9 @@ class AIRoastService {
           final Map<String, dynamic> parsed = Map<String, dynamic>.from(jsonDecode(cleanedJson) as Map);
 
           return AIRoastResult(
-            roastText: parsed['roast'] as String? ?? 'Слишком много трат, капибара в шоке.',
-            verdict: parsed['verdict'] as String? ?? 'СЛИВ ДЕНЕГ',
-            verdictColor: const Color(0xFFFF453A),
+            roastText: parsed['roast'] as String? ?? 'За неделю набралось много трат.',
+            verdict: parsed['verdict'] as String? ?? 'Много трат',
+            verdictColor: AppColors.expense,
             toxicityScore: (parsed['toxicity'] as num?)?.toInt() ?? 88,
             isFromApi: true,
             date: DateTime.now(),
@@ -206,8 +207,8 @@ class AIRoastService {
     return null;
   }
 
-  /// Authentic Bishkek Toxic Roast Generator (100% offline, zero network delay)
-  static AIRoastResult _generateLocalBishkekRoast({
+  /// Written on the device, without the network.
+  static AIRoastResult _generateLocalRoast({
     required List<Transaction> transactions,
     required double totalBalance,
     required int streak,
@@ -233,73 +234,67 @@ class AIRoastService {
         .where((t) => t.categoryId == 'cat_shopping')
         .fold(0.0, (s, t) => s + t.amount);
 
+    AIRoastResult result(String verdict, int score, String text) =>
+        AIRoastResult(
+          roastText: text,
+          verdict: verdict,
+          verdictColor: score < 50 ? AppColors.income : AppColors.expense,
+          toxicityScore: score,
+          isFromApi: false,
+          date: now,
+        );
+
+    final total = CurrencyFormatter.format(totalSpent);
     if (totalSpent == 0) {
-      return AIRoastResult(
-        roastText:
-            'Ты реально не потратил ни сома за всю неделю? Ты что, заперся в комнате и питаешься фотосинтезом? '
-            'Либо в Бишкеке отключили электричество, либо ты забыл внести чек на 2000 сом. '
-            'Но если это чистая правда — капибара снимает шляпу. Твой $dreamGoal стал на шаг ближе.',
-        verdict: 'ХОЛОДНЫЙ КРЕМЕНЬ',
-        verdictColor: const Color(0xFF30D158),
-        toxicityScore: 25,
-        isFromApi: false,
-        date: DateTime.now(),
+      return result(
+        'Ни сома за неделю',
+        25,
+        'За семь дней не записано ни одной траты. Либо это сила воли, либо '
+            'кто-то забыл внести чеки. Если правда — снимаю мандарин.',
       );
     }
-
     if (taxiSpent > 800) {
-      return AIRoastResult(
-        roastText:
-            'Слить ${CurrencyFormatter.format(taxiSpent)} на такси по Бишкеку за 7 дней — ты серьезно? '
-            'Ты что, тайный инвестор Яндекс Go? В городе курсируют маршрутки и автобусы за 25 сом, '
-            'а ты вызываешь Комфорт+, чтобы проехать три квартала от Советской до Чуя! '
-            'С такими темпами твой $dreamGoal будет ждать тебя на складе до 2030 года.',
-        verdict: 'ТАКСИ-ОЛИГАРХ',
-        verdictColor: const Color(0xFFFF9F0A),
-        toxicityScore: 92,
-        isFromApi: false,
-        date: DateTime.now(),
+      return result(
+        'Такси-олигарх',
+        92,
+        '${CurrencyFormatter.format(taxiSpent)} на дорогу за неделю. '
+            'Маршрутка едет туда же и стоит в разы меньше. Всего за неделю '
+            'ушло $total, и заметную часть увёз таксист.',
       );
     }
-
     if (cafeSpent > 1200) {
-      return AIRoastResult(
-        roastText:
-            'Чек за кафе на ${CurrencyFormatter.format(cafeSpent)} сом? Капибара видит этот ночной лагман, '
-            'пиццу и четыре чашки латте сквозь закрытый экран! Ты кормишь весь общепит Бишкека, '
-            'пока твоя копилка на $dreamGoal сохнет от голода. С тебя 25 подтягиваний за каждую палочку шашлыка!',
-        verdict: 'МАСТЕР ЛАГМАНОВ',
-        verdictColor: const Color(0xFFFF453A),
-        toxicityScore: 95,
-        isFromApi: false,
-        date: DateTime.now(),
+      return result(
+        'Почётный гость',
+        95,
+        '${CurrencyFormatter.format(cafeSpent)} в кафе за неделю. Официанты '
+            'уже узнают вас по шагам, а холодильник дома — нет. Попробуйте '
+            'поужинать дома хотя бы дважды.',
       );
     }
-
     if (shoppingSpent > 1500) {
-      return AIRoastResult(
-        roastText:
-            'Шоппинг на ${CurrencyFormatter.format(shoppingSpent)} сом? Зачем тебе ещё одна черная худи или чехол с маркетплейса? '
-            'Ты открыл корзину на Wildberries и забыл, что у нас идет 90-дневный Winter Arc? '
-            'Осталось собрать ${CurrencyFormatter.format(remainingGoal)} сом на $dreamGoal — опомнись и закрой маркетплейс!',
-        verdict: 'ЖЕРТВА МАРКЕТПЛЕЙСОВ',
-        verdictColor: const Color(0xFFFF375F),
-        toxicityScore: 89,
-        isFromApi: false,
-        date: DateTime.now(),
+      return result(
+        'Друг пункта выдачи',
+        89,
+        '${CurrencyFormatter.format(shoppingSpent)} на покупки за неделю. '
+            'Проверьте, сколько из этого уже распаковано.'
+            '${remainingGoal > 0 ? ' А до цели «$dreamGoal» ещё ${CurrencyFormatter.format(remainingGoal)}.' : ''}',
       );
     }
-
-    return AIRoastResult(
-      roastText:
-          'За эту неделю улетело ${CurrencyFormatter.format(totalSpent)} сом. Баланс тает быстрее, чем снег на Южной Магистрали. '
-          'Капибара сидит в углу и считает дни до зарплаты. Если не включишь режим железной дисциплины прямо сегодня — '
-          'стрик в $streak дней сгорит к чертям, а Mac останется картинкой на обоях.',
-      verdict: 'РЕЖИМ ТРАНЖИРЫ',
-      verdictColor: const Color(0xFFFF453A),
-      toxicityScore: 84,
-      isFromApi: false,
-      date: DateTime.now(),
+    final biggest = weekExpenses.reduce((a, b) => a.amount >= b.amount ? a : b);
+    if (biggest.amount >= totalSpent / 2) {
+      return result(
+        'Один большой чек',
+        60,
+        'За неделю ушло $total, и больше половины забрала одна запись: '
+            '«${biggest.title}», ${CurrencyFormatter.format(biggest.amount)}. '
+            'Остальное на её фоне почти незаметно.',
+      );
+    }
+    return result(
+      'По мелочи',
+      60,
+      'За неделю ушло $total. Ничего крупного, просто много раз «всего-то '
+          'двести сом». Именно так деньги и заканчиваются.',
     );
   }
 }

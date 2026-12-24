@@ -118,6 +118,7 @@ class WidgetLaunchService {
     double balance, {
     int streak = 0,
     bool isWinterChecked = false,
+    DateTime? lastWinterCheckIn,
     String? accountName,
     String? todaySpent,
     List<QuickPaymentShortcut>? quickButtons,
@@ -151,8 +152,9 @@ class WidgetLaunchService {
         'balance': formatted,
         'streak': streak,
         'isWinterChecked': isWinterChecked,
+        'lastCheckIn': lastWinterCheckIn?.millisecondsSinceEpoch,
         'accountName': accountName ?? 'Все счета',
-        'todaySpent': todaySpent ?? 'Сегодня: без спонтанных трат',
+        'todaySpent': todaySpent ?? 'Сегодня без трат',
         if (quickButtons != null)
           'quickButtons': quickButtons.take(4).map((b) => {
             'title': b.title,
@@ -171,30 +173,6 @@ class WidgetLaunchService {
     } catch (_) {
       return false;
     }
-  }
-
-  /// Syncs Capybara wisdom/prediction to native Android widget
-  static Future<void> syncCapyPrediction({
-    required String title,
-    required String body,
-    String? statusTag,
-  }) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('arc_widget_capy_title', title);
-      await prefs.setString('arc_widget_capy_body', body);
-      if (statusTag != null) {
-        await prefs.setString('arc_widget_capy_tag', statusTag);
-      }
-    } catch (_) {}
-
-    try {
-      await _channel.invokeMethod('syncCapyData', {
-        'title': title,
-        'body': body,
-        'tag': statusTag ?? 'ДЗЕН',
-      });
-    } catch (_) {}
   }
 
   /// Requests runtime notification permission on Android 13+ (POST_NOTIFICATIONS)

@@ -70,7 +70,7 @@ void main() {
       final zone = GeoshameService.checkProximity(42.8519, 74.6148);
       expect(zone, isNotNull);
       expect(zone!.id, 'dz_faiza');
-      expect(zone.toxicWarning.contains('Mac M3'), isTrue);
+      expect(zone.toxicWarning, isNotEmpty);
     });
   });
 
@@ -177,9 +177,30 @@ void main() {
         remainingGoal: 100000.0,
       );
 
-      expect(roast.verdict, 'ТАКСИ-ОЛИГАРХ');
-      expect(roast.roastText.contains('Яндекс'), isTrue);
+      expect(roast.verdict, 'Такси-олигарх');
+      expect(roast.roastText.contains('970'), isTrue);
       expect(roast.toxicityScore, greaterThan(80));
+    });
+
+    test('Offline local roast names the payment that took most of the week', () async {
+      final roast = await AIRoastService.generateRoast(
+        transactions: [
+          Transaction(
+            id: 'tx_rent',
+            title: 'Аренда квартиры',
+            amount: 22000.0,
+            date: DateTime.now(),
+            type: TransactionType.expense,
+            categoryId: 'cat_housing',
+            accountId: 'acc_mbank',
+          ),
+        ],
+        totalBalance: 12000.0,
+        streak: 5,
+      );
+
+      expect(roast.verdict, 'Один большой чек');
+      expect(roast.roastText, contains('Аренда квартиры'));
     });
 
     test('Offline local roast praises zero spending as Cold Discipline', () async {
@@ -191,7 +212,7 @@ void main() {
         remainingGoal: 100000.0,
       );
 
-      expect(roast.verdict, 'ХОЛОДНЫЙ КРЕМЕНЬ');
+      expect(roast.verdict, 'Ни сома за неделю');
       expect(roast.toxicityScore, lessThan(40));
     });
 
@@ -252,7 +273,7 @@ void main() {
       expect(energyDrink.isImpulseOrJunk, isTrue);
       expect(
         energyDrink.capybaraComment,
-        contains('Опять энергетики? Отдалил себя от Mac M3 на 140 сом'),
+        contains('140 сом'),
       );
     });
 
@@ -274,7 +295,7 @@ void main() {
       expect(junkItem.price, 200.0);
       expect(
         junkItem.capybaraComment,
-        contains('Опять энергетики? Отдалил себя от Mac M3 на 200 сом'),
+        contains('200 сом'),
       );
     });
 

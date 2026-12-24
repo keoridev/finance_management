@@ -54,7 +54,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _pageController = PageController(initialPage: _currentIndex);
-    _notificationController = NotificationController();
+    _notificationController = NotificationController()
+      ..financeController = widget.controller;
 
     // Opening entrance animation controller (snappy, delightful spring emergence)
     _entranceController = AnimationController(
@@ -133,7 +134,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                     title: '20 подтягиваний',
                     reps: 20,
                     exercise: 'подтягиваний',
-                    reason: 'Блокиратор соцсетей: перерасход дневного лимита',
+                    reason: 'Пауза в соцсетях',
                     excessAmount: 0.0,
                     timestamp: DateTime.now(),
                   );
@@ -168,6 +169,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         widget.controller.totalBalance,
         streak: widget.controller.noSpendStreak,
         isWinterChecked: widget.controller.isWinterCheckedToday,
+        lastWinterCheckIn: widget.controller.lastWinterCheckInDate,
         accountName: widget.controller.activeAccountLabel,
         todaySpent: widget.controller.todaySpentLabel,
         quickButtons: widget.controller.quickButtonsForWidget,
@@ -225,10 +227,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         decoration: BoxDecoration(
           color: const Color(0xFF132D33),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.12),
-            width: 1.0,
-          ),
 
         ),
         child: Column(
@@ -262,7 +260,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             ),
             const SizedBox(height: 16),
             const Text(
-              'Авто-учет MBank и NFC',
+              'Записывать платежи автоматически',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -271,7 +269,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             ),
             const SizedBox(height: 8),
             Text(
-              'Чтобы ARC Finance автоматически записывал ваши платежи и баланс при оплате картой, через MBank или Google Pay, включите «Доступ к уведомлениям».',
+              'Разрешите доступ к уведомлениям, и оплаты через MBank и Google Pay будут попадать в список операций сами.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -286,7 +284,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
               child: const Row(
                 children: [
@@ -298,7 +295,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'В открывшихся настройках найдите ARC FINANCE и активируйте тумблер',
+                      'В открывшихся настройках найдите ARC Finance и включите переключатель',
                       style: TextStyle(fontSize: 11.5, color: Colors.white70),
                     ),
                   ),
@@ -486,20 +483,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       case BankEventOutcome.balanceUpdated:
         _showBankBanner(
           title: 'Баланс: ${CurrencyFormatter.format(parsed.balanceAfter!)}',
-          body: 'Баланс счета актуализирован из уведомления',
+          body: 'По уведомлению банка',
           actionLabel: 'Смотреть',
           tab: 0,
         );
       case BankEventOutcome.verified:
         _showBankBanner(
-          title: 'Подтверждено пушем: ${parsed.title}',
-          body: '$amount • Сверено с экраном (без дублирования)',
+          title: 'Подтверждено банком: ${parsed.title}',
+          body: '$amount. Уже записано с экрана, второй раз не добавлено',
         );
       case BankEventOutcome.added:
         final sign = parsed.type == TransactionType.income ? '+' : '−';
         _showBankBanner(
-          title: parsed.isSalary ? 'Зарплата зачислена!' : parsed.title,
-          body: '$sign$amount • Баланс автоматически обновлен',
+          title: parsed.isSalary ? 'Зарплата зачислена' : parsed.title,
+          body: '$sign$amount, баланс обновлён',
           actionLabel: 'Смотреть',
         );
     }
@@ -613,15 +610,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       type: TransactionType.expense,
       categoryId: categoryId,
       accountId: targetAccount,
-      note: 'Быстрый 1-тап с виджета рабочего стола',
+      note: 'Записано с виджета',
     );
 
     _notificationController.showNotification(
       AppNotification(
         id: 'quick_widget_${DateTime.now().millisecondsSinceEpoch}',
         type: NotificationType.hourlyExpense,
-        title: 'Записан быстрый платеж',
-        body: '$title: −${CurrencyFormatter.format(amount)} • Баланс списан',
+        title: 'Расход записан',
+        body: '$title, −${CurrencyFormatter.format(amount)}',
         actionLabel: 'К операциям',
         onAction: () {
           _notificationController.dismissActiveNotification();
@@ -678,7 +675,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           type: NotificationType.mbankAutoSync,
           title: 'Баланс $bank обновлен',
           body:
-              '${CurrencyFormatter.format(balance)} • Синхронизировано из приложения банка',
+              '${CurrencyFormatter.format(balance)}, по данным приложения банка',
           actionLabel: 'Баланс',
           onAction: () {
             _notificationController.dismissActiveNotification();

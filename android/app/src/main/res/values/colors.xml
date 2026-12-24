@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="arc_dark_background">#0A0A0C</color>
+    <!-- Same palette as lib/theme/app_colors.dart -->
+    <color name="arc_ground">#0E2429</color>
+    <color name="arc_surface">#17353C</color>
+    <color name="arc_surface_raised">#21454D</color>
+    <color name="arc_honey">#F0B04A</color>
+    <color name="arc_copper">#D8912E</color>
+    <color name="arc_green">#8BD3A0</color>
+    <color name="arc_text">#FFFFFF</color>
+    <color name="arc_text_muted">#9DB7BA</color>
 </resources>

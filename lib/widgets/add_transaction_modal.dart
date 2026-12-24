@@ -4,6 +4,7 @@ import '../models/account.dart';
 import '../models/transaction_type.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
+import '../utils/formatters.dart';
 import 'add_bank_account_modal.dart';
 import 'create_category_modal.dart';
 import 'glass_container.dart';
@@ -56,7 +57,6 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
   final _titleController = TextEditingController();
   final _noteController = TextEditingController();
   final _amountFocusNode = FocusNode();
-  bool _isAmountFocused = true;
 
   late TransactionType _selectedType;
   late String _selectedCategoryId;
@@ -81,13 +81,6 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       _noteController.text = widget.initialNote!;
     }
 
-    _amountFocusNode.addListener(() {
-      if (mounted) {
-        setState(() {
-          _isAmountFocused = _amountFocusNode.hasFocus;
-        });
-      }
-    });
   }
 
   void _updateDefaultCategory() {
@@ -180,10 +173,6 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       decoration: BoxDecoration(
         color: const Color(0xFF17353C).withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.12),
-          width: 0.8,
-        ),
       ),
       padding: EdgeInsets.only(
         top: 14,
@@ -286,7 +275,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'Быстрые шаблоны:',
+                    'Частые траты',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -294,7 +283,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                     ),
                   ),
                   Text(
-                    '1 тап для автозаполнения',
+                    'Нажмите, чтобы заполнить',
                     style: TextStyle(
                       fontSize: 10.5,
                       color: Colors.white.withValues(alpha: 0.45),
@@ -332,12 +321,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: s.color.withValues(alpha: 0.15),
+                          color: AppColors.surfaceElevated,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: s.color.withValues(alpha: 0.35),
-                            width: 0.8,
-                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -345,7 +330,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             Icon(s.icon, size: 14, color: s.color),
                             const SizedBox(width: 6),
                             Text(
-                              '${s.title} • ${s.amount.toInt()} с.',
+                              '${s.title} ${CurrencyFormatter.formatExact(s.amount)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
@@ -368,14 +353,6 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               decoration: BoxDecoration(
                 color: const Color(0xFF132D33),
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: _isAmountFocused
-                      ? (_selectedType == TransactionType.expense
-                            ? AppColors.iosRed.withValues(alpha: 0.5)
-                            : AppColors.iosGreen.withValues(alpha: 0.5))
-                      : Colors.white.withValues(alpha: 0.08),
-                  width: _isAmountFocused ? 1.2 : 0.8,
-                ),
               ),
               child: Column(
                 children: [
@@ -478,15 +455,11 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF0B04A).withValues(alpha: 0.12),
+                            color: AppColors.surfaceElevated,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: const Color(0xFFF0B04A).withValues(alpha: 0.35),
-                              width: 0.8,
-                            ),
                           ),
                           child: Text(
-                            '+$val с.',
+                            '+$val',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -509,7 +482,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.05),
+                fillColor: AppColors.surfaceElevated,
                 hintText: _selectedType == TransactionType.income
                     ? 'Комментарий (Зарплата, Перевод...)'
                     : 'Комментарий (Обед, Такси, Кофе...)',
@@ -535,8 +508,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               children: [
                 Text(
                   _selectedType == TransactionType.expense
-                      ? 'Списать со счета:'
-                      : 'Зачислить на счет:',
+                      ? 'Списать со счёта'
+                      : 'Зачислить на счёт',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -594,15 +567,9 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? acc.color.withValues(alpha: 0.22)
-                          : Colors.white.withValues(alpha: 0.05),
+                          ? acc.color.withValues(alpha: 0.42)
+                          : AppColors.surfaceElevated,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSelected
-                            ? acc.color
-                            : Colors.white.withValues(alpha: 0.08),
-                        width: isSelected ? 1.4 : 0.8,
-                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -638,7 +605,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'Категория:',
+                  'Категория',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -688,15 +655,9 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? cat.color.withValues(alpha: 0.25)
-                          : Colors.white.withValues(alpha: 0.05),
+                          ? cat.color.withValues(alpha: 0.42)
+                          : AppColors.surfaceElevated,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSelected
-                            ? cat.color
-                            : Colors.white.withValues(alpha: 0.08),
-                        width: isSelected ? 1.5 : 0.8,
-                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

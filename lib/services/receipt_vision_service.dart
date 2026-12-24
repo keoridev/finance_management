@@ -12,7 +12,7 @@ class ReceiptVisionService {
     'Globus',
   ];
 
-  static ParsedReceipt getPreset(String name, {String dreamGoal = 'MacBook Pro M3'}) {
+  static ParsedReceipt getPreset(String name, {String dreamGoal = 'свою цель'}) {
     switch (name) {
       case 'Фаиза':
         return ParsedReceipt(
@@ -24,7 +24,7 @@ class ReceiptVisionService {
               categoryId: 'cat_restaurants',
               categoryName: 'Кафе и еда',
               isImpulseOrJunk: true,
-              capybaraComment: 'Двойной лагман в Фаизе? Mac M3 в слезах!',
+              capybaraComment: 'Двойная порция. Хватило бы одной?',
             ),
             ReceiptItem(
               name: 'Лепешка тандырная',
@@ -37,13 +37,13 @@ class ReceiptVisionService {
               price: 70.0,
               categoryId: 'cat_restaurants',
               categoryName: 'Кафе и еда',
-              capybaraComment: 'Зеленый чай одобрен Winter Arc',
+              capybaraComment: 'Недорого и к месту',
             ),
           ],
           totalAmount: 445.0,
           date: DateTime.now(),
           rawText: 'Кафе Фаиза: Лагман босо 340, Лепешка 35, Чай 70. Итого: 445 сом',
-          mainCapybaraAlert: 'Счет из Фаизы на 445 сом! Убери кошелек, помни про цель!',
+          mainCapybaraAlert: 'Обед на 445 сом',
         );
 
       case 'Бублик':
@@ -55,7 +55,7 @@ class ReceiptVisionService {
               price: 220.0,
               categoryId: 'cat_restaurants',
               categoryName: 'Кафе и еда',
-              capybaraComment: 'Инвестиция в бодрость, но держи темп',
+              capybaraComment: 'Если каждый день, за месяц выйдет заметная сумма',
             ),
             ReceiptItem(
               name: 'Круассан миндальный',
@@ -63,13 +63,13 @@ class ReceiptVisionService {
               categoryId: 'cat_restaurants',
               categoryName: 'Кафе и еда',
               isImpulseOrJunk: true,
-              capybaraComment: 'Сладкие калории и минус 190 сом от мечты!',
+              capybaraComment: 'Без него кофе стоил бы вдвое меньше',
             ),
           ],
           totalAmount: 410.0,
           date: DateTime.now(),
           rawText: 'Кофейня Бублик: Капучино 220, Круассан 190. Итого: 410 сом',
-          mainCapybaraAlert: 'Кофейный перекус на 410 сом. Округлим остаток в копилку!',
+          mainCapybaraAlert: 'Кофейный перекус на 410 сом',
         );
 
       case 'Globus':
@@ -82,14 +82,14 @@ class ReceiptVisionService {
               categoryId: 'cat_restaurants',
               categoryName: 'Кафе и еда',
               isImpulseOrJunk: true,
-              capybaraComment: 'Опять энергетики? Отдалил себя от $dreamGoal на 185 сом',
+              capybaraComment: 'Энергетик — 185 сом, которые могли уйти в копилку',
             ),
             const ReceiptItem(
               name: 'Вода Legend 1.5л',
               price: 45.0,
               categoryId: 'cat_groceries',
               categoryName: 'Продукты',
-              capybaraComment: 'Вода — идеальный выбор дисциплины',
+              capybaraComment: 'Нужная покупка',
             ),
             const ReceiptItem(
               name: 'Батончики ореховые 2шт',
@@ -101,7 +101,7 @@ class ReceiptVisionService {
           totalAmount: 390.0,
           date: DateTime.now(),
           rawText: 'Globus Express: Red Bull 185, Вода Legend 45, Батончики 160. Итого: 390 сом',
-          mainCapybaraAlert: 'Red Bull за 185 сом зафиксирован сканером Капибары!',
+          mainCapybaraAlert: 'Red Bull: 185 сом',
         );
 
       case 'Фрунзе':
@@ -115,14 +115,14 @@ class ReceiptVisionService {
               categoryId: 'cat_restaurants',
               categoryName: 'Кафе и еда',
               isImpulseOrJunk: true,
-              capybaraComment: 'Опять энергетики? Отдалил себя от $dreamGoal на 140 сом',
+              capybaraComment: 'Энергетик — 140 сом, которые могли уйти в копилку',
             ),
             const ReceiptItem(
               name: 'Молоко «Веселый Молочник» 3.2%',
               price: 85.0,
               categoryId: 'cat_groceries',
               categoryName: 'Продукты',
-              capybaraComment: 'Базовые продукты одобрены Капибарой',
+              capybaraComment: 'Нужная покупка',
             ),
             const ReceiptItem(
               name: 'Чипсы Lays с солью 140г',
@@ -130,7 +130,7 @@ class ReceiptVisionService {
               categoryId: 'cat_shopping',
               categoryName: 'Шоппинг',
               isImpulseOrJunk: true,
-              capybaraComment: 'Чипсы за 175 сом? Стрик Winter Arc трещит по швам!',
+              capybaraComment: 'Чипсы — 175 сом, можно было обойтись',
             ),
             const ReceiptItem(
               name: 'Хлеб формовой',
@@ -142,13 +142,13 @@ class ReceiptVisionService {
           totalAmount: 435.0,
           date: DateTime.now(),
           rawText: 'Фрунзе: Энергетик Flash 140, Молоко 85, Lays 175, Хлеб 35. Итого: 435 сом',
-          mainCapybaraAlert: 'Капибара заметила энергетик и чипсы на 315 сом!',
+          mainCapybaraAlert: 'Энергетик и чипсы: 315 сом',
         );
     }
   }
 
   /// High-speed local OCR text parser for receipts and menus
-  static ParsedReceipt parseRawText(String rawText, {String dreamGoal = 'MacBook Pro M3'}) {
+  static ParsedReceipt parseRawText(String rawText, {String dreamGoal = 'свою цель'}) {
     final lines = rawText.split('\n');
     String merchant = 'Магазин / Кафе';
     final items = <ReceiptItem>[];
@@ -208,22 +208,22 @@ class ReceiptVisionService {
             isJunk = true;
             catId = 'cat_restaurants';
             catName = 'Кафе и еда';
-            comment = 'Опять энергетики? Отдалил себя от $dreamGoal на ${price.toInt()} сом';
-            mainAlert = 'Капибара зафиксировала энергетик на ${price.toInt()} сом!';
+            comment = 'Энергетик — ${price.toInt()} сом, которые могли уйти в копилку';
+            mainAlert = 'Энергетик: ${price.toInt()} сом';
           } else if (lower.contains('чипсы') || lower.contains('lays') || lower.contains('pringles')) {
             isJunk = true;
             catId = 'cat_shopping';
             catName = 'Шоппинг';
-            comment = 'Чипсы за ${price.toInt()} сом? Стрик Winter Arc трещит по швам!';
+            comment = 'Чипсы — ${price.toInt()} сом, можно было обойтись';
           } else if (lower.contains('лагман') || lower.contains('манты') || lower.contains('шаурма')) {
             isJunk = true;
             catId = 'cat_restaurants';
             catName = 'Кафе и еда';
-            comment = 'Ночной фастфуд/лагман? Капибара прячет твой кошелек!';
+            comment = 'Дома вышло бы дешевле';
           } else if (lower.contains('кофе') || lower.contains('капучино') || lower.contains('латте')) {
             catId = 'cat_restaurants';
             catName = 'Кафе и еда';
-            comment = 'Инвестиция в бодрость, но держи темп';
+            comment = 'Если каждый день, за месяц выйдет заметная сумма';
           }
 
           items.add(ReceiptItem(
@@ -253,15 +253,15 @@ class ReceiptVisionService {
       date: DateTime.now(),
       rawText: rawText,
       mainCapybaraAlert: mainAlert ?? (items.any((i) => i.isImpulseOrJunk)
-          ? 'Обнаружены импульсивные траты! Проверь свои цели.'
-          : 'Чек успешно распознан и разложен по категориям.'),
+          ? 'Есть покупки, без которых можно было обойтись'
+          : 'Чек распознан'),
     );
   }
 
   /// Sends receipt image file to Gemini Vision REST API
   static Future<ParsedReceipt?> analyzeWithGeminiVision(
     File imageFile, {
-    String dreamGoal = 'MacBook Pro M3',
+    String dreamGoal = 'свою цель',
   }) async {
     final apiKey = await AIRoastService.getApiKey();
     if (apiKey == null || apiKey.isEmpty) return null;
@@ -278,8 +278,8 @@ class ReceiptVisionService {
           'Проанализируй фото чека или меню. Распознай название заведения, список товаров, их цены в сомах, '
           'и определи категорию (cat_groceries, cat_restaurants, cat_shopping, cat_transport). '
           'Если в чеке есть вредные или импульсивные покупки (энергетики, чипсы, фастфуд, сладости), '
-          'поставь isImpulseOrJunk = true и сгенерируй язвительный комментарий от Капибары: '
-          '«Опять энергетики? Отдалил себя от $dreamGoal на Х сом». '
+          'поставь isImpulseOrJunk = true и напиши один короткий сдержанный комментарий без восклицаний и эмодзи, например: '
+          '«Энергетик — 140 сом, которые могли уйти в копилку». '
           'Формат строго JSON:\n'
           '{"merchant": "Название", "items": [{"name": "Товар", "price": 100.0, "categoryId": "cat_groceries", "categoryName": "Продукты", "isImpulseOrJunk": false, "capybaraComment": "текст"}], "total": 100.0, "mainAlert": "текст"}';
 
@@ -361,7 +361,7 @@ class ReceiptVisionService {
   /// Sends receipt image file to Google Cloud Vision OCR REST API
   static Future<ParsedReceipt?> analyzeWithGoogleCloudVision(
     File imageFile, {
-    String dreamGoal = 'MacBook Pro M3',
+    String dreamGoal = 'свою цель',
   }) async {
     final apiKey = await AIRoastService.getApiKey();
     if (apiKey == null || apiKey.isEmpty) return null;
@@ -415,7 +415,7 @@ class ReceiptVisionService {
   /// Unified vision runner: tries Gemini Flash first, then Cloud Vision OCR
   static Future<ParsedReceipt?> analyzeReceiptImage(
     File imageFile, {
-    String dreamGoal = 'MacBook Pro M3',
+    String dreamGoal = 'свою цель',
   }) async {
     // 1. Try Gemini Vision API first (structured JSON, categories, Capybara comment)
     final geminiResult = await analyzeWithGeminiVision(imageFile, dreamGoal: dreamGoal);

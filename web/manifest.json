@@ -1,11 +1,11 @@
 {
-    "name": "ARC Finance & Discipline",
+    "name": "ARC Finance",
     "short_name": "ARC",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0A0A0C",
-    "theme_color": "#0A0A0C",
-    "description": "ARC: Осознанные финансы, Winter Arc и персональный кошелек",
+    "background_color": "#0E2429",
+    "theme_color": "#0E2429",
+    "description": "Учёт расходов и доходов в сомах",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

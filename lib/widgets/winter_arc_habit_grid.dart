@@ -2,370 +2,139 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
+import '../utils/formatters.dart';
 import 'glass_container.dart';
-import 'transaction_success_overlay.dart';
 
+/// Ninety days without impulse purchases, one square a day.
 class WinterArcHabitGrid extends StatelessWidget {
   final FinanceController controller;
 
   const WinterArcHabitGrid({super.key, required this.controller});
 
+  static const int _days = 90;
+  static const int _columns = 15;
+  static const double _gap = 5;
+
   @override
   Widget build(BuildContext context) {
     final streak = controller.noSpendStreak;
     final isChecked = controller.isWinterCheckedToday;
-    final rank = controller.winterArcRankTitle;
-    final daysTotal = 90;
-    final progress = controller.winterArcProgress;
     final shields = controller.winterShields;
 
     return GlassContainer(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
       borderRadius: BorderRadius.circular(24),
-      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.92),
-      borderColor: Colors.white.withValues(alpha: 0.12),
-      borderWidth: 1.0,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header: Title & Badges (Clean, NO emojis)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF6CB886).withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.grid_view_rounded,
-                          size: 15,
-                          color: Color(0xFF8BD3A0),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'Winter Arc: Дисциплина',
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '$rank • $streak из $daysTotal дней',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white.withValues(alpha: 0.60),
-                    ),
-                  ),
-                ],
-              ),
-              // Shield protection badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    width: 0.8,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.shield_rounded,
-                      size: 12,
-                      color: Color(0xFFF0B04A),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Щиты: $shields',
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text(
+            'Winter Arc, ${controller.winterArcRankTitle.toLowerCase()}',
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            streakLabel(streak),
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Цель — $_days дней без импульсивных трат. '
+            '${shields > 0 ? 'В запасе $shields ${plural(shields, 'щит', 'щита', 'щитов')}.' : ''}',
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: AppColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 16),
-
-          // GitHub-style Habit Contribution Grid (7 rows x 13 columns = 91 days)
           LayoutBuilder(
             builder: (context, constraints) {
-              const columns = 13;
-              const rows = 7;
-              final spacing = 5.0;
-              final availableWidth = constraints.maxWidth;
-              final tileSize = ((availableWidth - (spacing * (columns - 1))) / columns)
-                  .clamp(8.0, 22.0);
-
-              return Center(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: List.generate(columns, (colIdx) {
-                      return Padding(
-                        padding: EdgeInsets.only(right: colIdx < columns - 1 ? spacing : 0),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: List.generate(rows, (rowIdx) {
-                            final dayNumber = (colIdx * rows) + rowIdx + 1;
-                            if (dayNumber > daysTotal) {
-                              return SizedBox(width: tileSize, height: tileSize);
-                            }
-
-                            final isPassedAndDone = dayNumber <= streak;
-                            final isTodayCell = dayNumber == (streak + (isChecked ? 0 : 1));
-
-                            Color cellColor;
-                            Border? border;
-
-                            if (isPassedAndDone) {
-                              // Vary green intensity slightly for natural GitHub heatmap look
-                              final level = (dayNumber % 4);
-                              if (level == 0) {
-                                cellColor = const Color(0xFF8BD3A0);
-                              } else if (level == 1) {
-                                cellColor = const Color(0xFF6CB886);
-                              } else if (level == 2) {
-                                cellColor = const Color(0xFF4E9870);
-                              } else {
-                                cellColor = const Color(0xFF32705A);
-                              }
-                            } else if (isTodayCell && !isChecked) {
-                              cellColor = const Color(0xFFF0B04A).withValues(alpha: 0.25);
-                              border = Border.all(
-                                color: const Color(0xFFF0B04A),
-                                width: 1.2,
-                              );
-                            } else {
-                              cellColor = const Color(0xFF21454D);
-                              border = Border.all(
-                                color: Colors.white.withValues(alpha: 0.04),
-                                width: 0.6,
-                              );
-                            }
-
-                            return Padding(
-                              padding: EdgeInsets.only(bottom: rowIdx < rows - 1 ? spacing : 0),
-                              child: Container(
-                                width: tileSize,
-                                height: tileSize,
-                                decoration: BoxDecoration(
-                                  color: cellColor,
-                                  borderRadius: BorderRadius.circular(4.5),
-                                  border: border,
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
+              final side =
+                  (constraints.maxWidth - _gap * (_columns - 1)) / _columns;
+              return Wrap(
+                spacing: _gap,
+                runSpacing: _gap,
+                children: [
+                  for (var day = 1; day <= _days; day++)
+                    _buildDay(
+                      // Rounding must not push the last square to a new row
+                      side: side - 0.01,
+                      isDone: day <= streak,
+                      isNext: day == streak + 1 && !isChecked,
+                    ),
+                ],
               );
             },
           ),
-          const SizedBox(height: 12),
-
-          // Legend Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Прогресс: ${(progress * 100).toInt()}%',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white.withValues(alpha: 0.5),
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Меньше',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      color: Colors.white.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  _buildLegendDot(const Color(0xFF21454D)),
-                  const SizedBox(width: 3),
-                  _buildLegendDot(const Color(0xFF32705A)),
-                  const SizedBox(width: 3),
-                  _buildLegendDot(const Color(0xFF6CB886)),
-                  const SizedBox(width: 3),
-                  _buildLegendDot(const Color(0xFF8BD3A0)),
-                  const SizedBox(width: 5),
-                  Text(
-                    'Больше',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      color: Colors.white.withValues(alpha: 0.4),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Action Buttons: Check-in & Reset
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: () {
+          const SizedBox(height: 18),
+          ElevatedButton(
+            onPressed: isChecked
+                ? null
+                : () {
                     HapticFeedback.mediumImpact();
                     controller.checkInWinterDay();
-                    TransactionSuccessOverlay.show(
-                      context,
-                      title: isChecked
-                          ? 'День уже отмечен в стрике'
-                          : 'День зафиксирован!',
-                      amount: 0,
-                      bankName: 'Winter Arc Дисциплина',
-                      isIncome: true,
-                    );
                   },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    decoration: BoxDecoration(
-                      color: isChecked
-                          ? const Color(0xFF6CB886).withValues(alpha: 0.22)
-                          : const Color(0xFFF0B04A),
-                      borderRadius: BorderRadius.circular(12),
-                      border: isChecked
-                          ? Border.all(
-                              color: const Color(0xFF8BD3A0).withValues(alpha: 0.4),
-                              width: 1,
-                            )
-                          : null,
-                    ),
-                    child: Center(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isChecked
-                                ? Icons.check_circle_rounded
-                                : Icons.calendar_today_rounded,
-                            size: 15,
-                            color: isChecked
-                                ? const Color(0xFF8BD3A0)
-                                : const Color(0xFF0E2429),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            isChecked
-                                ? 'Сегодня зафиксировано'
-                                : 'Зафиксировать сегодняшний день',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              color: isChecked
-                                  ? const Color(0xFF8BD3A0)
-                                  : const Color(0xFF0E2429),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              InkWell(
-                onTap: () {
-                  HapticFeedback.heavyImpact();
-                  _confirmReset(context);
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.restart_alt_rounded,
-                    size: 16,
-                    color: Colors.white70,
-                  ),
-                ),
-              ),
-            ],
+            style: ElevatedButton.styleFrom(
+              disabledBackgroundColor: AppColors.surfaceElevated,
+              disabledForegroundColor: AppColors.textSecondary,
+            ),
+            child: Text(isChecked ? 'День отмечен' : 'Отметить день'),
+          ),
+          TextButton(
+            onPressed: streak == 0 ? null : () => _confirmReset(context),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textSecondary,
+            ),
+            child: const Text('Начать заново'),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildLegendDot(Color color) {
-    return Container(
-      width: 8,
-      height: 8,
+  Widget _buildDay({
+    required double side,
+    required bool isDone,
+    required bool isNext,
+  }) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      width: side,
+      height: side,
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(2),
+        color: isDone ? AppColors.income : AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(side * 0.28),
+        border: isNext ? Border.all(color: AppColors.primary, width: 2) : null,
       ),
     );
   }
 
   void _confirmReset(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF17353C),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text(
-          'Сбросить серию Winter Arc?',
-          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
-        ),
-        content: const Text(
-          'Стрик будет сброшен до 0. Щиты останутся нетронутыми.',
-          style: TextStyle(color: Colors.white70, fontSize: 13),
-        ),
+        title: const Text('Начать серию заново?'),
+        content: const Text('Счётчик дней вернётся к нулю. Щиты останутся.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white60)),
+            child: const Text('Отмена'),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               controller.resetWinterStreak();
             },
-            child: const Text('Сбросить', style: TextStyle(color: AppColors.expense)),
+            style: TextButton.styleFrom(foregroundColor: AppColors.expense),
+            child: const Text('Начать заново'),
           ),
         ],
       ),

@@ -97,7 +97,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Категория "$name" успешно создана!'),
+        content: Text('Категория «$name» создана'),
         backgroundColor: _selectedColor,
       ),
     );
@@ -109,7 +109,6 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
       decoration: BoxDecoration(
         color: const Color(0xFF17353C).withValues(alpha: 0.95),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
       padding: EdgeInsets.only(
         top: 12,
@@ -173,7 +172,6 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
                   decoration: BoxDecoration(
                     color: _selectedColor.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _selectedColor.withValues(alpha: 0.4), width: 1.5),
                   ),
                   child: Icon(_selectedIcon, color: _selectedColor, size: 26),
                 ),

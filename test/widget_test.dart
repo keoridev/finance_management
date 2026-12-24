@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:finance_management/main.dart';
 import 'package:finance_management/models/app_notification.dart';
+import 'package:finance_management/models/capybara_tips.dart';
 import 'package:finance_management/models/transaction_type.dart';
 import 'package:finance_management/screens/dashboard_screen.dart';
 import 'package:finance_management/screens/main_navigation_screen.dart';
@@ -16,9 +18,7 @@ import 'package:finance_management/widgets/add_transaction_modal.dart';
 import 'package:finance_management/widgets/animated_currency_text.dart';
 import 'package:finance_management/widgets/balance_card.dart';
 import 'package:finance_management/widgets/dashboard_subscriptions_card.dart';
-import 'package:finance_management/widgets/financial_alert_banner.dart';
 import 'package:finance_management/screens/splash_screen.dart';
-import 'package:finance_management/widgets/interactive_home_widget.dart';
 import 'package:finance_management/widgets/ios_home_widget_preview.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
 import 'package:finance_management/services/database_service.dart';
@@ -45,11 +45,9 @@ void main() {
 
     // Verify SplashScreen is loaded
     expect(find.byType(SplashScreen), findsOneWidget);
-    final skipHint = find.text('Нажмите в любом месте, чтобы пропустить');
-    expect(skipHint, findsOneWidget);
 
     // Tap anywhere to navigate to MainNavigationScreen
-    await tester.tap(skipHint);
+    await tester.tap(find.byType(SplashScreen));
     await tester.pumpAndSettle();
 
     // Verify MainNavigationScreen is loaded with Kyrgyz Som and iOS elements
@@ -165,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Настройки'), findsOneWidget);
-    expect(find.text('Курсы валют (НБКР)'), findsOneWidget);
+    expect(find.text('Примерные курсы'), findsOneWidget);
     expect(find.text('Виджеты на рабочий стол'), findsOneWidget);
     expect(find.text('Банки и счета'), findsOneWidget);
   });
@@ -216,11 +214,11 @@ void main() {
 
     // 2. Winter Arc reminder
     controller.triggerWinterArcReminder();
-    expect(controller.activeBannerNotification!.title, 'Winter Arc: Дисциплина под угрозой!');
+    expect(controller.activeBannerNotification!.title, 'День ещё не отмечен');
 
     // 3. Dream Savings reminder
     controller.triggerDreamSavingsReminder();
-    expect(controller.activeBannerNotification!.title, 'Пора отложить на мечту!');
+    expect(controller.activeBannerNotification!.title, 'Отложить на цель?');
 
     // 4. Capybara Zen notification
     controller.triggerCapybaraZenNotification();
@@ -236,7 +234,7 @@ void main() {
     final finance = FinanceController();
     expect(finance.winterArcTargetDays, 90);
     expect(finance.noSpendStreak, 0);
-    expect(finance.winterArcRankTitle, 'Искра (Arc Initiate)');
+    expect(finance.winterArcRankTitle, 'Начало');
 
     finance.checkInWinterDay(force: true);
     expect(finance.noSpendStreak, 1);
@@ -324,7 +322,6 @@ void main() {
     // 1. Initial health (zero balance triggers deficit/shock penalty as requested)
     final initialHealth = finance.capybaraHealth;
     expect(initialHealth, inInclusiveRange(20, 50));
-    expect(finance.capybaraMoodImagePath, isNotEmpty);
     expect(finance.capybaraMoodTitle, isNotEmpty);
     expect(finance.capybaraMoodComment, isNotEmpty);
 
@@ -340,7 +337,6 @@ void main() {
 
     expect(finance.capybaraHealth, greaterThanOrEqualTo(80));
     expect(finance.capybaraMood, CapybaraMoodState.zenHappy);
-    expect(finance.capybaraMoodImagePath, 'assets/images/capy_happy.jpg');
 
     // 3. Add heavy expenses to cause financial shock
     for (int i = 0; i < 4; i++) {
@@ -356,7 +352,7 @@ void main() {
 
     // Health drops and mood transitions to shocked or sad
     expect(finance.capybaraHealth, lessThan(80));
-    expect(finance.capybaraMoodTitle, anyOf(equals('В шоке от трат'), equals('Критический дефицит')));
+    expect(finance.capybaraMoodTitle, anyOf(equals('Много трат'), equals('Денег почти нет')));
   });
 
   test('2-Step Daily Discipline counts until completion (2 steps) and awards praise', () {
@@ -408,11 +404,9 @@ void main() {
     expect(find.text('Последние операции'), findsOneWidget);
 
     // 2. All clutter, interactive widgets, subscriptions, and mascot alerts are REMOVED from Overview
-    expect(find.byType(FinancialAlertBanner), findsNothing);
-    expect(find.byType(InteractiveHomeWidget), findsNothing);
     expect(find.byType(DashboardSubscriptionsCard), findsNothing);
-    expect(find.text('В шоке от трат'), findsNothing);
-    expect(find.text('Спокойный Чилл'), findsNothing);
+    expect(find.text('Много трат'), findsNothing);
+    expect(find.text('В пределах нормы'), findsNothing);
 
     // 3. Subscriptions render properly on their own dedicated screen
     await tester.pumpWidget(
@@ -426,12 +420,17 @@ void main() {
     expect(find.text('Оплатить'), findsWidgets);
   });
 
-  testWidgets('IosHomeWidgetPreview allows switching between Winter Arc and Capybara Predictions and has 1-tap Pin button', (WidgetTester tester) async {
+  testWidgets('IosHomeWidgetPreview allows switching widgets and falls back to the manual steps', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
     final controller = FinanceController();
+    const channel = MethodChannel('com.example.finance_management/widget');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => false);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -443,24 +442,53 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 1. Initial mode is Winter Arc
-    expect(find.text('WINTER ARC'), findsOneWidget);
-    expect(find.text('Установить Winter Arc на рабочий стол'), findsOneWidget);
+    expect(find.text('Расход'), findsOneWidget);
+    expect(find.text('Доход'), findsOneWidget);
+
+    await tester.tap(find.text('Winter Arc 2×2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Начните серию'), findsOneWidget);
     expect(find.text('Пн'), findsOneWidget);
     expect(find.text('Вс'), findsOneWidget);
 
-    // 2. Switch to Capybara mode
     await tester.tap(find.text('Капибара 2×2'));
     await tester.pumpAndSettle();
-
-    expect(find.text('КАПИБАРА'), findsOneWidget);
-    expect(find.text('Установить Предсказания Капибары'), findsOneWidget);
-    expect(find.text('Новая мысль'), findsOneWidget);
-
-    // 3. Cycle quote
-    await tester.tap(find.text('Новая мысль'));
+    expect(find.text(capybaraTip()), findsOneWidget);
+    await tester.tap(find.text('Ещё'));
     await tester.pumpAndSettle();
-    expect(find.text('КАПИБАРА'), findsOneWidget);
+    expect(find.text(capybaraTip(taps: 1)), findsOneWidget);
+
+    // The launcher cannot pin here, so the steps by hand are shown
+    await tester.ensureVisible(find.text('Добавить на рабочий стол'));
+    await tester.tap(find.text('Добавить на рабочий стол'));
+    await tester.pumpAndSettle();
+    expect(find.text('Как добавить на экран'), findsOneWidget);
+  });
+
+  test('The streak is written with the right word ending', () {
+    expect(streakLabel(1), contains('1 день'));
+    expect(streakLabel(3), contains('3 дня'));
+    expect(streakLabel(11), contains('11 дней'));
+    expect(streakLabel(21), contains('21 день'));
+  });
+
+  testWidgets('Capybara tips stay silent when switched off in the settings', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'arc_capybara_widget_enabled': false,
+    });
+    final silent = NotificationController();
+    await tester.pump(const Duration(seconds: 4));
+    expect(silent.activeBannerNotification, isNull);
+    silent.dispose();
+
+    SharedPreferences.setMockInitialValues({});
+    final talking = NotificationController();
+    await tester.pump(const Duration(seconds: 4));
+    expect(talking.activeBannerNotification, isNotNull);
+    talking.dispose();
+    await tester.pump(const Duration(seconds: 30));
   });
 
   test('Winter Arc streak persists across controller reloads', () async {

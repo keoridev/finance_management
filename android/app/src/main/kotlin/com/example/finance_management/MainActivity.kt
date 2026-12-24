@@ -43,20 +43,6 @@ class MainActivity : FlutterActivity() {
         preloadWidgetFromCache()
     }
 
-    private fun getSafeInt(prefs: SharedPreferences, key: String, defValue: Int = 0): Int {
-        return try {
-            prefs.getLong(key, defValue.toLong()).toInt()
-        } catch (_: ClassCastException) {
-            try {
-                prefs.getInt(key, defValue)
-            } catch (_: Exception) {
-                defValue
-            }
-        } catch (_: Exception) {
-            defValue
-        }
-    }
-
     private fun sanitizeFlutterSharedPreferences() {
         try {
             val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -83,15 +69,7 @@ class MainActivity : FlutterActivity() {
 
     private fun preloadWidgetFromCache() {
         try {
-            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            val balance = prefs.getString("flutter.arc_widget_balance_display", null)
-                ?: prefs.getString("arc_widget_balance_display", null) ?: "0,00 сом"
-            val streak = getSafeInt(prefs, "flutter.arc_widget_winter_streak", -1)
-                .takeIf { it >= 0 }
-                ?: getSafeInt(prefs, "arc_widget_winter_streak", 0)
-            val isChecked = prefs.getBoolean("flutter.arc_widget_winter_checked", false)
-                || prefs.getBoolean("arc_widget_winter_checked", false)
-            updateWidgetData(balance, streak, isChecked)
+            WidgetStore.updateAll(this)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -169,7 +147,8 @@ class MainActivity : FlutterActivity() {
                     val accountName = call.argument<String>("accountName")
                     val todaySpent = call.argument<String>("todaySpent")
                     val quickButtons = call.argument<List<Map<String, Any>>>("quickButtons")
-                    updateWidgetData(balance, streak, isWinterChecked, accountName, todaySpent, quickButtons)
+                    val lastCheckIn = call.argument<Number>("lastCheckIn")?.toLong()
+                    updateWidgetData(balance, streak, isWinterChecked, lastCheckIn, accountName, todaySpent, quickButtons)
                     result.success(true)
                 }
                 "requestNotificationPermission" -> {
@@ -215,13 +194,6 @@ class MainActivity : FlutterActivity() {
                     val type = call.argument<String>("type") ?: "winter"
                     val success = pinWidgetToHomeScreen(type)
                     result.success(success)
-                }
-                "syncCapyData" -> {
-                    val title = call.argument<String>("title") ?: "Капибара советует"
-                    val body = call.argument<String>("body") ?: "Деньги любят тишину и покой."
-                    val tag = call.argument<String>("tag") ?: "МУДРОСТЬ"
-                    updateCapyData(title, body, tag)
-                    result.success(true)
                 }
                 "syncFloatingCapy" -> {
                     val enabled = call.argument<Boolean>("enabled") ?: false
@@ -317,6 +289,7 @@ class MainActivity : FlutterActivity() {
         balance: String,
         streak: Int = 0,
         isWinterChecked: Boolean = false,
+        lastCheckIn: Long? = null,
         accountName: String? = null,
         todaySpent: String? = null,
         quickButtons: List<Map<String, Any>>? = null
@@ -330,6 +303,11 @@ class MainActivity : FlutterActivity() {
                 .putLong("arc_widget_winter_streak", streak.toLong())
                 .putBoolean("flutter.arc_widget_winter_checked", isWinterChecked)
                 .putBoolean("arc_widget_winter_checked", isWinterChecked)
+                .putLong(WidgetStore.KEY_DAY, WidgetStore.dayNumber())
+                .putLong(
+                    WidgetStore.KEY_LAST_CHECK_IN,
+                    lastCheckIn?.let { WidgetStore.dayNumber(it) } ?: -1L
+                )
 
             if (!accountName.isNullOrEmpty()) {
                 editor.putString("flutter.arc_widget_account_name", accountName)
@@ -357,42 +335,7 @@ class MainActivity : FlutterActivity() {
             }
             editor.apply()
 
-            val appWidgetManager = AppWidgetManager.getInstance(this)
-
-            // 1. Update Classic Quick Actions Widget
-            val classicComponent = ComponentName(this, ArcFinanceWidgetProvider::class.java)
-            val classicIds = appWidgetManager.getAppWidgetIds(classicComponent)
-            for (appWidgetId in classicIds) {
-                ArcFinanceWidgetProvider.updateAppWidget(this, appWidgetManager, appWidgetId)
-            }
-
-            // 2. Update Winter Arc & Quick Plaques Widget
-            val winterComponent = ComponentName(this, ArcWinterWidgetProvider::class.java)
-            val winterIds = appWidgetManager.getAppWidgetIds(winterComponent)
-            for (appWidgetId in winterIds) {
-                ArcWinterWidgetProvider.updateAppWidget(this, appWidgetManager, appWidgetId)
-            }
-
-            // 3. Update Capybara Predictions Widget
-            val capyComponent = ComponentName(this, ArcCapyWidgetProvider::class.java)
-            val capyIds = appWidgetManager.getAppWidgetIds(capyComponent)
-            for (appWidgetId in capyIds) {
-                ArcCapyWidgetProvider.updateAppWidget(this, appWidgetManager, appWidgetId)
-            }
-
-            // 4. Update Mini Balance Widget
-            val miniComponent = ComponentName(this, ArcMiniWidgetProvider::class.java)
-            val miniIds = appWidgetManager.getAppWidgetIds(miniComponent)
-            for (appWidgetId in miniIds) {
-                ArcMiniWidgetProvider.updateAppWidget(this, appWidgetManager, appWidgetId)
-            }
-
-            // 5. Update Quick 1-Tap Payments Widget
-            val quickComponent = ComponentName(this, ArcQuickWidgetProvider::class.java)
-            val quickIds = appWidgetManager.getAppWidgetIds(quickComponent)
-            for (appWidgetId in quickIds) {
-                ArcQuickWidgetProvider.updateAppWidget(this, appWidgetManager, appWidgetId)
-            }
+            WidgetStore.updateAll(this)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -421,29 +364,6 @@ class MainActivity : FlutterActivity() {
         return false
     }
 
-    private fun updateCapyData(title: String, body: String, tag: String) {
-        try {
-            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            prefs.edit()
-                .putString("flutter.arc_widget_capy_title", title)
-                .putString("arc_widget_capy_title", title)
-                .putString("flutter.arc_widget_capy_body", body)
-                .putString("arc_widget_capy_body", body)
-                .putString("flutter.arc_widget_capy_tag", tag)
-                .putString("arc_widget_capy_tag", tag)
-                .apply()
-
-            val appWidgetManager = AppWidgetManager.getInstance(this)
-            val capyComponent = ComponentName(this, ArcCapyWidgetProvider::class.java)
-            val capyIds = appWidgetManager.getAppWidgetIds(capyComponent)
-            for (appWidgetId in capyIds) {
-                ArcCapyWidgetProvider.updateAppWidget(this, appWidgetManager, appWidgetId)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
     private fun showNotification(title: String, body: String) {
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -456,7 +376,7 @@ class MainActivity : FlutterActivity() {
         )
 
         val builder = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_capybara)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

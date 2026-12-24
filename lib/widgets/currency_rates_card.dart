@@ -38,27 +38,10 @@ class CurrencyRatesCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: const Text(
-                      'KGS',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
                   const Text(
-                    'Курсы валют (НБКР)',
+                    'Примерные курсы',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
                     ),
@@ -69,14 +52,14 @@ class CurrencyRatesCard extends StatelessWidget {
                 onTap: () => _showConverterModal(context, rates.first),
                 child: const Row(
                   children: [
-                    Icon(Icons.swap_horiz_rounded, size: 14, color: AppColors.iosBlue),
+                    Icon(Icons.swap_horiz_rounded, size: 14, color: AppColors.primary),
                     SizedBox(width: 4),
                     Text(
                       'Конвертер',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.iosBlue,
+                        color: AppColors.primary,
                       ),
                     ),
                   ],
@@ -88,7 +71,7 @@ class CurrencyRatesCard extends StatelessWidget {
 
           // Horizontal scrollable currency rates chips
           SizedBox(
-            height: 78,
+            height: 66,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: rates.length,
@@ -99,15 +82,11 @@ class CurrencyRatesCard extends StatelessWidget {
                   onTap: () => _showConverterModal(context, rate),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
-                    width: 140,
+                    width: 112,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.04),
+                      color: AppColors.surfaceElevated,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        width: 0.8,
-                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,15 +108,6 @@ class CurrencyRatesCard extends StatelessWidget {
                                   color: Colors.white,
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Text(
-                                '${rate.isUp ? '+' : ''}${rate.change24h}%',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: rate.isUp ? AppColors.income : AppColors.expense,
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -145,7 +115,7 @@ class CurrencyRatesCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            '${rate.officialRate.toStringAsFixed(2)} с.',
+                            '${rate.officialRate.toStringAsFixed(2)} сом',
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -213,7 +183,6 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
       decoration: BoxDecoration(
         color: const Color(0xFF17353C).withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
       padding: EdgeInsets.only(
         top: 12,
@@ -271,7 +240,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.iosBlue : Colors.white.withValues(alpha: 0.06),
+                      color: isSelected ? AppColors.primary : Colors.white.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -283,7 +252,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: isSelected ? Colors.white : AppColors.textLight,
+                            color: isSelected ? AppColors.onHoney : AppColors.textLight,
                           ),
                         ),
                       ],
@@ -323,7 +292,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.iosBlue,
+                    color: AppColors.primary,
                   ),
                 ),
               ],
@@ -340,7 +309,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   color: Colors.white.withValues(alpha: 0.08),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.swap_vert_rounded, color: AppColors.iosBlue, size: 20),
+                child: const Icon(Icons.swap_vert_rounded, color: AppColors.primary, size: 20),
               ),
             ),
           ),

@@ -228,7 +228,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 return GlassContainer(
                   padding: const EdgeInsets.all(14),
                   borderRadius: BorderRadius.circular(16),
-                  borderColor: isHighlighted ? cat.color : null,
                   borderWidth: isHighlighted ? 1.5 : 1.0,
                   surfaceGradient: isHighlighted
                       ? LinearGradient(

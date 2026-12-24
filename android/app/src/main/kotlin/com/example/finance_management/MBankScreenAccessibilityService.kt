@@ -30,6 +30,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -629,7 +630,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             if (isFilterEnabled) {
                 val threshold = getFlutterDouble(prefs, "flutter.arc_capybara_filter_threshold", 50.0)
                 if (amount >= threshold || amount == 0.0) {
-                    val dreamGoal = prefs.getString("flutter.arc_active_dream_goal", "MacBook Pro M3") ?: "MacBook Pro M3"
+                    val dreamGoal = prefs.getString("flutter.arc_active_dream_goal", "свою цель") ?: "свою цель"
                     val remainingGoal = getFlutterDouble(prefs, "flutter.arc_active_dream_remaining", 120_000.0)
                     Log.i(TAG, "Triggering Capybara Pre-Transaction Filter from click for amount: $amount SOM")
                     mainHandler.post {
@@ -676,7 +677,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         val balanceAfter = extractBalanceAfter(fullCombined)
 
         val sign = if (isIncome) "+" else "-"
-        updateBubbleStatus("$sign с", "Записано!", isAlert = false)
+        updateBubbleStatus("$sign с", "Записано", isAlert = false)
         Log.i(TAG, "Receipt captured! Amount: $amount, Title: $title, isIncome: $isIncome, isQr: $isQr")
         commitTransfer(amount, title, pkg, fullCombined, isIncome, balanceAfter, isQr = isQr)
     }
@@ -785,7 +786,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         lastPreTxAlertTime = now
         lastPreTxAlertAmount = amount
 
-        val dreamGoal = prefs.getString("flutter.arc_active_dream_goal", "MacBook Pro M3") ?: "MacBook Pro M3"
+        val dreamGoal = prefs.getString("flutter.arc_active_dream_goal", "свою цель") ?: "свою цель"
         val remainingGoal = getFlutterDouble(prefs, "flutter.arc_active_dream_remaining", 120_000.0)
 
         Log.i(TAG, "Triggering Capybara Pre-Transaction Filter for amount: $amount SOM")
@@ -802,7 +803,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
             val rootLayout = FrameLayout(this).apply {
-                setBackgroundColor(Color.parseColor("#99000000")) // Semi-transparent black scrim
+                setBackgroundColor(Color.parseColor("#99000000"))
                 setOnClickListener {
                     dismissCapybaraOverlay()
                 }
@@ -811,9 +812,8 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val cardContainer = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 val bg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#1C1C1E"))
+                    setColor(Color.parseColor("#17353C"))
                     cornerRadius = dpToPx(20).toFloat()
-                    setStroke(dpToPx(1.5f), Color.parseColor("#FF9F0A")) // Capybara Amber accent border
                 }
                 background = bg
                 setPadding(dpToPx(22), dpToPx(20), dpToPx(22), dpToPx(20))
@@ -835,24 +835,20 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, 0, 0, dpToPx(10))
             }
-            val capyAvatar = TextView(this).apply {
-                text = "ARC"
-                setTextColor(Color.parseColor("#FF9F0A"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                typeface = Typeface.DEFAULT_BOLD
+            val capyAvatar = ImageView(this).apply {
+                setImageResource(R.drawable.ic_capybara)
                 setPadding(0, 0, dpToPx(10), 0)
             }
-            capyHeader.addView(capyAvatar)
+            capyHeader.addView(capyAvatar, LinearLayout.LayoutParams(dpToPx(58), dpToPx(48)))
 
             val tagAndTitle = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
             }
             val tagText = TextView(this).apply {
-                text = "ФИНАНСОВЫЙ КОНТРОЛЬ"
-                setTextColor(Color.parseColor("#FF9F0A")) // Amber
+                text = "ARC Finance"
+                setTextColor(Color.parseColor("#F0B04A"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
                 typeface = Typeface.DEFAULT_BOLD
-                letterSpacing = 0.08f
             }
             tagAndTitle.addView(tagText)
 
@@ -871,7 +867,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // 3. Amount
             val amountText = TextView(this).apply {
                 text = if (amount > 0.0) "Сумма: ${amount.toInt()} сом" else "Внимание: перевод средств"
-                setTextColor(Color.parseColor("#FF9F0A"))
+                setTextColor(Color.parseColor("#F0B04A"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(0, dpToPx(2), 0, dpToPx(10))
@@ -880,8 +876,12 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // 4. Mascot Philosophy Body
             val bodyText = TextView(this).apply {
-                text = "А как же цель на «$dreamGoal»? До цели осталось собрать ${remainingGoal.toInt()} сом.\n\nКапибара советует: импульсивные покупки разрушают стрик дисциплины. Сделай паузу на 10 секунд перед оплатой."
-                setTextColor(Color.parseColor("#D0D0D2"))
+                text = if (remainingGoal > 0) {
+                    "До цели «$dreamGoal» осталось собрать ${remainingGoal.toInt()} сом. Подождите 10 секунд и решите, нужна ли эта трата."
+                } else {
+                    "Подождите 10 секунд и решите, нужна ли эта трата."
+                }
+                setTextColor(Color.parseColor("#DCE8E8"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setLineSpacing(dpToPx(3).toFloat(), 1.0f)
                 setPadding(0, 0, 0, dpToPx(16))
@@ -896,12 +896,13 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // Button 1: Cancel & Go Back (Physically stops impulse purchase!)
             val btnCancel = Button(this).apply {
+                isAllCaps = false
                 text = "Подумать ещё"
-                setTextColor(Color.WHITE)
+                setTextColor(Color.parseColor("#0E2429"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 typeface = Typeface.DEFAULT_BOLD
                 val btnBg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#FF453A")) // Apple Red
+                    setColor(Color.parseColor("#EC7A68"))
                     cornerRadius = dpToPx(12).toFloat()
                 }
                 background = btnBg
@@ -918,12 +919,13 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // Button 2: Proceed Anyway
             val btnProceed = Button(this).apply {
+                isAllCaps = false
                 text = "Перевести"
-                setTextColor(Color.parseColor("#98989D"))
+                setTextColor(Color.parseColor("#DCE8E8"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 typeface = Typeface.DEFAULT_BOLD
                 val btnBg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#2C2C2E"))
+                    setColor(Color.parseColor("#21454D"))
                     cornerRadius = dpToPx(12).toFloat()
                 }
                 background = btnBg
@@ -1660,9 +1662,9 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             bubbleStatusText?.let { tv ->
                 tv.text = status
                 if (isAlert) {
-                    tv.setTextColor(Color.parseColor("#FF453A")) // Red warning
+                    tv.setTextColor(Color.parseColor("#EC7A68"))
                 } else {
-                    tv.setTextColor(Color.parseColor("#FF9F0A")) // Amber gold
+                    tv.setTextColor(Color.parseColor("#F0B04A"))
                 }
             }
             bubbleSubtitleText?.let { sub ->
@@ -1670,21 +1672,21 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                     sub.text = subtitle
                     sub.visibility = View.VISIBLE
                     if (isAlert) {
-                        sub.setTextColor(Color.parseColor("#FF6961"))
+                        sub.setTextColor(Color.parseColor("#EC7A68"))
                     } else {
-                        sub.setTextColor(Color.parseColor("#8E8E93"))
+                        sub.setTextColor(Color.parseColor("#9DB7BA"))
                     }
                 } else {
                     sub.text = "Следит"
                     sub.visibility = View.VISIBLE
-                    sub.setTextColor(Color.parseColor("#8E8E93"))
+                    sub.setTextColor(Color.parseColor("#9DB7BA"))
                 }
             }
             bubbleContainer?.let { container ->
                 val bg = GradientDrawable().apply {
                     cornerRadius = dpToPx(24).toFloat()
-                    setColor(Color.parseColor("#F51C1A17"))
-                    val strokeColor = if (isAlert) Color.parseColor("#FF453A") else Color.parseColor("#FF9F0A")
+                    setColor(Color.parseColor("#F517353C"))
+                    val strokeColor = if (isAlert) Color.parseColor("#EC7A68") else Color.parseColor("#F0B04A")
                     setStroke(dpToPx(2.2f), strokeColor)
                 }
                 container.background = bg
@@ -1741,8 +1743,8 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val bubble = FrameLayout(this).apply {
                 val bg = GradientDrawable().apply {
                     cornerRadius = dpToPx(22).toFloat()
-                    setColor(Color.parseColor("#F51C1A17")) // Obsidian Amber Glass
-                    setStroke(dpToPx(2.2f), Color.parseColor("#FF9F0A")) // Capybara Amber Glow
+                    setColor(Color.parseColor("#F517353C"))
+                    setStroke(dpToPx(2.2f), Color.parseColor("#F0B04A"))
                 }
                 background = bg
                 elevation = dpToPx(14).toFloat()
@@ -1757,14 +1759,14 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             val capyIcon = TextView(this).apply {
                 text = "Капибара"
-                setTextColor(Color.parseColor("#FF9F0A"))
+                setTextColor(Color.parseColor("#F0B04A"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
             }
             val capyBadge = TextView(this).apply {
                 text = "Следит"
-                setTextColor(Color.parseColor("#8E8E93"))
+                setTextColor(Color.parseColor("#9DB7BA"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
@@ -1872,9 +1874,8 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val sheet = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 val bg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#1C1C1E"))
+                    setColor(Color.parseColor("#17353C"))
                     cornerRadius = dpToPx(20).toFloat()
-                    setStroke(dpToPx(1.5f), Color.parseColor("#00C7BE"))
                 }
                 background = bg
                 setPadding(dpToPx(20), dpToPx(18), dpToPx(20), dpToPx(18))
@@ -1896,17 +1897,16 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             val titleText = TextView(this).apply {
-                text = "БЫСТРАЯ ЗАПИСЬ РАСХОДА"
-                setTextColor(Color.parseColor("#00C7BE"))
+                text = "Новый расход"
+                setTextColor(Color.parseColor("#F0B04A"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 typeface = Typeface.DEFAULT_BOLD
-                letterSpacing = 0.05f
             }
             headerRow.addView(titleText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f))
 
             val closeBtn = TextView(this).apply {
                 text = "Закрыть"
-                setTextColor(Color.parseColor("#8E8E93"))
+                setTextColor(Color.parseColor("#9DB7BA"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
@@ -1918,15 +1918,14 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // Amount EditText
             val amountInput = EditText(this).apply {
                 hint = "Сумма в сомах (например, 250)"
-                setHintTextColor(Color.parseColor("#636366"))
+                setHintTextColor(Color.parseColor("#7A9699"))
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 typeface = Typeface.DEFAULT_BOLD
                 inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                 val inputBg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#2C2C2E"))
+                    setColor(Color.parseColor("#21454D"))
                     cornerRadius = dpToPx(12).toFloat()
-                    setStroke(dpToPx(1f), Color.parseColor("#3A3A3C"))
                 }
                 background = inputBg
                 setPadding(dpToPx(14), dpToPx(12), dpToPx(14), dpToPx(12))
@@ -1949,14 +1948,14 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val quickAmounts = listOf(50, 100, 200, 500, 1000)
             for (amt in quickAmounts) {
                 val chip = Button(this).apply {
+                    isAllCaps = false
                     text = "+$amt"
-                    setTextColor(Color.parseColor("#00C7BE"))
+                    setTextColor(Color.parseColor("#F0B04A"))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                     typeface = Typeface.DEFAULT_BOLD
                     val chipBg = GradientDrawable().apply {
-                        setColor(Color.parseColor("#142426"))
+                        setColor(Color.parseColor("#21454D"))
                         cornerRadius = dpToPx(8).toFloat()
-                        setStroke(dpToPx(1f), Color.parseColor("#00C7BE"))
                     }
                     background = chipBg
                     setOnClickListener {
@@ -1981,20 +1980,21 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             }
             val categories = listOf(
                 Pair("Кафе", "cat_restaurants"),
-                Pair("Продукты", "cat_groceries"),
+                Pair("Еда", "cat_groceries"),
                 Pair("Такси", "cat_transport"),
-                Pair("Шоппинг", "cat_shopping")
+                Pair("Вещи", "cat_shopping")
             )
             val catButtons = mutableListOf<Button>()
             for ((catName, catId) in categories) {
                 val catBtn = Button(this).apply {
+                    isAllCaps = false
                     text = catName
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
                     typeface = Typeface.DEFAULT_BOLD
                     val isSelected = catId == selectedCategory
-                    setTextColor(if (isSelected) Color.WHITE else Color.parseColor("#8E8E93"))
+                    setTextColor(if (isSelected) Color.parseColor("#0E2429") else Color.parseColor("#9DB7BA"))
                     val btnBg = GradientDrawable().apply {
-                        setColor(if (isSelected) Color.parseColor("#00C7BE") else Color.parseColor("#2C2C2E"))
+                        setColor(if (isSelected) Color.parseColor("#F0B04A") else Color.parseColor("#21454D"))
                         cornerRadius = dpToPx(8).toFloat()
                     }
                     background = btnBg
@@ -2002,9 +2002,9 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                         selectedCategory = catId
                         for (b in catButtons) {
                             val active = (b.tag == selectedCategory)
-                            b.setTextColor(if (active) Color.WHITE else Color.parseColor("#8E8E93"))
+                            b.setTextColor(if (active) Color.parseColor("#0E2429") else Color.parseColor("#9DB7BA"))
                             (b.background as? GradientDrawable)?.setColor(
-                                if (active) Color.parseColor("#00C7BE") else Color.parseColor("#2C2C2E")
+                                if (active) Color.parseColor("#F0B04A") else Color.parseColor("#21454D")
                             )
                         }
                     }
@@ -2019,12 +2019,13 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // Save Button
             val saveBtn = Button(this).apply {
+                isAllCaps = false
                 text = "Сохранить расход"
-                setTextColor(Color.parseColor("#161412"))
+                setTextColor(Color.parseColor("#0E2429"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
                 typeface = Typeface.DEFAULT_BOLD
                 val btnBg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#00C7BE"))
+                    setColor(Color.parseColor("#F0B04A"))
                     cornerRadius = dpToPx(12).toFloat()
                 }
                 background = btnBg
@@ -2064,7 +2065,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                             setPackage(packageName)
                         }
                         sendBroadcast(broadcastIntent)
-                        Toast.makeText(applicationContext, "ARC Finance: расход сохранен!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(applicationContext, "Расход записан", Toast.LENGTH_SHORT).show()
                         dismissQuickEntrySheet()
                     } else {
                         Toast.makeText(applicationContext, "Введите корректную сумму", Toast.LENGTH_SHORT).show()
@@ -2202,11 +2203,11 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             val dreamGoal = prefs.getString("flutter.arc_blocker_dream_goal", null)
                 ?: prefs.getString("arc_blocker_dream_goal", null)
-                ?: "Свою цель"
+                ?: "свою цель"
             val appName = getReadableSocialAppName(pkg)
 
             val rootLayout = FrameLayout(this).apply {
-                setBackgroundColor(Color.parseColor("#B30A0A0C")) // Semi-transparent scrim
+                setBackgroundColor(Color.parseColor("#B30E2429"))
                 setOnClickListener {
                     dismissSocialBlockerOverlay() // Clicking outside dismisses overlay without closing app
                 }
@@ -2215,9 +2216,8 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 val bg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#151518"))
+                    setColor(Color.parseColor("#17353C"))
                     cornerRadius = dpToPx(24).toFloat()
-                    setStroke(dpToPx(1.8f), Color.parseColor("#FF9F0A")) // Amber border
                 }
                 background = bg
                 setPadding(dpToPx(22), dpToPx(22), dpToPx(22), dpToPx(22))
@@ -2237,18 +2237,13 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val avatarContainer = FrameLayout(this).apply {
                 val aBg = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#26FF9F0A"))
-                    setStroke(dpToPx(2f), Color.parseColor("#FF9F0A"))
+                    setColor(Color.parseColor("#21454D"))
                 }
                 background = aBg
-                elevation = dpToPx(8).toFloat()
             }
-            val capyIcon = TextView(this).apply {
-                text = "ARC"
-                setTextColor(Color.parseColor("#FF9F0A"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
+            val capyIcon = ImageView(this).apply {
+                setImageResource(R.drawable.ic_capybara)
+                setPadding(dpToPx(8), dpToPx(8), dpToPx(8), dpToPx(8))
             }
             avatarContainer.addView(capyIcon, FrameLayout.LayoutParams(
                 dpToPx(56),
@@ -2264,37 +2259,9 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 bottomMargin = dpToPx(10)
             })
 
-            // 1. Badge
-            val badgeLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                val badgeBg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#26FF9F0A"))
-                    cornerRadius = dpToPx(8).toFloat()
-                    setStroke(dpToPx(1f), Color.parseColor("#FF9F0A"))
-                }
-                background = badgeBg
-                setPadding(dpToPx(12), dpToPx(4), dpToPx(12), dpToPx(4))
-            }
-            val badgeText = TextView(this).apply {
-                text = "КАПИБАРА • КОНТРОЛЬ ВРЕМЕНИ"
-                setTextColor(Color.parseColor("#FF9F0A"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-                typeface = Typeface.DEFAULT_BOLD
-                letterSpacing = 0.05f
-            }
-            badgeLayout.addView(badgeText)
-            card.addView(badgeLayout, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                bottomMargin = dpToPx(10)
-            })
-
             // 2. Title
             val titleText = TextView(this).apply {
-                text = "Открыт $appName\nВремя для отдыха или цели?"
+                text = "Открыт $appName"
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -2309,8 +2276,12 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // 3. Body
             val bodyText = TextView(this).apply {
-                text = "Капибара напоминает: время бесценно, а впереди цель «$dreamGoal». Выберите, продолжить просмотр или закрыть приложение."
-                setTextColor(Color.parseColor("#D1D1D6"))
+                text = if (dreamGoal == "свою цель") {
+                    "Закрыть приложение или посмотреть ещё немного?"
+                } else {
+                    "Вы просили напоминать о цели «$dreamGoal». Закрыть приложение или посмотреть ещё немного?"
+                }
+                setTextColor(Color.parseColor("#DCE8E8"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 gravity = Gravity.CENTER
                 setLineSpacing(dpToPx(2).toFloat(), 1.15f)
@@ -2324,12 +2295,13 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // 4. Primary Action: ПРОДОЛЖИТЬ ПРОСМОТР (15 МИН)
             val snoozeBtn = Button(this).apply {
-                text = "ПРОДОЛЖИТЬ ПРОСМОТР (15 МИН)"
+                isAllCaps = false
+                text = "Ещё 15 минут"
                 setTextColor(Color.BLACK)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 typeface = Typeface.DEFAULT_BOLD
                 val btnBg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#30D158")) // Green
+                    setColor(Color.parseColor("#F0B04A"))
                     cornerRadius = dpToPx(12).toFloat()
                 }
                 background = btnBg
@@ -2338,7 +2310,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                     val snoozeMs = System.currentTimeMillis() + (15 * 60 * 1000L)
                     prefs.edit().putLong("arc_social_blocker_snooze_until", snoozeMs).apply()
                     try {
-                        Toast.makeText(applicationContext, "Приятного просмотра! Пауза на 15 минут", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(applicationContext, "Напомню через 15 минут", Toast.LENGTH_SHORT).show()
                     } catch (_: Exception) {}
                 }
             }
@@ -2351,14 +2323,14 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // 5. Action: ОТКЛЮЧИТЬ БЛОКИРАТОР
             val disableBtn = Button(this).apply {
-                text = "ОТКЛЮЧИТЬ БЛОКИРАТОР"
-                setTextColor(Color.parseColor("#FF9F0A"))
+                isAllCaps = false
+                text = "Больше не напоминать"
+                setTextColor(Color.parseColor("#F0B04A"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                 typeface = Typeface.DEFAULT_BOLD
                 val dBg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#242426"))
+                    setColor(Color.parseColor("#21454D"))
                     cornerRadius = dpToPx(10).toFloat()
-                    setStroke(dpToPx(1f), Color.parseColor("#FF9F0A"))
                 }
                 background = dBg
                 setOnClickListener {
@@ -2371,7 +2343,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                         .putBoolean("flutter.arc_social_blocker_active", false)
                         .apply()
                     try {
-                        Toast.makeText(applicationContext, "Блокиратор приложений отключен", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(applicationContext, "Пауза в соцсетях выключена", Toast.LENGTH_SHORT).show()
                     } catch (_: Exception) {}
                 }
             }
@@ -2384,8 +2356,9 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // 6. Action: ЗАКРЫТЬ $appName
             val closeBtn = Button(this).apply {
-                text = "ЗАКРЫТЬ $appName"
-                setTextColor(Color.parseColor("#8E8E93"))
+                isAllCaps = false
+                text = "Закрыть $appName"
+                setTextColor(Color.parseColor("#9DB7BA"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 typeface = Typeface.DEFAULT_BOLD
                 val cBg = GradientDrawable().apply {
@@ -2442,13 +2415,13 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             if (socialBlockerOverlayView == null) {
                 Log.w(TAG, "Overlay blocked by OS. Showing warning toast without closing app.")
                 try {
-                    Toast.makeText(applicationContext, "Капибара: открыт $appName. Помни о цели на $dreamGoal!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(applicationContext, "Открыт $appName", Toast.LENGTH_SHORT).show()
                 } catch (_: Exception) {}
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error showing social blocker overlay: ${e.message}")
             try {
-                Toast.makeText(applicationContext, "Капибара: не забывай о финансовых целях!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(applicationContext, "Помните о своей цели", Toast.LENGTH_SHORT).show()
             } catch (_: Exception) {}
         }
     }
@@ -2481,10 +2454,10 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             )
 
             val builder = NotificationCompat.Builder(this, channelId)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("⚠️ $appName заблокирован Капибарой!")
-                .setContentText("Строгий режим Winter Arc: сделайте $pullups подтягиваний в ARC Finance!")
-                .setStyle(NotificationCompat.BigTextStyle().bigText("Строгий режим Winter Arc: доступ к $appName закрыт! Сделайте $pullups подтягиваний или 50 отжиманий для разблокировки."))
+                .setSmallIcon(R.drawable.ic_stat_capybara)
+                .setContentTitle("$appName заблокирован")
+                .setContentText("Сделайте $pullups подтягиваний, чтобы снять паузу")
+                .setStyle(NotificationCompat.BigTextStyle().bigText("Сделайте $pullups подтягиваний или 50 отжиманий, чтобы снять паузу."))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)

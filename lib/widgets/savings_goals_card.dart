@@ -13,209 +13,28 @@ class SavingsGoalsCard extends StatelessWidget {
 
   const SavingsGoalsCard({super.key, required this.controller});
 
-  static int _memeCounter = 0;
-
-  static final List<Map<String, String>> _insufficientMemes = [
-    {
-      'tag': 'Финансовое пике',
-      'meme': 'Брат, откуда бабки? На счету перекати-поле свистит и эхо гуляет!',
-      'sub': 'Закинуть воздух в копилку пока не поддерживается Центральным Банком.',
-    },
-    {
-      'tag': 'Казна пуста',
-      'meme': 'Ормон, в казне пусто! Денег нет, но вы держитесь и хорошего настроения.',
-      'sub': 'Министр финансов объявил технический дефолт этой попытки.',
-    },
-    {
-      'tag': 'Депрессия банкомата',
-      'meme': 'Банкомат посмотрел на твой баланс, тихо всхлипнул и попросил не тревожить его раненую душу.',
-      'sub': 'Счет пуст, как желудок голодного студента в 3 часа ночи перед сессией.',
-    },
-    {
-      'tag': 'Магия запрещена',
-      'meme': 'У тебя на счете нет столько сомов! Колдовать цифры вне Хогвартса строго наказуемо!',
-      'sub': 'Придется сначала закинуть наличку или попросить перевод.',
-    },
-    {
-      'tag': 'Крик карты',
-      'meme': 'Твоя карта орет: «Пощади, хозяин, я и так на нулевой диете держусь!»',
-      'sub': 'Сначала пополни счет, потом копи на мечту.',
-    },
-    {
-      'tag': 'Фатальная ошибка 404',
-      'meme': 'Ошибка 404: Деньги не найдены. Они ушли в закат и не обещали вернуться.',
-      'sub': 'Попробуйте перезагрузить реальность или дождаться зарплаты.',
-    },
-  ];
-
-  void _showInsufficientFundsMemeDialog(
+  void _showInsufficientFunds(
     BuildContext context, {
     required String bankName,
     required double balance,
     required double amount,
   }) {
     HapticFeedback.heavyImpact();
-    final meme = _insufficientMemes[(_memeCounter++) % _insufficientMemes.length];
-    final shortfall = amount - balance;
-
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (dlgCtx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF17353C),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: AppColors.expense.withValues(alpha: 0.35),
-              width: 1.2,
-            ),
-
-          ),
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.expense.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.expense.withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.expense),
-                    const SizedBox(width: 5),
-                    Text(
-                      meme['tag']!,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: AppColors.expense,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Meme Text
-              Text(
-                meme['meme']!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  height: 1.3,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                meme['sub']!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.white.withValues(alpha: 0.6),
-                  height: 1.3,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Balance breakdown
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Счет $bankName:',
-                          style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.6)),
-                        ),
-                        Text(
-                          CurrencyFormatter.format(balance),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Хотите внести:',
-                          style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.6)),
-                        ),
-                        Text(
-                          CurrencyFormatter.format(amount),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                    const Divider(color: Colors.white12, height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Не хватает:',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.expense),
-                        ),
-                        Text(
-                          CurrencyFormatter.format(shortfall),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.expense,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // Dismiss Button
-              InkWell(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  Navigator.of(dlgCtx).pop();
-                },
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'Понял, иду искать деньги',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+      builder: (ctx) => AlertDialog(
+        title: const Text('Не хватает денег'),
+        content: Text(
+          'На счёте $bankName ${CurrencyFormatter.format(balance)}. '
+          'До ${CurrencyFormatter.format(amount)} не хватает '
+          '${CurrencyFormatter.format(amount - balance)}.',
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Понятно'),
+          ),
+        ],
       ),
     );
   }
@@ -242,7 +61,6 @@ class SavingsGoalsCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: const Color(0xFF17353C).withValues(alpha: 0.98),
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                 ),
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
                 child: Column(
@@ -387,7 +205,7 @@ class SavingsGoalsCard extends StatelessWidget {
                           Text(
                             'На счете: ${CurrencyFormatter.format(account.balance)}',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 13,
                               color: isShort ? AppColors.expense : Colors.white.withValues(alpha: 0.5),
                               fontWeight: isShort ? FontWeight.w600 : FontWeight.normal,
                             ),
@@ -396,7 +214,7 @@ class SavingsGoalsCard extends StatelessWidget {
                             Text(
                               'Не хватает: ${CurrencyFormatter.format(currentInputAmt - account.balance)}',
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: AppColors.expense,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -415,7 +233,7 @@ class SavingsGoalsCard extends StatelessWidget {
                         if (amt <= 0) return;
 
                         if (account == null || account.balance < amt) {
-                          _showInsufficientFundsMemeDialog(
+                          _showInsufficientFunds(
                             ctx,
                             bankName: account?.bankName ?? 'Счет',
                             balance: account?.balance ?? 0.0,
@@ -444,7 +262,7 @@ class SavingsGoalsCard extends StatelessWidget {
                       },
                       child: Center(
                         child: Text(
-                          isShort ? 'Недостаточно средств (Проверить)' : 'Пополнить цель',
+                          isShort ? 'Не хватает денег' : 'Пополнить цель',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -479,7 +297,6 @@ class SavingsGoalsCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xFF17353C).withValues(alpha: 0.98),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
             ),
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
             child: Column(
@@ -611,7 +428,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     Text(
                       'Новая цель',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 13,
                         fontWeight: FontWeight.w500,
                         color: Colors.white,
                       ),
@@ -669,7 +486,7 @@ class SavingsGoalsCard extends StatelessWidget {
                             Text(
                               '${CurrencyFormatter.format(goal.currentAmount)} из ${CurrencyFormatter.format(goal.targetAmount)}',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: Colors.white.withValues(alpha: 0.5),
                               ),
                             ),
@@ -683,17 +500,17 @@ class SavingsGoalsCard extends StatelessWidget {
                           onTap: () => _showDepositModal(context, goal),
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Text(
-                              '+ Пополнить',
+                              'Пополнить',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.black,
+                                color: AppColors.onHoney,
                               ),
                             ),
                           ),
@@ -719,17 +536,17 @@ class SavingsGoalsCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '$pct% накоплено',
+                        '$pct%',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: goal.color,
                         ),
                       ),
                       Text(
-                        'Осталось: ${CurrencyFormatter.format(goal.targetAmount - goal.currentAmount)}',
+                        'Осталось ${CurrencyFormatter.format(goal.targetAmount - goal.currentAmount)}',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           color: Colors.white.withValues(alpha: 0.45),
                         ),
                       ),

@@ -52,7 +52,7 @@ void main() {
     const picker = MethodChannel('plugins.flutter.io/image_picker');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       picker,
-      (call) async => 'assets/images/app_logo.jpg',
+      (call) async => 'web/icons/Icon-192.png',
     );
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -75,7 +75,7 @@ void main() {
     expect(find.text('Гипермаркет «Фрунзе»'), findsNothing);
     expect(find.textContaining('API-ключ'), findsOneWidget);
     final save = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'Записать расход в ARC'),
+      find.widgetWithText(ElevatedButton, 'Записать расход'),
     );
     expect(save.onPressed, isNull);
   });

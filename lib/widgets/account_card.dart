@@ -23,7 +23,6 @@ class AccountCard extends StatelessWidget {
       width: 170,
       padding: const EdgeInsets.all(14),
       borderRadius: BorderRadius.circular(18),
-      borderColor: isSelected ? AppColors.primary : null,
       borderWidth: 2,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

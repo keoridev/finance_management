@@ -659,12 +659,15 @@ class FinanceController extends ChangeNotifier {
 
   static const double capybaraFilterThreshold = 50.0;
 
+  /// Stands in for the goal in sentences like «накопить на …».
+  static const String noGoalTitle = 'свою цель';
+
   void toggleCapybaraFilter(bool value) {
     _capybaraFilterEnabled = value;
-    final dreamGoal = _savingsGoals.isNotEmpty ? _savingsGoals.first.title : 'MacBook Pro M3';
+    final dreamGoal = _savingsGoals.isNotEmpty ? _savingsGoals.first.title : noGoalTitle;
     final remaining = _savingsGoals.isNotEmpty
         ? (_savingsGoals.first.targetAmount - _savingsGoals.first.currentAmount).clamp(0.0, 99999999.0)
-        : 120000.0;
+        : 0.0;
     WidgetLaunchService.syncCapybaraFilterConfig(
       enabled: value,
       threshold: capybaraFilterThreshold,
@@ -870,30 +873,6 @@ class FinanceController extends ChangeNotifier {
       toAccountId: tx.toAccountId,
       note: tx.note,
     );
-  }
-
-  String getBudgetWarningMessage(
-    String categoryId,
-    double spent,
-    double limit,
-  ) {
-    if (limit <= 0) return '';
-    final pct = spent / limit;
-    if (pct < 0.70) return '';
-    if (pct <= 1.0) {
-      return 'Потрачено ${(pct * 100).toInt()}% месячного лимита. До зарплаты держи темп!';
-    }
-
-    // Humorous alert triggers over 100% (Zero emojis rule)
-    if (categoryId == 'cat_restaurants') {
-      return '«Ормон, хорош заказывать фастфуд, до зарплаты еще далеко!»';
-    } else if (categoryId == 'cat_entertainment') {
-      return '«Ормон, тусовки подождут — лимит уже трещит по швам!»';
-    } else if (categoryId == 'cat_transport') {
-      return '«Ормон, пересаживайся на велики или пешком, лимит на такси сгорел!»';
-    } else {
-      return '«Ормон, лимит превышен! Притормози с лишними тратами!»';
-    }
   }
 
   void executeShortcut(QuickPaymentShortcut shortcut) {
@@ -1151,10 +1130,10 @@ class FinanceController extends ChangeNotifier {
   }
 
   String get winterArcRankTitle {
-    if (_noSpendStreak < 8) return 'Искра (Arc Initiate)';
-    if (_noSpendStreak < 22) return 'Холодный фокус (Cold Focus)';
-    if (_noSpendStreak < 61) return 'Железная воля (Iron Discipline)';
-    return 'Владыка Севера (Winter Master)';
+    if (_noSpendStreak < 8) return 'Начало';
+    if (_noSpendStreak < 22) return 'Фокус';
+    if (_noSpendStreak < 61) return 'Железная воля';
+    return 'Мастер зимы';
   }
 
   void checkInWinterDay({bool force = false}) {
@@ -1326,44 +1305,25 @@ class FinanceController extends ChangeNotifier {
         capybaraMood == CapybaraMoodState.bankruptSad;
   }
 
-  String get capybaraMoodImagePath {
-    switch (capybaraMood) {
-      case CapybaraMoodState.zenHappy:
-        return 'assets/images/capy_happy.jpg';
-      case CapybaraMoodState.chillNormal:
-        return 'assets/images/capy_chill.jpg';
-      case CapybaraMoodState.shockedSpending:
-        return 'assets/images/capy_shocked.jpg';
-      case CapybaraMoodState.bankruptSad:
-        return 'assets/images/capy_sad.jpg';
-    }
-  }
+  String get capybaraMoodTitle => switch (capybaraMood) {
+    CapybaraMoodState.zenHappy => 'Всё спокойно',
+    CapybaraMoodState.chillNormal => 'В пределах нормы',
+    CapybaraMoodState.shockedSpending => 'Много трат',
+    CapybaraMoodState.bankruptSad => 'Денег почти нет',
+  };
 
-  String get capybaraMoodTitle {
-    switch (capybaraMood) {
-      case CapybaraMoodState.zenHappy:
-        return 'Цветущий Дзен';
-      case CapybaraMoodState.chillNormal:
-        return 'Спокойный Чилл';
-      case CapybaraMoodState.shockedSpending:
-        return 'В шоке от трат';
-      case CapybaraMoodState.bankruptSad:
-        return 'Критический дефицит';
-    }
-  }
-
-  String get capybaraMoodComment {
-    switch (capybaraMood) {
-      case CapybaraMoodState.zenHappy:
-        return 'Баланс в норме, доходы радуют глаз! Капибара вальяжно пьет горный чай в Чон-Кемине и откладывает соточку на мечту.';
-      case CapybaraMoodState.chillNormal:
-        return 'Финансы стабильны. Капибара напоминает: 25 сом на маршрутке сберегли, теперь главное — не вызвать такси за 260 сом.';
-      case CapybaraMoodState.shockedSpending:
-        return 'Кто заказал ночной босо-лагман и набрал корзину на маркетплейсе? Капибара в ужасе смотрит на чек и прячет твою карту в морозилку!';
-      case CapybaraMoodState.bankruptSad:
-        return 'На счетах 0 сом! Капибара питается чистым горным воздухом и тихо спрашивает: где деньги? Срочно закинь на баланс MBank!';
-    }
-  }
+  String get capybaraMoodComment => switch (capybaraMood) {
+    CapybaraMoodState.zenHappy =>
+      'Доходов хватает на расходы. Хороший момент, чтобы отложить часть.',
+    CapybaraMoodState.chillNormal =>
+      'Расходы под контролем. Следите за лимитами, чтобы так и осталось.',
+    CapybaraMoodState.shockedSpending =>
+      'Траты растут быстрее, чем обычно. Посмотрите в аналитике, на что '
+          'уходит больше всего.',
+    CapybaraMoodState.bankruptSad =>
+      'Расходы обогнали доходы. Отложите необязательные покупки до '
+          'следующего поступления.',
+  };
 
   // Dream Savings ("Деньги на мечту")
   void depositToDreamGoal(double amount, {String? accountId}) {
@@ -1562,6 +1522,7 @@ class FinanceController extends ChangeNotifier {
       totalBalance,
       streak: _noSpendStreak,
       isWinterChecked: isWinterCheckedToday,
+      lastWinterCheckIn: _lastWinterCheckInDate,
       accountName: activeAccountLabel,
       todaySpent: todaySpentLabel,
       quickButtons: quickButtonsForWidget,
@@ -1610,9 +1571,9 @@ class FinanceController extends ChangeNotifier {
   String get todaySpentLabel {
     final exp = todayExpense;
     if (exp <= 0.0) {
-      return 'Сегодня: без спонтанных трат';
+      return 'Сегодня без трат';
     }
-    return 'Сегодня: −${CurrencyFormatter.format(exp)}';
+    return 'Сегодня −${CurrencyFormatter.format(exp)}';
   }
 
   /// Records an event captured by the Android services. The live broadcast and
@@ -1654,7 +1615,7 @@ class FinanceController extends ChangeNotifier {
     if (event['source'] == 'quick_sheet') {
       note = 'Записано через шторку Капибары';
     } else if (isQr) {
-      note = 'Оплата по QR • $bankName • ${parsed.title}';
+      note = 'Оплата по QR, $bankName: ${parsed.title}';
     } else {
       note = isScreen ? 'Чек с экрана: $text' : 'Пуш банка: $text';
     }
@@ -1874,16 +1835,17 @@ class FinanceController extends ChangeNotifier {
           totalBalance,
           streak: noSpendStreak,
           isWinterChecked: isWinterCheckedToday,
+          lastWinterCheckIn: _lastWinterCheckInDate,
           accountName: activeAccountLabel,
           todaySpent: todaySpentLabel,
           quickButtons: quickButtonsForWidget,
         );
 
         // Sync active dream goal & threshold to Android Capybara Pre-Transaction filter
-        final dreamGoal = _savingsGoals.isNotEmpty ? _savingsGoals.first.title : 'MacBook Pro M3';
+        final dreamGoal = _savingsGoals.isNotEmpty ? _savingsGoals.first.title : noGoalTitle;
         final remaining = _savingsGoals.isNotEmpty
             ? (_savingsGoals.first.targetAmount - _savingsGoals.first.currentAmount).clamp(0.0, 99999999.0)
-            : 120000.0;
+            : 0.0;
         WidgetLaunchService.syncCapybaraFilterConfig(
           enabled: _capybaraFilterEnabled,
           threshold: capybaraFilterThreshold,

@@ -35,7 +35,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
           ],
         ),
         content: const Text(
-          'Все удалённые транзакции будут стёрты навсегда без возможности восстановления. Балансы счетов не изменятся.',
+          'Все удалённые операции будут стёрты навсегда. Балансы счетов не изменятся.',
           style: TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.4),
         ),
         actions: [
@@ -82,7 +82,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
           'Удалить навсегда?',
         ),
         content: Text(
-          'Операция «${tx.title}» (${CurrencyFormatter.format(tx.amount)} сом) будет удалена навсегда.',
+          'Операция «${tx.title}» (${CurrencyFormatter.format(tx.amount)}) будет удалена навсегда.',
           style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.4),
         ),
         actions: [
@@ -161,7 +161,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                 child: EmptyStateView(
                   icon: Icons.inventory_2_outlined,
                   title: 'Архив пуст',
-                  subtitle: 'Сюда попадают транзакции, удалённые свайпом или вручную. '
+                  subtitle: 'Сюда попадают операции, удалённые свайпом или вручную. '
                       'Вы всегда сможете вернуть их обратно в один тап.',
                 ),
               );
@@ -176,10 +176,6 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0B04A).withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: const Color(0xFFF0B04A).withValues(alpha: 0.25),
-                      width: 0.8,
-                    ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +191,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'В архиве: ${archived.length} ${archived.length == 1 ? "операция" : "операций"}',
+                              'В архиве: ${archived.length} ${plural(archived.length, 'операция', 'операции', 'операций')}',
                               style: const TextStyle(
                                 color: Color(0xFFF0B04A),
                                 fontWeight: FontWeight.w700,
@@ -205,7 +201,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               'При удалении свайпом сумма вернулась на баланс счета. '
-                              'Нажмите «Вернуть», чтобы вернуть запись в историю с автоматическим пересчетом баланса.',
+                              'Нажмите «Вернуть», чтобы вернуть запись в историю.',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.75),
                                 fontSize: 12,
@@ -254,7 +250,6 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: catColor.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: catColor.withValues(alpha: 0.35), width: 0.8),
                   ),
                   child: Icon(
                     category?.icon ?? Icons.category_rounded,
@@ -315,7 +310,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
 
                 // Amount
                 Text(
-                  '${isExpense ? "−" : "+"}${CurrencyFormatter.format(tx.amount)} сом',
+                  '${isExpense ? "−" : "+"}${CurrencyFormatter.format(tx.amount)}',
                   style: TextStyle(
                     color: isExpense ? AppColors.expense : AppColors.income,
                     fontWeight: FontWeight.w800,
@@ -369,7 +364,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                '«${tx.title}» успешно возвращена в историю',
+                                '«${tx.title}» возвращена в историю',
                                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                               ),
                             ),

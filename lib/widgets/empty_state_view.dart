@@ -31,7 +31,6 @@ class EmptyStateView extends StatelessWidget {
               padding: const EdgeInsets.all(22),
               borderRadius: BorderRadius.circular(32),
               surfaceColor: Colors.white.withValues(alpha: 0.05),
-              borderColor: Colors.white.withValues(alpha: 0.12),
               child: Icon(
                 icon,
                 size: 40,

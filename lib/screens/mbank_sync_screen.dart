@@ -8,6 +8,7 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/surface_list.dart';
 
 class MBankSyncScreen extends StatefulWidget {
   final FinanceController controller;
@@ -127,7 +128,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Успешно зачислено операций: $count',
+                  'Записано операций: $count',
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -156,7 +157,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         amount: _parsedTestResult!.amount,
         type: _parsedTestResult!.type,
         categoryId: _parsedTestResult!.categoryId,
-        note: 'Тестовый парсер: ${_parsedTestResult!.rawText}',
+        note: 'Введено вручную: ${_parsedTestResult!.rawText}',
         balanceAfter: _parsedTestResult!.balanceAfter,
         isBalanceOnly: _parsedTestResult!.isBalanceOnly,
       );
@@ -190,7 +191,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Зачислено: ${_parsedTestResult!.title} (${CurrencyFormatter.format(_parsedTestResult!.amount)})',
+                'Записано: ${_parsedTestResult!.title} (${CurrencyFormatter.format(_parsedTestResult!.amount)})',
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
               ),
             ),
@@ -228,24 +229,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             children: [
-              // 1. Accessibility Service Screen Scanner (PRIMARY & MOST RELIABLE)
-              _buildAccessibilityGatewayCard(),
-              const SizedBox(height: 16),
-
-              // 2. Pre-transaction Capybara-Filter (SYSTEM_ALERT_WINDOW)
-              _buildCapybaraFilterCard(),
-              const SizedBox(height: 16),
-
-              // 3. Shadow Scraping of Total Balances
-              _buildShadowScrapingCard(),
-              const SizedBox(height: 16),
-
-              // 4. Notification Listener Service (SECONDARY / FALLBACK FOR SLEEPING SCREEN)
-              _buildNotificationListenerCard(),
-              const SizedBox(height: 16),
-
-              // 5. Battery Optimization & Auto-start Protection (OEM Guard)
-              _buildBatteryOptimizationGuideCard(),
+              _buildPermissions(),
               const SizedBox(height: 16),
 
               // 3. Pending Queue Card
@@ -268,784 +252,92 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
     );
   }
 
-  /// Primary Gateway: Accessibility Service (screen-level view node reader)
-  Widget _buildAccessibilityGatewayCard() {
-    final isEnabled = _isAccessibilityEnabled;
-    const accentColor = Color(0xFF7FC4CE); // Premium Cupertino Teal
-    final statusColor = isEnabled ? AppColors.income : const Color(0xFFF0B04A);
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFF17353C).withValues(alpha: 0.95),
-            const Color(0xFF17353C).withValues(alpha: 0.95),
-          ],
-        ),
-        border: Border.all(
-          color: isEnabled
-              ? AppColors.income.withValues(alpha: 0.45)
-              : accentColor.withValues(alpha: 0.35),
-          width: 1.3,
-        ),
-
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: 0.35),
-                    width: 1.2,
-                  ),
-                ),
-                child: Icon(
-                  isEnabled ? Icons.document_scanner_rounded : Icons.visibility_rounded,
-                  color: accentColor,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Flexible(
-                          child: Text(
-                            'Шлюз чтения экрана',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: -0.3,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: accentColor.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'Спец. возможности',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                              color: accentColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Icon(
-                          isEnabled ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                          size: 13,
-                          color: statusColor,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          isEnabled ? 'Активен • Чтение чеков включено' : 'Не активен • Рекомендуется',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: statusColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Detailed Explanation
-          Text(
-            isEnabled
-                ? 'Служба активна! Каждый раз, когда в приложении MBank отображается квитанция или успешный перевод (Globus, кафе, переводы, зарплата), данные считываются прямо из интерфейса и мгновенно вносятся в баланс.'
-                : 'Android (HyperOS, Vivo, Xiaomi, OneUI) часто «усыпляет» приложения и задерживает пуши. Служба специальных возможностей работает на системном уровне и считывает чек сразу в момент оплаты внутри MBank.',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.85),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // 3 Feature Bullets
-          _buildFeatureBullet(
-            icon: Icons.flash_on_rounded,
-            title: '100% надежность без зависимости от пуш-уведомлений',
-            color: accentColor,
-          ),
-          const SizedBox(height: 6),
-          _buildFeatureBullet(
-            icon: Icons.battery_charging_full_rounded,
-            title: 'Иммунитет к системной оптимизации батареи Android',
-            color: accentColor,
-          ),
-          const SizedBox(height: 6),
-          _buildFeatureBullet(
-            icon: Icons.shield_rounded,
-            title: '100% локально — данные остаются исключительно на устройстве',
-            color: accentColor,
-          ),
-          const SizedBox(height: 16),
-
-          // Enable Button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () async {
-                HapticFeedback.selectionClick();
-                await WidgetLaunchService.openAccessibilitySettings();
-              },
-              icon: Icon(
-                isEnabled ? Icons.tune_rounded : Icons.accessibility_new_rounded,
-                size: 18,
-                color: const Color(0xFF0E2429),
-              ),
-              label: Text(
-                isEnabled
-                    ? 'Открыть настройки Спец. возможностей Android'
-                    : 'Включить шлюз экрана в Спец. возможностях',
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0E2429),
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isEnabled ? AppColors.income : accentColor,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFeatureBullet({
-    required IconData icon,
-    required String title,
-    required Color color,
-  }) {
-    return Row(
+  /// What the app needs from Android to record payments on its own.
+  Widget _buildPermissions() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 8),
-        Expanded(
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 0, 4, 16),
           child: Text(
-            title,
+            'Чем больше разрешено, тем меньше придётся вводить руками. '
+            'Достаточно первого пункта.',
             style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: Colors.white.withValues(alpha: 0.75),
+              fontSize: 14,
+              height: 1.4,
+              color: AppColors.textSecondary,
             ),
           ),
+        ),
+        SurfaceList(
+          children: [
+            _buildPermission(
+              icon: Icons.document_scanner_outlined,
+              title: 'Чтение чека с экрана',
+              subtitle:
+                  'Когда MBank, Optima или Bakai показывает чек или остаток, '
+                  'операция и баланс записываются сразу',
+              isGranted: _isAccessibilityEnabled,
+              onTap: WidgetLaunchService.openAccessibilitySettings,
+            ),
+            _buildPermission(
+              icon: Icons.notifications_none_rounded,
+              title: 'Уведомления банка',
+              subtitle:
+                  'Для поступлений и списаний, когда банк закрыт или экран '
+                  'заблокирован',
+              isGranted: _isListenerEnabled,
+              onTap: WidgetLaunchService.openNotificationListenerSettings,
+            ),
+            _buildPermission(
+              icon: Icons.pause_circle_outline_rounded,
+              title: 'Пауза перед переводом',
+              subtitle:
+                  'Окно поверх банка спросит, нужна ли эта трата, пока деньги '
+                  'ещё на счёте',
+              isGranted: _canDrawOverlays,
+              onTap: WidgetLaunchService.requestOverlayPermission,
+            ),
+            const SurfaceRow(
+              icon: Icons.battery_saver_rounded,
+              title: 'Работа в фоне',
+              subtitle:
+                  'Xiaomi, Vivo и Samsung останавливают фоновые приложения. '
+                  'Включите автозапуск и снимите ограничение батареи',
+              onTap: WidgetLaunchService.openBatterySettings,
+            ),
+          ],
         ),
       ],
     );
   }
 
-  /// Feature 1: Pre-transaction Capybara-Filter (SYSTEM_ALERT_WINDOW)
-  Widget _buildCapybaraFilterCard() {
-    final isOverlayGranted = _canDrawOverlays;
-    const accentColor = Color(0xFFF0B04A); // Apple Amber / Gold
-    final statusColor = isOverlayGranted ? AppColors.income : accentColor;
-    final dreamGoal = widget.controller.savingsGoals.isNotEmpty
-        ? widget.controller.savingsGoals.first.title
-        : 'MacBook Pro M3';
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFF17353C).withValues(alpha: 0.95),
-            const Color(0xFF17353C).withValues(alpha: 0.95),
-          ],
-        ),
-        border: Border.all(
-          color: isOverlayGranted
-              ? AppColors.income.withValues(alpha: 0.45)
-              : accentColor.withValues(alpha: 0.35),
-          width: 1.3,
-        ),
-
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: 0.35),
-                    width: 1.2,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.shield_outlined,
-                  color: accentColor,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Flexible(
-                          child: Text(
-                            'Капибара-фильтр (До оплаты)',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: -0.3,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: accentColor.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'WINTER ARC',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: accentColor,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        Switch.adaptive(
-                          value: widget.controller.capybaraFilterEnabled && isOverlayGranted,
-                          activeTrackColor: accentColor,
-                          activeThumbColor: Colors.white,
-                          onChanged: (val) async {
-                            if (val && !isOverlayGranted) {
-                              await WidgetLaunchService.requestOverlayPermission();
-                              _checkPermissionAndPending();
-                            } else {
-                              widget.controller.toggleCapybaraFilter(val);
-                              setState(() {});
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Icon(
-                          isOverlayGranted ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                          size: 13,
-                          color: statusColor,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            isOverlayGranted
-                                ? 'Окно активно • Импульсы блокируются'
-                                : 'Требуется разрешение SYSTEM_ALERT_WINDOW',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: statusColor,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Detailed Explanation
-          Text(
-            'Сервис перехватывает экран подтверждения ДО того, как деньги уйдут со счёта. Если вы совершаете перевод или оформляете заказ в MBank, Optima или Wildberries на сумму от 50 сом, поверх экрана всплывает системное окно: «Точно переводим? А как же цель на $dreamGoal?». Кнопка «Подумать ещё» нажимает кнопку Назад и отменяет платеж!',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.85),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          _buildFeatureBullet(
-            icon: Icons.back_hand_rounded,
-            title: 'Предотвращение импульсивных трат прямо в интерфейсе банка',
-            color: accentColor,
-          ),
-          const SizedBox(height: 6),
-          _buildFeatureBullet(
-            icon: Icons.layers_rounded,
-            title: 'Системное окно поверх банков, Wildberries и Ozon',
-            color: accentColor,
-          ),
-          const SizedBox(height: 6),
-          _buildFeatureBullet(
-            icon: Icons.flag_rounded,
-            title: 'Прямая защита цели «$dreamGoal» и дисциплины Winter Arc',
-            color: accentColor,
-          ),
-          const SizedBox(height: 16),
-
-          // Button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () async {
-                HapticFeedback.selectionClick();
-                await WidgetLaunchService.requestOverlayPermission();
-              },
-              icon: Icon(
-                isOverlayGranted ? Icons.check_circle_rounded : Icons.open_in_new_rounded,
-                size: 18,
-                color: const Color(0xFF0E2429),
-              ),
-              label: Text(
-                isOverlayGranted
-                    ? 'Окно поверх других приложений разрешено'
-                    : 'Разрешить показ поверх других приложений',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0E2429),
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isOverlayGranted ? AppColors.income : accentColor,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+  Widget _buildPermission({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool isGranted,
+    required VoidCallback onTap,
+  }) {
+    return SurfaceRow(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      onTap: onTap,
+      trailing: isGranted
+          ? const Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.income,
+              semanticLabel: 'Разрешено',
+            )
+          : const Text(
+              'Включить',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Feature 2: Shadow Balance Scraping (Bank Home / Dashboard)
-  Widget _buildShadowScrapingCard() {
-    final isEnabled = _isAccessibilityEnabled;
-    const accentColor = Color(0xFF7FC4CE);
-    final statusColor = isEnabled ? AppColors.income : const Color(0xFFF0B04A);
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFF17353C).withValues(alpha: 0.95),
-            const Color(0xFF17353C).withValues(alpha: 0.95),
-          ],
-        ),
-        border: Border.all(
-          color: isEnabled
-              ? AppColors.income.withValues(alpha: 0.45)
-              : accentColor.withValues(alpha: 0.35),
-          width: 1.3,
-        ),
-
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: 0.35),
-                    width: 1.2,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.sync_alt_rounded,
-                  color: accentColor,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Flexible(
-                          child: Text(
-                            'Теневой скрапинг баланса',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: -0.3,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: accentColor.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'Автосверка',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: accentColor,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Icon(
-                          isEnabled ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                          size: 13,
-                          color: statusColor,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            isEnabled
-                                ? 'Считывание с экрана банка включено'
-                                : 'Требуется включить шлюз экрана выше',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: statusColor,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          Text(
-            'Когда вы просто заходите на главную страницу MBank, Optima или Bakai Bank, сервис тихо считывает верхние остатки по картам и автоматически обновляет ваш капитал в ARC Finance. Больше никакой ручной сверки!',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.85),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          _buildFeatureBullet(
-            icon: Icons.account_balance_wallet_rounded,
-            title: 'Автоматическая сверка капитала при каждом открытии банка',
-            color: accentColor,
-          ),
-          const SizedBox(height: 6),
-          _buildFeatureBullet(
-            icon: Icons.auto_awesome_rounded,
-            title: 'Синхронизация баланса без единого ручного ввода',
-            color: accentColor,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Secondary Gateway: Notification Listener (Push Interceptor)
-  Widget _buildNotificationListenerCard() {
-    final isEnabled = _isListenerEnabled;
-    final color = isEnabled ? AppColors.income : const Color(0xFFF0B04A);
-
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(22),
-      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.75),
-      padding: const EdgeInsets.all(18),
-      borderColor: color.withValues(alpha: 0.3),
-      borderWidth: 1.1,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isEnabled ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
-                  color: color,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Резервный перехват Push-уведомлений',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isEnabled ? 'Фоновая служба активна' : 'Доступ к уведомлениям отключен',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: color,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Служит резервным каналом для входящих переводов, когда экран заблокирован.',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.6),
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () async {
-                HapticFeedback.selectionClick();
-                await WidgetLaunchService.openNotificationListenerSettings();
-              },
-              icon: Icon(
-                isEnabled ? Icons.settings_rounded : Icons.lock_open_rounded,
-                size: 16,
-                color: Colors.white,
-              ),
-              label: Text(
-                isEnabled ? 'Настройки доступа к уведомлениям' : 'Разрешить доступ к пушам',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
-                padding: const EdgeInsets.symmetric(vertical: 11),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Battery Optimization & Auto-start Protection Guide
-  Widget _buildBatteryOptimizationGuideCard() {
-    const accentColor = Color(0xFFF0B04A);
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFF17353C).withValues(alpha: 0.9),
-            const Color(0xFF17353C).withValues(alpha: 0.9),
-          ],
-        ),
-        border: Border.all(
-          color: accentColor.withValues(alpha: 0.35),
-          width: 1.2,
-        ),
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: 0.35),
-                    width: 1.2,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.battery_charging_full_rounded,
-                  color: accentColor,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 14),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Защита от сброса (Vivo / Xiaomi)',
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    SizedBox(height: 3),
-                    Text(
-                      'Предотвращение усыпления служб системой',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF9DB7BA),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Прошивки OriginOS, HyperOS и OneUI могут отключать службы после перезагрузки телефона ради экономии батареи. Чтобы шлюз никогда не выключался, выдайте следующие разрешения:',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.85),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _buildFeatureBullet(
-            icon: Icons.lock_outline_rounded,
-            title: '1. Повесьте «замок» на ARC Finance в меню недавних приложений',
-            color: accentColor,
-          ),
-          const SizedBox(height: 6),
-          _buildFeatureBullet(
-            icon: Icons.play_arrow_rounded,
-            title: '2. Включите «Автозапуск» (Auto-start) в свойствах приложения',
-            color: accentColor,
-          ),
-          const SizedBox(height: 6),
-          _buildFeatureBullet(
-            icon: Icons.battery_alert_rounded,
-            title: '3. Контроль активности батареи: «Нет ограничений» (No restrictions)',
-            color: accentColor,
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () async {
-                HapticFeedback.selectionClick();
-                await WidgetLaunchService.openBatterySettings();
-              },
-              icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF0E2429)),
-              label: const Text(
-                'Открыть настройки батареи и автозапуска',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0E2429),
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: accentColor,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1054,7 +346,6 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
       borderRadius: BorderRadius.circular(22),
       surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.75),
       padding: const EdgeInsets.all(18),
-      borderColor: AppColors.iosBlue.withValues(alpha: 0.35),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1064,7 +355,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Найдено в очереди: ${_pendingNotifications.length} операций',
+                  'Ждут записи: ${_pendingNotifications.length}',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -1076,7 +367,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 10),
           Text(
-            'Эти операции поступили, пока приложение было закрыто. Вы можете зачислить их в один клик.',
+            'Пришли, пока приложение было закрыто.',
             style: TextStyle(
               fontSize: 12,
               color: Colors.white.withValues(alpha: 0.65),
@@ -1123,7 +414,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                       borderRadius: BorderRadius.circular(5),
                     ),
                     child: Text(
-                      isScreen ? 'Экран' : 'ПУШ',
+                      isScreen ? 'С экрана' : 'Уведомление',
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
@@ -1142,13 +433,13 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: _importPendingNotifications,
-                  icon: const Icon(Icons.done_all_rounded, size: 16, color: Colors.white),
+                  icon: const Icon(Icons.done_all_rounded, size: 16, color: AppColors.onHoney),
                   label: const Text(
-                    'Импортировать все',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                    'Записать все',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.onHoney),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.iosBlue,
+                    backgroundColor: AppColors.primary,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -1183,7 +474,6 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
       borderRadius: BorderRadius.circular(22),
       surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.7),
       padding: const EdgeInsets.all(18),
-      borderColor: Colors.white.withValues(alpha: 0.1),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1200,7 +490,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               const SizedBox(width: 10),
               const Expanded(
                 child: Text(
-                  'Песочница: Проверка текста с экрана или SMS',
+                  'Проверить на примере',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -1213,7 +503,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 12),
           Text(
-            'Нажмите на готовый шаблон или вставьте текст квитанции:',
+            'Выберите пример или вставьте текст из банка. Так видно, что приложение запишет.',
             style: TextStyle(
               fontSize: 12,
               color: Colors.white.withValues(alpha: 0.6),
@@ -1242,11 +532,6 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                             ? AppColors.capybaraAmber.withValues(alpha: 0.2)
                             : Colors.white.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppColors.capybaraAmber.withValues(alpha: 0.5)
-                              : Colors.white.withValues(alpha: 0.1),
-                        ),
                       ),
                       child: Text(
                         sample.length > 28 ? '${sample.substring(0, 28)}...' : sample,
@@ -1294,10 +579,6 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                 color: (parsed.type == TransactionType.income ? AppColors.income : AppColors.expense)
                     .withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: (parsed.type == TransactionType.income ? AppColors.income : AppColors.expense)
-                      .withValues(alpha: 0.35),
-                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1318,7 +599,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            parsed.type == TransactionType.income ? 'ДОХОД' : 'РАСХОД',
+                            parsed.type == TransactionType.income ? 'Доход' : 'Расход',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
@@ -1385,7 +666,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                       onPressed: _applyParsedToBalance,
                       icon: const Icon(Icons.add_task_rounded, size: 16, color: Colors.black),
                       label: const Text(
-                        'Зачислить в баланс прямо сейчас',
+                        'Записать операцию',
                         style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.black),
                       ),
                       style: ElevatedButton.styleFrom(
@@ -1411,7 +692,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Сумма в сомах или KGS не обнаружена в тексте. Введите, например: "MBank: Оплата 1250 сом, Globus".',
+                      'Суммы в тексте нет. Попробуйте: «MBank: Оплата 1250 сом, Globus».',
                       style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.6)),
                     ),
                   ),
@@ -1425,42 +706,16 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   }
 
   Widget _buildPrivacyNotice() {
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(22),
-      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.5),
-      padding: const EdgeInsets.all(16),
-      borderColor: Colors.white.withValues(alpha: 0.08),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.lock_rounded, color: AppColors.income, size: 18),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Конфиденциальность и Безопасность',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '• Никаких паролей и логинов: приложение не имеет доступа к вашему аккаунту MBank.\n'
-            '• 100% офлайн: чеки и уведомления считываются прямо в оперативной памяти телефона и никуда не передаются через интернет.\n'
-            '• Строгий фильтр: анализируются только окна с подтверждением платежей и чеками в банковских приложениях.',
-            style: TextStyle(
-              fontSize: 11.5,
-              color: Colors.white.withValues(alpha: 0.6),
-              height: 1.45,
-            ),
-          ),
-        ],
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        'Приложение не знает паролей и не входит в банк. Чеки и уведомления '
+        'разбираются на телефоне и никуда не отправляются.',
+        style: TextStyle(
+          fontSize: 13,
+          height: 1.45,
+          color: AppColors.textSecondary,
+        ),
       ),
     );
   }

@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/ai_roast_service.dart';
 import '../state/finance_controller.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
+import '../widgets/capybara.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/surface_list.dart';
 
 class AIRoastScreen extends StatefulWidget {
   final FinanceController controller;
@@ -17,7 +21,6 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
   AIRoastResult? _roast;
   bool _isLoading = false;
   final TextEditingController _apiKeyController = TextEditingController();
-  bool _showApiSettings = false;
 
   @override
   void initState() {
@@ -28,38 +31,28 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
 
   Future<void> _loadApiKey() async {
     final key = await AIRoastService.getApiKey();
-    if (key != null) {
-      _apiKeyController.text = key;
-    }
+    if (key != null && mounted) _apiKeyController.text = key;
   }
 
   Future<void> _generateRoast() async {
     setState(() => _isLoading = true);
-    HapticFeedback.mediumImpact();
-
-    final dreamGoal = widget.controller.savingsGoals.isNotEmpty
-        ? widget.controller.savingsGoals.first.title
-        : 'MacBook Pro M3';
-    final remaining = widget.controller.savingsGoals.isNotEmpty
-        ? (widget.controller.savingsGoals.first.targetAmount -
-                widget.controller.savingsGoals.first.currentAmount)
-            .clamp(0.0, 99999999.0)
-        : 120000.0;
-
+    final goals = widget.controller.savingsGoals;
     final result = await AIRoastService.generateRoast(
       transactions: widget.controller.transactions,
       totalBalance: widget.controller.totalBalance,
       streak: widget.controller.noSpendStreak,
-      dreamGoal: dreamGoal,
-      remainingGoal: remaining,
+      dreamGoal: goals.isEmpty
+          ? FinanceController.noGoalTitle
+          : goals.first.title,
+      remainingGoal: goals.isEmpty
+          ? 0
+          : goals.first.targetAmount - goals.first.currentAmount,
     );
-
-    if (mounted) {
-      setState(() {
-        _roast = result;
-        _isLoading = false;
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _roast = result;
+      _isLoading = false;
+    });
   }
 
   @override
@@ -68,319 +61,132 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return GlassBackgroundScaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: const Text(
-          'AI-прожарка',
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(
-              _showApiSettings ? Icons.close_rounded : Icons.key_rounded,
-              color: const Color(0xFFF0B04A),
-              size: 20,
+  void _showApiKey() {
+    SheetFrame.show(
+      context,
+      title: 'Ключ Gemini',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'С ключом разбор пишет Gemini: туда уйдут баланс, цель и до 15 '
+            'операций за неделю. Без ключа приложение составит его само, '
+            'ничего не отправляя.',
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              color: AppColors.textSecondary,
             ),
-            onPressed: () {
-              setState(() {
-                _showApiSettings = !_showApiSettings;
-              });
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _apiKeyController,
+            decoration: const InputDecoration(hintText: 'AIzaSy…'),
+          ),
+          const SizedBox(height: 14),
+          ElevatedButton(
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              await AIRoastService.saveApiKey(_apiKeyController.text);
+              navigator.pop();
+              if (mounted) _generateRoast();
             },
-            tooltip: 'Настройки API Ключа',
+            child: const Text('Сохранить ключ'),
           ),
         ],
       ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // API Key Settings Drawer
-            if (_showApiSettings) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 20),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF17353C),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFF0B04A).withValues(alpha: 0.4)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.vpn_key_rounded, color: Color(0xFFF0B04A), size: 18),
-                        SizedBox(width: 8),
-                        Text(
-                          'Ключ Gemini / Claude / Qwen',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Вставьте API-ключ Gemini Flash. Без ключа прожарку моментально генерирует встроенный локальный движок Бишкека.',
-                      style: TextStyle(
-                        color: Color(0xFF9DB7BA),
-                        fontSize: 12,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _apiKeyController,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: 'AIzaSy...',
-                        hintStyle: const TextStyle(color: Colors.white30, fontSize: 13),
-                        filled: true,
-                        fillColor: const Color(0xFF21454D),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          await AIRoastService.saveApiKey(_apiKeyController.text);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('API-ключ успешно сохранен!'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                            setState(() => _showApiSettings = false);
-                            _generateRoast();
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF0B04A),
-                          foregroundColor: Colors.black,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: const Text(
-                          'Сохранить ключ',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                  ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final roast = _roast;
+    return GlassBackgroundScaffold(
+      appBar: AppBar(
+        title: const Text('Прожарка трат'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.key_rounded, size: 20),
+            tooltip: 'Ключ Gemini',
+            onPressed: _showApiKey,
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 580),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Capybara(
+                  size: 132,
+                  face: roast == null || roast.toxicityScore < 50
+                      ? CapybaraFace.calm
+                      : CapybaraFace.surprised,
                 ),
               ),
-            ],
-
-            // Main Roast Card
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: const Color(0xFF132D33),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: _roast != null
-                      ? _roast!.verdictColor.withValues(alpha: 0.5)
-                      : const Color(0xFFEC7A68).withValues(alpha: 0.3),
-                  width: 1.5,
-                ),
-
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Header badge
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: (_roast?.verdictColor ?? const Color(0xFFEC7A68)).withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: _roast?.verdictColor ?? const Color(0xFFEC7A68),
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.local_fire_department_rounded,
-                              color: Color(0xFFEC7A68),
-                              size: 15,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              _roast?.verdict ?? 'Токсичный отчет',
-                              style: TextStyle(
-                                color: _roast?.verdictColor ?? const Color(0xFFEC7A68),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        _roast != null
-                            ? '${_roast!.isFromApi ? "Gemini AI" : "Bishkek Engine"} • ${_roast!.toxicityScore}%'
-                            : '',
-                        style: const TextStyle(
-                          color: Color(0xFF9DB7BA),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+              const SizedBox(height: 8),
+              if (_isLoading || roast == null)
+                const Text(
+                  'Считаю траты за неделю…',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: AppColors.textSecondary,
                   ),
-                  const SizedBox(height: 20),
-
-                  if (_isLoading) ...[
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 36),
-                        child: Column(
-                          children: [
-                            CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation(Color(0xFFF0B04A)),
-                            ),
-                            SizedBox(height: 16),
-                            Text(
-                              'Капибара анализирует твои чеки и готовит ядовитый панчлайн...',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xFF9DB7BA), fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ] else if (_roast != null) ...[
-                    Text(
-                      _roast!.roastText,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w500,
-                        height: 1.5,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // Toxicity Meter Bar
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Шкала токсичности',
-                              style: TextStyle(color: Color(0xFF9DB7BA), fontSize: 11),
-                            ),
-                            Text(
-                              '${_roast!.toxicityScore} / 100',
-                              style: TextStyle(
-                                color: _roast!.verdictColor,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: _roast!.toxicityScore / 100.0,
-                            minHeight: 6,
-                            backgroundColor: const Color(0xFF21454D),
-                            valueColor: AlwaysStoppedAnimation(_roast!.verdictColor),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Actions row
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: _roast != null
-                          ? () {
-                              Clipboard.setData(ClipboardData(text: _roast!.roastText));
-                              HapticFeedback.lightImpact();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Панчлайн скопирован в буфер!'),
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            }
-                          : null,
-                      icon: const Icon(Icons.copy_rounded, size: 16, color: Colors.white),
-                      label: const Text(
-                        'Скопировать',
-                        style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.white24),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
+                )
+              else ...[
+                Text(
+                  roast.verdict,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.displayFont,
+                    fontSize: 24,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.8,
+                    color: AppColors.primary,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      onPressed: _isLoading ? null : _generateRoast,
-                      icon: const Icon(Icons.refresh_rounded, size: 16, color: Colors.black),
-                      label: const Text(
-                        'Прожарить снова',
-                        style: TextStyle(color: Colors.black, fontSize: 13, fontWeight: FontWeight.bold),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF0B04A),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 0,
-                      ),
-                    ),
+                const SizedBox(height: 14),
+                Text(
+                  roast.roastText,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    height: 1.5,
+                    color: Colors.white,
                   ),
                 ),
+                const SizedBox(height: 14),
+                Text(
+                  roast.isFromApi
+                      ? 'Написал Gemini по операциям за неделю'
+                      : 'Составлено на телефоне по операциям за неделю',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 26),
+                ElevatedButton(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Clipboard.setData(ClipboardData(text: roast.roastText));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Скопировано')),
+                    );
+                  },
+                  child: const Text('Скопировать'),
+                ),
+                if (roast.isFromApi)
+                  TextButton(
+                    onPressed: _generateRoast,
+                    child: const Text('Написать другой вариант'),
+                  ),
               ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

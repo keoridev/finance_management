@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/arc_dark_background" />
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/ic_launcher" />
-    </item>
+    <item android:drawable="@color/arc_ground" />
+    <item
+        android:drawable="@drawable/splash_capybara"
+        android:width="288dp"
+        android:height="288dp"
+        android:gravity="center" />
 </layer-list>

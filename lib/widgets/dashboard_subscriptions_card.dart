@@ -37,7 +37,6 @@ class DashboardSubscriptionsCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       borderRadius: BorderRadius.circular(22),
       surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.88),
-      borderColor: AppColors.capybaraAmber.withValues(alpha: 0.24),
       borderWidth: 1.1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,10 +114,6 @@ class DashboardSubscriptionsCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.04),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.08),
-                width: 0.8,
-              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -181,7 +176,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                       );
                     },
                     child: const Text(
-                      '+ Добавить подписку',
+                      'Добавить подписку',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -205,10 +200,6 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.04),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.06),
-                      width: 0.6,
-                    ),
                   ),
                   child: Row(
                     children: [
@@ -219,10 +210,6 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: catColor.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: catColor.withValues(alpha: 0.35),
-                            width: 0.8,
-                          ),
                         ),
                         child: Icon(catIcon, size: 17, color: catColor),
                       ),
@@ -245,7 +232,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${item.frequency.label} • ${_formatDueDate(item.nextDueDate)}',
+                              '${item.frequency.label}, ${_formatDueDate(item.nextDueDate).toLowerCase()}',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w500,
@@ -307,10 +294,6 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: AppColors.income.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: AppColors.income.withValues(alpha: 0.35),
-                                  width: 0.6,
-                                ),
                               ),
                               child: const Text(
                                 'Оплатить',

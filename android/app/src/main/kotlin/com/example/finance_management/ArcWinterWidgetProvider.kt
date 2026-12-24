@@ -1,182 +1,114 @@
 package com.example.finance_management
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.Intent
-import android.graphics.Color
-import android.os.Build
+import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
-import java.util.Calendar
 
+/** The Winter Arc streak: last week and this week, a square a day (2x2). */
 class ArcWinterWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        for (appWidgetId in appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId)
-        }
+        for (id in appWidgetIds) updateAppWidget(context, appWidgetManager, id)
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) = updateAppWidget(context, appWidgetManager, appWidgetId)
+
     companion object {
-        private const val TAG = "ArcWinterWidget"
+        private const val TAG = "ArcWinterWidgetProvider"
         const val ACTION_WINTER_CHECKIN = "com.example.finance_management.WINTER_CHECKIN"
 
-        private val SQ_IDS_ROW1 = intArrayOf(
-            R.id.sq_1, R.id.sq_2, R.id.sq_3, R.id.sq_4, R.id.sq_5, R.id.sq_6, R.id.sq_7
+        private val DAY_HEADERS = intArrayOf(
+            R.id.day_hdr_1, R.id.day_hdr_2, R.id.day_hdr_3, R.id.day_hdr_4,
+            R.id.day_hdr_5, R.id.day_hdr_6, R.id.day_hdr_7
         )
-        private val SQ_IDS_ROW2 = intArrayOf(
+        private val SQUARES = intArrayOf(
+            R.id.sq_1, R.id.sq_2, R.id.sq_3, R.id.sq_4, R.id.sq_5, R.id.sq_6, R.id.sq_7,
             R.id.sq_8, R.id.sq_9, R.id.sq_10, R.id.sq_11, R.id.sq_12, R.id.sq_13, R.id.sq_14
         )
-        private val DAY_HDR_IDS = intArrayOf(
-            R.id.day_hdr_1, R.id.day_hdr_2, R.id.day_hdr_3, R.id.day_hdr_4, R.id.day_hdr_5, R.id.day_hdr_6, R.id.day_hdr_7
-        )
+
+        fun streakLabel(days: Int): String {
+            if (days <= 0) return "Начните серию"
+            val word = when {
+                days % 100 in 11..14 -> "дней"
+                days % 10 == 1 -> "день"
+                days % 10 in 2..4 -> "дня"
+                else -> "дней"
+            }
+            return "$days $word подряд"
+        }
 
         fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
             try {
-                val views = RemoteViews(context.packageName, R.layout.arc_winter_widget)
-
-                var streak = 0
-                var isChecked = false
-                var balance = "0,00 сом"
-
-                try {
-                    val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-                    streak = try {
-                        prefs.getLong("flutter.arc_widget_winter_streak", -1L).toInt()
-                    } catch (_: ClassCastException) {
-                        prefs.getInt("flutter.arc_widget_winter_streak", -1)
-                    }.takeIf { it >= 0 } ?: try {
-                        prefs.getLong("arc_widget_winter_streak", 0L).toInt()
-                    } catch (_: ClassCastException) {
-                        prefs.getInt("arc_widget_winter_streak", 0)
-                    }
-
-                    isChecked = prefs.getBoolean("flutter.arc_widget_winter_checked", false)
-                        || prefs.getBoolean("arc_widget_winter_checked", false)
-
-                    val rawBalance = prefs.getString("flutter.arc_widget_balance_display", null)
-                        ?: prefs.getString("arc_widget_balance_display", null)
-                    if (!rawBalance.isNullOrEmpty()) {
-                        balance = rawBalance
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error reading prefs: ${e.message}")
-                }
-
-                // 1. Balance & Footer streak
-                views.setTextViewText(R.id.winter_widget_balance, balance)
-                views.setTextViewText(R.id.winter_widget_streak_text, "$streak дн. без спонтанных трат")
-
-                // 2. Check-in action button
-                if (isChecked) {
-                    views.setTextViewText(R.id.winter_widget_btn_checkin, "Отмечено")
-                } else {
-                    views.setTextViewText(R.id.winter_widget_btn_checkin, "Отметить")
-                }
-
-                // 3. Current day of week (Monday = 1 ... Sunday = 7)
-                val cal = Calendar.getInstance()
-                val dayOfWeekJava = cal.get(Calendar.DAY_OF_WEEK)
-                val currentWeekday = if (dayOfWeekJava == Calendar.SUNDAY) 7 else dayOfWeekJava - 1
-
-                // Highlight current day header (e.g. Чт in amber)
-                for (i in 0 until 7) {
-                    val hdrId = DAY_HDR_IDS[i]
-                    if (i + 1 == currentWeekday) {
-                        views.setTextColor(hdrId, Color.parseColor("#FF9F0A"))
-                    } else {
-                        views.setTextColor(hdrId, Color.parseColor("#8E8E93"))
-                    }
-                }
-
-                // 4. Fill Row 1 (Current Week habit squares)
-                for (i in 0 until 7) {
-                    val dayNum = i + 1
-                    val sqId = SQ_IDS_ROW1[i]
-                    when {
-                        dayNum < currentWeekday -> {
-                            // Past days of this week
-                            views.setInt(sqId, "setBackgroundResource", R.drawable.widget_square_done)
-                            views.setTextViewText(sqId, "✓")
-                            views.setTextColor(sqId, Color.WHITE)
-                        }
-                        dayNum == currentWeekday -> {
-                            // Today
-                            if (isChecked) {
-                                views.setInt(sqId, "setBackgroundResource", R.drawable.widget_square_today_done)
-                                views.setTextViewText(sqId, "✓")
-                                views.setTextColor(sqId, Color.parseColor("#161412"))
-                            } else {
-                                views.setInt(sqId, "setBackgroundResource", R.drawable.widget_square_today_pending)
-                                views.setTextViewText(sqId, "")
-                                views.setTextColor(sqId, Color.WHITE)
-                            }
-                        }
-                        else -> {
-                            // Upcoming days of this week
-                            views.setInt(sqId, "setBackgroundResource", R.drawable.widget_square_empty)
-                            views.setTextViewText(sqId, "")
-                        }
-                    }
-                }
-
-                // 5. Fill Row 2 (Cycle or Previous Week completed squares)
-                val row2CompletedCount = if (streak > 7) {
-                    (streak - 7).coerceAtMost(7)
-                } else {
-                    (streak).coerceAtMost(currentWeekday)
-                }
-
-                for (i in 0 until 7) {
-                    val sqId = SQ_IDS_ROW2[i]
-                    if (i < row2CompletedCount) {
-                        views.setInt(sqId, "setBackgroundResource", R.drawable.widget_square_done)
-                        views.setTextViewText(sqId, "✓")
-                        views.setTextColor(sqId, Color.WHITE)
-                    } else {
-                        views.setInt(sqId, "setBackgroundResource", R.drawable.widget_square_empty)
-                        views.setTextViewText(sqId, "")
-                    }
-                }
-
-                val pendingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                } else {
-                    PendingIntent.FLAG_UPDATE_CURRENT
-                }
-
-                // 6. Click on widget background -> opens app directly
-                val openAppIntent = Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                }
-                val openAppPendingIntent = PendingIntent.getActivity(
-                    context,
-                    10,
-                    openAppIntent,
-                    pendingFlags
-                )
-                views.setOnClickPendingIntent(R.id.winter_widget_root, openAppPendingIntent)
-
-                // 7. Click on "Отметить" button -> checks in today's winter streak
-                val checkinIntent = Intent(context, MainActivity::class.java).apply {
-                    action = ACTION_WINTER_CHECKIN
-                    putExtra("quick_action", "winter_checkin")
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                }
-                val checkinPendingIntent = PendingIntent.getActivity(
-                    context,
-                    11,
-                    checkinIntent,
-                    pendingFlags
-                )
-                views.setOnClickPendingIntent(R.id.winter_widget_btn_checkin, checkinPendingIntent)
-
-                appWidgetManager.updateAppWidget(appWidgetId, views)
+                appWidgetManager.updateAppWidget(appWidgetId, buildViews(context, WidgetStore.heightDp(appWidgetManager, appWidgetId)))
             } catch (t: Throwable) {
-                Log.e(TAG, "Failed to updateAppWidget $appWidgetId", t)
+                Log.e(TAG, "Failed to update widget $appWidgetId", t)
             }
+        }
+
+        /** [height] is the height of the widget on the screen, in dp. */
+        fun buildViews(context: Context, height: Int): RemoteViews {
+            val store = WidgetStore(context)
+            val views = RemoteViews(context.packageName, R.layout.arc_winter_widget)
+            val today = WidgetStore.dayNumber()
+            val weekday = WidgetStore.weekday(today)
+
+            views.setTextViewText(R.id.winter_widget_streak_text, streakLabel(store.streak))
+            views.setTextViewText(
+                R.id.winter_widget_btn_checkin,
+                if (store.isCheckedToday) "День отмечен" else "Отметить день"
+            )
+            views.setInt(
+                R.id.winter_widget_btn_checkin,
+                "setBackgroundResource",
+                if (store.isCheckedToday) R.drawable.widget_btn_quick_tile else R.drawable.widget_btn_honey
+            )
+            views.setTextColor(
+                R.id.winter_widget_btn_checkin,
+                context.getColor(if (store.isCheckedToday) R.color.arc_text_muted else R.color.arc_ground)
+            )
+
+            DAY_HEADERS.forEachIndexed { i, id ->
+                views.setTextColor(
+                    id,
+                    context.getColor(if (i == weekday) R.color.arc_honey else R.color.arc_text_muted)
+                )
+            }
+
+            // Two weeks of squares; the second row is the current week
+            SQUARES.forEachIndexed { i, id ->
+                val daysAgo = 7 + weekday - i
+                views.setInt(
+                    id,
+                    "setBackgroundResource",
+                    when {
+                        daysAgo >= 0 && store.isStreakDay(daysAgo) ->
+                            if (daysAgo == 0) R.drawable.widget_square_today_done else R.drawable.widget_square_done
+                        daysAgo == 0 -> R.drawable.widget_square_today_pending
+                        else -> R.drawable.widget_square_empty
+                    }
+                )
+            }
+
+            views.setOnClickPendingIntent(R.id.winter_widget_root, WidgetStore.openApp(context, 40))
+            views.setOnClickPendingIntent(
+                R.id.winter_widget_btn_checkin,
+                if (store.isCheckedToday) WidgetStore.openApp(context, 40)
+                else WidgetStore.openApp(context, 41, "winter_checkin", ACTION_WINTER_CHECKIN)
+            )
+
+            // Drop the secondary parts when the row is low
+            views.setViewVisibility(R.id.winter_widget_caption, if (height >= 175) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.winter_widget_btn_checkin, if (height >= 125) View.VISIBLE else View.GONE)
+            return views
         }
     }
 }
