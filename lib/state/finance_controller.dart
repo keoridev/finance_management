@@ -15,6 +15,7 @@ import '../models/transaction_type.dart';
 import '../models/workout_penalty.dart';
 import '../services/mbank_parser_service.dart';
 import '../services/merchant_memory_service.dart';
+import '../services/nbkr_rates_service.dart';
 import '../services/storage_service.dart';
 import '../services/widget_launch_service.dart';
 import '../utils/formatters.dart';
@@ -61,7 +62,9 @@ class FinanceController extends ChangeNotifier {
   late List<Transaction> _transactions;
   late List<TransactionCategory> _categories;
   late List<CategoryBudget> _budgets;
-  late List<CurrencyRate> _currencyRates;
+  List<CurrencyRate> _currencyRates = const [];
+  bool _isLoadingRates = false;
+  bool _isDisposed = false;
   late List<RecurringPayment> _recurringPayments;
   late List<QuickPaymentShortcut> _quickShortcuts;
   late List<SavingsGoal> _savingsGoals;
@@ -403,32 +406,27 @@ class FinanceController extends ChangeNotifier {
     return map;
   }
 
-  // Currency Converter calculation
-  double convertCurrency({
-    required double amount,
-    required String fromCode,
-    required String toCode,
-  }) {
-    if (fromCode == toCode) return amount;
+  bool get isLoadingRates => _isLoadingRates;
 
-    double amountInKgs = amount;
-    if (fromCode != 'KGS') {
-      final rate = _currencyRates.firstWhere(
-        (r) => r.code == fromCode,
-        orElse: () => _currencyRates.first,
-      );
-      amountInKgs = amount * rate.officialRate;
+  /// Shows the saved rates at once, then asks the National Bank for new ones.
+  /// Without a connection the saved rates stay.
+  Future<void> refreshCurrencyRates() async {
+    if (_isLoadingRates) return;
+    _isLoadingRates = true;
+    if (_currencyRates.isEmpty) {
+      _currencyRates = await NbkrRatesService.readCache();
+      if (_isDisposed) return;
     }
+    notifyListeners();
 
-    if (toCode == 'KGS') {
-      return amountInKgs;
-    } else {
-      final rate = _currencyRates.firstWhere(
-        (r) => r.code == toCode,
-        orElse: () => _currencyRates.first,
-      );
-      return amountInKgs / rate.officialRate;
+    final fresh = await NbkrRatesService.fetch();
+    if (_isDisposed) return;
+    if (fresh.isNotEmpty) {
+      _currencyRates = fresh;
+      NbkrRatesService.writeCache(fresh);
     }
+    _isLoadingRates = false;
+    notifyListeners();
   }
 
   // Transactions Actions
@@ -1365,7 +1363,6 @@ class FinanceController extends ChangeNotifier {
 
   void _initData() {
     _categories = List.from(TransactionCategory.defaultCategories);
-    _currencyRates = List.from(CurrencyRate.defaultRates);
 
     // Initial Banks / Accounts (clean start requested by user)
     _accounts = [
@@ -1899,6 +1896,7 @@ class FinanceController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     _saveDebounceTimer?.cancel();
     super.dispose();
   }

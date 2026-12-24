@@ -5,132 +5,144 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'glass_container.dart';
 
-class CurrencyRatesCard extends StatelessWidget {
+/// Official rates of the National Bank with a converter.
+class CurrencyRatesCard extends StatefulWidget {
   final FinanceController controller;
 
   const CurrencyRatesCard({super.key, required this.controller});
 
-  void _showConverterModal(BuildContext context, CurrencyRate initialRate) {
+  @override
+  State<CurrencyRatesCard> createState() => _CurrencyRatesCardState();
+}
+
+class _CurrencyRatesCardState extends State<CurrencyRatesCard> {
+  @override
+  void initState() {
+    super.initState();
+    // The controller notifies its listeners, which is not allowed mid-build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.controller.refreshCurrencyRates();
+    });
+  }
+
+  void _openConverter(CurrencyRate rate) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _CurrencyConverterSheet(
-        controller: controller,
-        initialRate: initialRate,
+      builder: (_) => _CurrencyConverterSheet(
+        controller: widget.controller,
+        initialRate: rate,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final rates = controller.currencyRates;
-
-    return GlassContainer(
-      padding: const EdgeInsets.all(16),
-      borderRadius: BorderRadius.circular(20),
-      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final rates = widget.controller.currencyRates;
+        return GlassContainer(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Text(
-                    'Примерные курсы',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-              InkWell(
-                onTap: () => _showConverterModal(context, rates.first),
-                child: const Row(
-                  children: [
-                    Icon(Icons.swap_horiz_rounded, size: 14, color: AppColors.primary),
-                    SizedBox(width: 4),
-                    Text(
-                      'Конвертер',
+                  const Expanded(
+                    child: Text(
+                      'Курсы НБКР',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: Colors.white,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  if (rates.isNotEmpty)
+                    TextButton(
+                      onPressed: () => _openConverter(rates.first),
+                      child: const Text('Конвертер'),
+                    )
+                  else if (!widget.controller.isLoadingRates)
+                    TextButton(
+                      onPressed: widget.controller.refreshCurrencyRates,
+                      child: const Text('Повторить'),
+                    )
+                  else
+                    const SizedBox(height: 48),
+                ],
               ),
+              if (rates.isEmpty)
+                _buildNote(
+                  widget.controller.isLoadingRates
+                      ? 'Загружаем курсы'
+                      : 'Не удалось загрузить. Проверьте интернет.',
+                )
+              else ...[
+                _buildNote(
+                  'На ${AppDateFormatter.formatFullDate(rates.first.date)}',
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 66,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: rates.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, index) => _buildRate(rates[index]),
+                  ),
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: 12),
+        );
+      },
+    );
+  }
 
-          // Horizontal scrollable currency rates chips
-          SizedBox(
-            height: 66,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: rates.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final rate = rates[index];
-                return InkWell(
-                  onTap: () => _showConverterModal(context, rate),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 112,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(rate.flagEmoji, style: const TextStyle(fontSize: 12)),
-                              const SizedBox(width: 4),
-                              Text(
-                                rate.code,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            '${rate.officialRate.toStringAsFixed(2)} сом',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+  Widget _buildNote(String text) => Text(
+    text,
+    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+  );
+
+  Widget _buildRate(CurrencyRate rate) {
+    return Material(
+      color: AppColors.surfaceElevated,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: () => _openConverter(rate),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 112,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${rate.symbol} ${rate.code}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
                   ),
-                );
-              },
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  rate.label,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -245,7 +257,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                     ),
                     child: Row(
                       children: [
-                        Text(r.flagEmoji, style: const TextStyle(fontSize: 13)),
+                        Text(r.symbol, style: const TextStyle(fontSize: 13)),
                         const SizedBox(width: 4),
                         Text(
                           r.code,
@@ -343,10 +355,12 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   ],
                 ),
                 Text(
-                  '1 ${_selectedRate.code} = ${_selectedRate.officialRate.toStringAsFixed(2)} сом',
+                  '1 ${_selectedRate.code} = ${_selectedRate.label}\n'
+                  'на ${AppDateFormatter.formatFullDate(_selectedRate.date)}',
+                  textAlign: TextAlign.end,
                   style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textMuted,
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ],

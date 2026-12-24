@@ -59,7 +59,7 @@ class SettingsScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 children: [
-                // 1. Курс валют (НБКР) — СРАЗУ виден без списков и скрытий
+                // 1. Official rates
                 CurrencyRatesCard(controller: controller),
                 const SizedBox(height: 20),
 
