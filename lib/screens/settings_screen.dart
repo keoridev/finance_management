@@ -38,13 +38,7 @@ class SettingsScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           title: const Text(
-            'Настройки и Инструменты',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.4,
-              color: Colors.white,
-            ),
+            'Настройки',
           ),
           leading: IconButton(
             icon: const Icon(
@@ -68,11 +62,11 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 20),
 
                 // 2. Раздел: Виджеты на рабочий стол
-                _buildSectionHeader('ВИДЖЕТЫ НА ЭКРАН СМАРТФОНА'),
+                _buildSectionHeader('Виджеты на экран смартфона'),
                 const SizedBox(height: 8),
                 GlassContainer(
                   borderRadius: BorderRadius.circular(20),
-                  surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.65),
+                  surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
@@ -100,11 +94,11 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 22),
 
                 // 3. Раздел: Финансы и счета
-                _buildSectionHeader('ФИНАНСЫ И СЧЕТА'),
+                _buildSectionHeader('Финансы и счета'),
                 const SizedBox(height: 8),
                 GlassContainer(
                   borderRadius: BorderRadius.circular(20),
-                  surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.65),
+                  surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
@@ -118,7 +112,7 @@ class SettingsScreen extends StatelessWidget {
                       _buildDivider(),
                       _buildSettingsTile(
                         icon: Icons.category_rounded,
-                        iconColor: const Color(0xFFBF5AF2),
+                        iconColor: const Color(0xFFC3A0D8),
                         title: 'Категории расходов и доходов',
                         subtitle: '${controller.categories.where((c) => c.type == TransactionType.expense).length} категорий расходов',
                         onTap: () => _showCategoriesModal(context),
@@ -141,7 +135,7 @@ class SettingsScreen extends StatelessWidget {
                       _buildDivider(),
                       _buildSettingsTile(
                         icon: Icons.sync_alt_rounded,
-                        iconColor: const Color(0xFF00C7BE),
+                        iconColor: const Color(0xFF7FC4CE),
                         title: 'MBank Авто-Синхронизация',
                         subtitle: 'Авто-учет зарплаты и трат через push-уведомления',
                         onTap: () {
@@ -156,7 +150,7 @@ class SettingsScreen extends StatelessWidget {
                       _buildDivider(),
                       _buildSettingsTile(
                         icon: Icons.key_rounded,
-                        iconColor: const Color(0xFF00E5FF),
+                        iconColor: const Color(0xFF7FC4CE),
                         title: 'API-ключ Gemini (Google AI)',
                         subtitle: 'Для распознавания чеков с камеры и Прожарки',
                         onTap: () => _showApiKeyModal(context),
@@ -167,11 +161,11 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 22),
 
                 // 4. Раздел: Уведомления и интерфейс
-                _buildSectionHeader('УВЕДОМЛЕНИЯ И ИНТЕРФЕЙС'),
+                _buildSectionHeader('Уведомления и интерфейс'),
                 const SizedBox(height: 8),
                 GlassContainer(
                   borderRadius: BorderRadius.circular(20),
-                  surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.65),
+                  surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
@@ -198,7 +192,7 @@ class SettingsScreen extends StatelessWidget {
                       _buildDivider(),
                       _buildSettingsTile(
                         icon: Icons.notifications_active_rounded,
-                        iconColor: const Color(0xFFFF9F0A),
+                        iconColor: const Color(0xFFF0B04A),
                         title: 'Умные Push-уведомления',
                         subtitle: 'Напоминания о тратах, чекины Winter Arc',
                         onTap: () => _showNotificationsModal(context),
@@ -221,7 +215,7 @@ class SettingsScreen extends StatelessWidget {
                       _buildDivider(),
                       _buildSettingsTile(
                         icon: Icons.mark_chat_unread_rounded,
-                        iconColor: const Color(0xFF00E5FF),
+                        iconColor: const Color(0xFF7FC4CE),
                         title: 'Доступ к уведомлениям Android',
                         subtitle: 'Разрешение для автоматического чтения пушей MBank/GPay',
                         onTap: () async {
@@ -237,21 +231,21 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 22),
 
                 // 5. Раздел: Данные и система
-                _buildSectionHeader('БАЗА ДАННЫХ И РЕЗЕРВНЫЕ КОПИИ'),
+                _buildSectionHeader('База данных и резервные копии'),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF30D158).withValues(alpha: 0.1),
+                    color: const Color(0xFF8BD3A0).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: const Color(0xFF30D158).withValues(alpha: 0.25),
+                      color: const Color(0xFF8BD3A0).withValues(alpha: 0.25),
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.shield_rounded, color: Color(0xFF30D158), size: 18),
+                      const Icon(Icons.shield_rounded, color: Color(0xFF8BD3A0), size: 18),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -259,7 +253,7 @@ class SettingsScreen extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF30D158),
+                            color: Color(0xFF8BD3A0),
                           ),
                         ),
                       ),
@@ -268,13 +262,13 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 GlassContainer(
                   borderRadius: BorderRadius.circular(20),
-                  surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.65),
+                  surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
                       _buildSettingsTile(
                         icon: Icons.cloud_download_rounded,
-                        iconColor: const Color(0xFF30D158),
+                        iconColor: const Color(0xFF8BD3A0),
                         title: 'Создать резервную копию (JSON)',
                         subtitle: 'Экспорт всех данных, истории и счетов в буфер',
                         onTap: () => _showExportBackupModal(context),
@@ -282,7 +276,7 @@ class SettingsScreen extends StatelessWidget {
                       _buildDivider(),
                       _buildSettingsTile(
                         icon: Icons.settings_backup_restore_rounded,
-                        iconColor: const Color(0xFF0A84FF),
+                        iconColor: const Color(0xFF7FC4CE),
                         title: 'Восстановить из резервной копии',
                         subtitle: 'Импорт JSON-копии и мгновенное обновление базы',
                         onTap: () => _showImportBackupModal(context),
@@ -290,7 +284,7 @@ class SettingsScreen extends StatelessWidget {
                       _buildDivider(),
                       _buildSettingsTile(
                         icon: Icons.inventory_2_rounded,
-                        iconColor: const Color(0xFFFF9F0A),
+                        iconColor: const Color(0xFFF0B04A),
                         title: 'Архив удалённых операций',
                         subtitle: '${controller.archivedTransactions.length} операций • Восстановление в 1 тап',
                         onTap: () {
@@ -305,7 +299,7 @@ class SettingsScreen extends StatelessWidget {
                       _buildDivider(),
                       _buildSettingsTile(
                         icon: Icons.delete_outline_rounded,
-                        iconColor: const Color(0xFFFF453A),
+                        iconColor: const Color(0xFFEC7A68),
                         title: 'Сбросить данные приложения',
                         subtitle: 'Очистить историю транзакций и вернуть исходное состояние',
                         onTap: () => _confirmResetData(context),
@@ -514,7 +508,7 @@ class SettingsScreen extends StatelessWidget {
         minChildSize: 0.5,
         builder: (_, scrollController) => Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF141417),
+            color: Color(0xFF132D33),
             borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
           ),
           padding: const EdgeInsets.all(18),
@@ -572,7 +566,7 @@ class SettingsScreen extends StatelessWidget {
           minChildSize: 0.45,
           builder: (_, scrollController) => Container(
             decoration: const BoxDecoration(
-              color: Color(0xFF141417),
+              color: Color(0xFF132D33),
               borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
             ),
             padding: const EdgeInsets.all(18),
@@ -710,7 +704,7 @@ class SettingsScreen extends StatelessWidget {
         minChildSize: 0.45,
         builder: (_, scrollController) => Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF141417),
+            color: Color(0xFF132D33),
             borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
           ),
           padding: const EdgeInsets.all(18),
@@ -823,7 +817,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) => Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF141417),
+            color: Color(0xFF132D33),
             borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
           ),
           padding: const EdgeInsets.all(20),
@@ -862,7 +856,7 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 14),
               _buildNotificationToggle(
                 icon: Icons.access_time_filled_rounded,
-                iconColor: const Color(0xFF0A84FF),
+                iconColor: const Color(0xFF7FC4CE),
                 title: 'Ежечасное напоминание о тратах',
                 subtitle: '«Ничего не забыли записать?» — каждый 1 час',
                 value: notifCtrl?.hourlyReminderEnabled ?? true,
@@ -877,7 +871,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               _buildNotificationToggle(
                 icon: Icons.shield_rounded,
-                iconColor: const Color(0xFFFF9F0A),
+                iconColor: const Color(0xFFF0B04A),
                 title: 'Winter Arc: Дисциплина',
                 subtitle: 'Вечерний чекин и защита серии от срыва',
                 value: notifCtrl?.winterArcReminderEnabled ?? true,
@@ -892,7 +886,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               _buildNotificationToggle(
                 icon: Icons.star_rounded,
-                iconColor: const Color(0xFF30D158),
+                iconColor: const Color(0xFF8BD3A0),
                 title: 'Напоминание о мечте',
                 subtitle: '«Пора отложить на мечту» — пополнение копилки',
                 value: notifCtrl?.dreamSavingsReminderEnabled ?? true,
@@ -929,7 +923,7 @@ class SettingsScreen extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF161412),
+                        color: Color(0xFF0E2429),
                       ),
                     ),
                   ),
@@ -1003,10 +997,10 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: const Color(0xFF17353C),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFFF453A), width: 1),
+          side: const BorderSide(color: Color(0xFFEC7A68), width: 1),
         ),
         title: const Text(
           'Сбросить все данные?',
@@ -1033,7 +1027,7 @@ class SettingsScreen extends StatelessWidget {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF453A),
+              backgroundColor: const Color(0xFFEC7A68),
               foregroundColor: Colors.white,
             ),
             child: const Text('Сбросить'),
@@ -1056,7 +1050,7 @@ class SettingsScreen extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
-          color: Color(0xFF161618),
+          color: Color(0xFF132D33),
           borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -1081,11 +1075,11 @@ class SettingsScreen extends StatelessWidget {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF30D158).withValues(alpha: 0.16),
+                    color: const Color(0xFF8BD3A0).withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFF30D158).withValues(alpha: 0.4)),
+                    border: Border.all(color: const Color(0xFF8BD3A0).withValues(alpha: 0.4)),
                   ),
-                  child: const Icon(Icons.check_circle_rounded, color: Color(0xFF30D158), size: 26),
+                  child: const Icon(Icons.check_circle_rounded, color: Color(0xFF8BD3A0), size: 26),
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
@@ -1106,7 +1100,7 @@ class SettingsScreen extends StatelessWidget {
                         'Скопирована в буфер обмена',
                         style: TextStyle(
                           fontSize: 12.5,
-                          color: Color(0xFF30D158),
+                          color: Color(0xFF8BD3A0),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1147,7 +1141,7 @@ class SettingsScreen extends StatelessWidget {
                         const SnackBar(
                           content: Text('JSON-копия снова скопирована в буфер обмена'),
                           duration: Duration(seconds: 2),
-                          backgroundColor: Color(0xFF30D158),
+                          backgroundColor: Color(0xFF8BD3A0),
                         ),
                       );
                     },
@@ -1194,7 +1188,7 @@ class SettingsScreen extends StatelessWidget {
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
         child: Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF161618),
+            color: Color(0xFF132D33),
             borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -1254,7 +1248,7 @@ class SettingsScreen extends StatelessWidget {
                   hintText: '{\n  "version": "2.4.0",\n  "transactions": [...]\n}',
                   hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.25)),
                   filled: true,
-                  fillColor: const Color(0xFF222226),
+                  fillColor: const Color(0xFF21454D),
                   contentPadding: const EdgeInsets.all(12),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -1278,7 +1272,7 @@ class SettingsScreen extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Вставьте текст резервной копии в поле'),
-                        backgroundColor: Color(0xFFFF453A),
+                        backgroundColor: Color(0xFFEC7A68),
                       ),
                     );
                     return;
@@ -1293,7 +1287,7 @@ class SettingsScreen extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('База данных SQLite успешно восстановлена!'),
-                          backgroundColor: Color(0xFF30D158),
+                          backgroundColor: Color(0xFF8BD3A0),
                         ),
                       );
                     }
@@ -1302,7 +1296,7 @@ class SettingsScreen extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Ошибка: Неверный формат JSON копии'),
-                          backgroundColor: Color(0xFFFF453A),
+                          backgroundColor: Color(0xFFEC7A68),
                         ),
                       );
                     }
@@ -1331,7 +1325,7 @@ class SettingsScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF242428),
+        color: const Color(0xFF17353C),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
@@ -1358,14 +1352,14 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: const Color(0xFF17353C),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
         ),
         title: const Row(
           children: [
-            Icon(Icons.vpn_key_rounded, color: Color(0xFF00E5FF), size: 22),
+            Icon(Icons.vpn_key_rounded, color: Color(0xFF7FC4CE), size: 22),
             SizedBox(width: 10),
             Text(
               'Gemini / Google AI Studio',
@@ -1379,7 +1373,7 @@ class SettingsScreen extends StatelessWidget {
           children: [
             const Text(
               'Введите ваш API-ключ Gemini для автоматического распознавания чеков, меню и токсичной Прожарки от Капибары.',
-              style: TextStyle(color: Color(0xFF8E8E93), fontSize: 13, height: 1.3),
+              style: TextStyle(color: Color(0xFF9DB7BA), fontSize: 13, height: 1.3),
             ),
             const SizedBox(height: 14),
             TextField(
@@ -1389,7 +1383,7 @@ class SettingsScreen extends StatelessWidget {
                 hintText: 'AIzaSy...',
                 hintStyle: const TextStyle(color: Colors.white38),
                 filled: true,
-                fillColor: const Color(0xFF2C2C2E),
+                fillColor: const Color(0xFF21454D),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -1418,7 +1412,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00E5FF),
+              backgroundColor: const Color(0xFF7FC4CE),
               foregroundColor: Colors.black,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
@@ -1429,7 +1423,7 @@ class SettingsScreen extends StatelessWidget {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    backgroundColor: const Color(0xFF1C1C1E),
+                    backgroundColor: const Color(0xFF17353C),
                     content: Text(
                       key.isNotEmpty ? 'API-ключ Gemini успешно сохранен!' : 'API-ключ очищен',
                       style: const TextStyle(color: Color(0xFF00FF88)),
@@ -1481,7 +1475,7 @@ class _SocialBlockerSettingsTileState extends State<_SocialBlockerSettingsTile> 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF2C2C2E),
+          backgroundColor: const Color(0xFF21454D),
           content: Text(
             val
                 ? 'Блокиратор включен: при открытии соцсетей покажет окно с паузой'
@@ -1503,14 +1497,14 @@ class _SocialBlockerSettingsTileState extends State<_SocialBlockerSettingsTile> 
           Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: (_enabled ? const Color(0xFFFF453A) : const Color(0xFF8E8E93))
+              color: (_enabled ? const Color(0xFFEC7A68) : const Color(0xFF9DB7BA))
                   .withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               Icons.block_flipped,
               size: 20,
-              color: _enabled ? const Color(0xFFFF453A) : const Color(0xFF8E8E93),
+              color: _enabled ? const Color(0xFFEC7A68) : const Color(0xFF9DB7BA),
             ),
           ),
           const SizedBox(width: 14),
@@ -1541,7 +1535,7 @@ class _SocialBlockerSettingsTileState extends State<_SocialBlockerSettingsTile> 
           ),
           CupertinoSwitch(
             value: _enabled,
-            activeTrackColor: const Color(0xFFFF9F0A),
+            activeTrackColor: const Color(0xFFF0B04A),
             onChanged: _toggle,
           ),
         ],

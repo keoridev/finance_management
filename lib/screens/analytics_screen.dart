@@ -26,7 +26,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final breakdown = controller.getCategoryExpensesBreakdown();
     final sortedBreakdown = breakdown.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-      
+
 
     final totalExpense = controller.periodExpense;
     final totalIncome = controller.periodIncome;
@@ -40,11 +40,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       appBar: AppBar(
         title: const Text(
           'Аналитика расходов',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
         ),
       ),
       body: ListView(
@@ -69,24 +64,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? Colors.white
-                            : Colors.white.withValues(alpha: 0.05),
+                            ? AppColors.primary
+                            : AppColors.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSelected
-                              ? Colors.white
-                              : Colors.white.withValues(alpha: 0.1),
-                          width: 0.8,
-                        ),
                       ),
                       child: Text(
                         period.label,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                           color: isSelected
-                              ? Colors.black
-                              : Colors.white.withValues(alpha: 0.6),
+                              ? AppColors.onHoney
+                              : Colors.white.withValues(alpha: 0.85),
                         ),
                       ),
                     ),
@@ -105,7 +94,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Денежный поток за период (сом)',
+                  'Доходы и расходы',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -142,7 +131,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Чистый остаток (дельта)',
+                      'Осталось',
                       style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
                     ),
                     Text(
@@ -172,7 +161,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Круговая диаграмма расходов',
+                'На что уходит',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -203,7 +192,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
           // Category Breakdown List
           const Text(
-            'Детализация по категориям',
+            'По категориям',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -217,8 +206,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               padding: EdgeInsets.symmetric(vertical: 20),
               child: EmptyStateView(
                 icon: Icons.pie_chart_outline_rounded,
-                title: 'Пока чисто, как в коде после рефакторинга',
-                subtitle: 'Нет расходов за выбранный период. Бюджет в полной безопасности!',
+                title: 'Пока нет расходов',
+                subtitle: 'За выбранный период трат нет. Выберите другой период.',
               ),
             )
           else
@@ -244,7 +233,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       ? LinearGradient(
                           colors: [
                             cat.color.withValues(alpha: 0.25),
-                            const Color(0xFF0F172A).withValues(alpha: 0.8),
+                            const Color(0xFF17353C).withValues(alpha: 0.8),
                           ],
                         )
                       : null,

@@ -1,5 +1,4 @@
 ﻿import 'dart:async';
-import 'dart:ui';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,7 +39,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   late final NotificationController _notificationController;
   late final AnimationController _entranceController;
   late final Animation<double> _dockSlideAnimation;
-  late final Animation<double> _dockScaleAnimation;
   late final Animation<double> _dockFadeAnimation;
   late final Animation<double> _contentFadeAnimation;
   late final Animation<double> _fabScaleAnimation;
@@ -78,13 +76,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     );
 
     // Dock springs from 0.90 to 1.0 for dynamic physical pop-out
-    _dockScaleAnimation = Tween<double>(begin: 0.90, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.0, 0.85, curve: Curves.easeOutBack),
-      ),
-    );
-
     _dockFadeAnimation = CurvedAnimation(
       parent: _entranceController,
       curve: const Interval(0.0, 0.60, curve: Curves.easeOut),
@@ -232,19 +223,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
         decoration: BoxDecoration(
-          color: const Color(0xFF141417),
+          color: const Color(0xFF132D33),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           border: Border.all(
             color: Colors.white.withValues(alpha: 0.12),
             width: 1.0,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.6),
-              blurRadius: 30,
-              offset: const Offset(0, -6),
-            ),
-          ],
+
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -265,15 +250,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF00E5FF), Color(0xFF0072FF)],
+                  colors: [Color(0xFF7FC4CE), Color(0xFF0072FF)],
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF00E5FF).withValues(alpha: 0.4),
-                    blurRadius: 18,
-                    spreadRadius: 2,
-                  ),
-                ],
+
               ),
               child: const Icon(
                 Icons.notifications_active_rounded,
@@ -314,7 +293,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   Icon(
                     Icons.info_outline_rounded,
                     size: 16,
-                    color: Color(0xFF00E5FF),
+                    color: Color(0xFF7FC4CE),
                   ),
                   SizedBox(width: 8),
                   Expanded(
@@ -357,7 +336,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                       await WidgetLaunchService.openNotificationListenerSettings();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00E5FF),
+                      backgroundColor: const Color(0xFF7FC4CE),
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
@@ -610,7 +589,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                     categoryId: 'cat_restaurants',
                     accountId: 'acc_mbank',
                     icon: Icons.bolt_rounded,
-                    color: const Color(0xFFFF9F0A),
+                    color: const Color(0xFFF0B04A),
                   ),
           );
           title = match.title;
@@ -818,271 +797,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   ),
                 ),
 
-              // Floating Action Button (+) for instant Quick Add (warm Capybara Amber with elastic spring)
-              Positioned(
-                right: 20,
-                bottom: 96,
-                child: RepaintBoundary(
-                  child: ScaleTransition(
-                    scale: _fabScaleAnimation,
-                    child: FloatingActionButton(
-                      heroTag: 'main_fab_add',
-                      onPressed: () {
-                        HapticFeedback.mediumImpact();
-                        AddTransactionModal.show(context, widget.controller);
-                      },
-                      backgroundColor: AppColors.capybaraAmber,
-                      elevation: 6,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.25),
-                          width: 1,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.add_rounded,
-                        color: Color(0xFF161412),
-                        size: 28,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Floating Liquid Glass Dock (Ультра-быстрый динамический выезд со скользящей янтарной линзой фокуса)
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 18,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: RepaintBoundary(
-                        child: AnimatedBuilder(
-                          animation: _entranceController,
-                          builder: (context, child) {
-                            return Transform.translate(
-                              offset: Offset(0, _dockSlideAnimation.value),
-                              child: Transform.scale(
-                                scale: _dockScaleAnimation.value,
-                                child: Opacity(
-                                  opacity: _dockFadeAnimation.value,
-                                  child: child,
-                                ),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            height: 60,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(36),
-                              boxShadow: [
-                                // 1. Глубокая рассеянная тень парения над контентом
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.55),
-                                  blurRadius: 36,
-                                  offset: const Offset(0, 16),
-                                  spreadRadius: -4,
-                                ),
-                                // 2. Атмосферное янтарное свечение вокруг стекла
-                                BoxShadow(
-                                  color: AppColors.capybaraAmber.withValues(
-                                    alpha: 0.08,
-                                  ),
-                                  blurRadius: 28,
-                                  offset: const Offset(0, 4),
-                                ),
-                                // 3. Зеркальный блик на верхнем ребре (Apple Specular Rim)
-                                BoxShadow(
-                                  color: Colors.white.withValues(alpha: 0.16),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, -1),
-                                  spreadRadius: 0,
-                                ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(36),
-                              child: BackdropFilter(
-                                filter: ImageFilter.blur(
-                                  sigmaX: 32,
-                                  sigmaY: 32,
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(36),
-                                    // Ультра-реалистичное жидкое стекло (Liquid Glass с верхним световым бликом)
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.white.withValues(alpha: 0.25),
-                                        Colors.white.withValues(alpha: 0.08),
-                                        const Color(0xFF16181D).withValues(
-                                          alpha: 0.45,
-                                        ),
-                                        const Color(0xFF090A0D).withValues(
-                                          alpha: 0.70,
-                                        ),
-                                      ],
-                                      stops: const [0.0, 0.15, 0.50, 1.0],
-                                    ),
-                                    border: Border.all(
-                                      width: 1.1,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.22,
-                                      ),
-                                    ),
-                                  ),
-                                  child: AnimatedBuilder(
-                                    animation: _pageController,
-                                    builder: (context, _) {
-                                      double pageOffset =
-                                          _currentIndex.toDouble();
-                                      if (_pageController.hasClients &&
-                                          _pageController
-                                              .position
-                                              .haveDimensions) {
-                                        pageOffset =
-                                            _pageController.page ??
-                                            _currentIndex.toDouble();
-                                      }
-                                      final clampedPage = pageOffset.clamp(
-                                        0.0,
-                                        3.0,
-                                      );
-
-                                      return LayoutBuilder(
-                                        builder: (context, constraints) {
-                                          final totalWidth =
-                                              constraints.maxWidth;
-                                          final tabWidth = totalWidth / 4;
-                                          final lensWidth = tabWidth - 6;
-                                          final lensLeft =
-                                              (clampedPage * tabWidth) + 3;
-
-                                          return Stack(
-                                            alignment: Alignment.centerLeft,
-                                            children: [
-                                              // Скользящая янтарная линза жидкого стекла (синхронно движется за пальцем без задержки)
-                                              Positioned(
-                                                left: lensLeft,
-                                                top: 2,
-                                                bottom: 2,
-                                                width: lensWidth,
-                                                child: Container(
-                                                  decoration: BoxDecoration(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          24,
-                                                        ),
-                                                    gradient: LinearGradient(
-                                                      begin:
-                                                          Alignment.topCenter,
-                                                      end: Alignment
-                                                          .bottomCenter,
-                                                      colors: [
-                                                        AppColors.capybaraAmber
-                                                            .withValues(
-                                                              alpha: 0.36,
-                                                            ),
-                                                        AppColors.capybaraAmber
-                                                            .withValues(
-                                                              alpha: 0.12,
-                                                            ),
-                                                      ],
-                                                    ),
-                                                    border: Border.all(
-                                                      color: AppColors
-                                                          .capybaraAmber
-                                                          .withValues(
-                                                            alpha: 0.70,
-                                                          ),
-                                                      width: 1.1,
-                                                    ),
-                                                    boxShadow: [
-                                                      BoxShadow(
-                                                        color: AppColors
-                                                            .capybaraAmber
-                                                            .withValues(
-                                                              alpha: 0.40,
-                                                            ),
-                                                        blurRadius: 14,
-                                                        offset: const Offset(
-                                                          0,
-                                                          2,
-                                                        ),
-                                                        spreadRadius: -1,
-                                                      ),
-                                                      BoxShadow(
-                                                        color: AppColors
-                                                            .capybaraAmber
-                                                            .withValues(
-                                                              alpha: 0.16,
-                                                            ),
-                                                        blurRadius: 20,
-                                                        offset: const Offset(
-                                                          0,
-                                                          0,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-
-                                              // 4 Интерактивные вкладки навигации
-                                              Row(
-                                                children: [
-                                                  _buildNavItem(
-                                                    index: 0,
-                                                    icon:
-                                                        Icons.grid_view_rounded,
-                                                    label: 'Обзор',
-                                                    pageOffset: clampedPage,
-                                                  ),
-                                                  _buildNavItem(
-                                                    index: 1,
-                                                    icon: Icons
-                                                        .receipt_long_rounded,
-                                                    label: 'Операции',
-                                                    pageOffset: clampedPage,
-                                                  ),
-                                                  _buildNavItem(
-                                                    index: 2,
-                                                    icon: Icons
-                                                        .pie_chart_rounded,
-                                                    label: 'Аналитика',
-                                                    pageOffset: clampedPage,
-                                                  ),
-                                                  _buildNavItem(
-                                                    index: 3,
-                                                    icon: Icons.person_rounded,
-                                                    label: 'Профиль',
-                                                    pageOffset: clampedPage,
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          );
-                                        },
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                bottom: 0,
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _entranceController,
+                    builder: (context, child) => Transform.translate(
+                      offset: Offset(0, _dockSlideAnimation.value),
+                      child: Opacity(
+                        opacity: _dockFadeAnimation.value,
+                        child: child,
                       ),
                     ),
+                    child: _buildDock(),
                   ),
                 ),
               ),
@@ -1093,66 +822,85 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     );
   }
 
-  Widget _buildNavItem({
-    required int index,
-    required IconData icon,
-    required String label,
-    required double pageOffset,
-  }) {
-    final distance = (pageOffset - index).abs();
-    final activeProgress = (1.0 - distance).clamp(0.0, 1.0);
+  Widget _buildDock() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 580),
+            child: SizedBox(
+              height: 72,
+              child: Row(
+                children: [
+                  _buildNavItem(0, Icons.grid_view_rounded, 'Обзор'),
+                  _buildNavItem(1, Icons.receipt_long_rounded, 'Операции'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: ScaleTransition(
+                      scale: _fabScaleAnimation,
+                      child: FloatingActionButton(
+                        heroTag: 'main_fab_add',
+                        tooltip: 'Добавить операцию',
+                        onPressed: () {
+                          HapticFeedback.mediumImpact();
+                          AddTransactionModal.show(context, widget.controller);
+                        },
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.onHoney,
+                        elevation: 0,
+                        highlightElevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(Icons.add_rounded, size: 30),
+                      ),
+                    ),
+                  ),
+                  _buildNavItem(2, Icons.pie_chart_rounded, 'Аналитика'),
+                  _buildNavItem(3, Icons.person_rounded, 'Профиль'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
-    final iconColor = Color.lerp(
-      Colors.white.withValues(alpha: 0.42),
-      AppColors.capybaraAmber,
-      activeProgress,
-    )!;
-
-    final scale = 1.0 + (0.07 * activeProgress);
+  Widget _buildNavItem(int index, IconData icon, String label) {
+    final isActive = _currentIndex == index;
+    final color = isActive ? AppColors.primary : AppColors.textSecondary;
 
     return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _switchTab(index),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Transform.scale(
-                  scale: scale,
-                  child: Icon(icon, size: 20, color: iconColor),
-                ),
-                const SizedBox(height: 2),
-                Text(
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        child: InkResponse(
+          onTap: () => _switchTab(index),
+          radius: 40,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 24, color: color),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: activeProgress > 0.5
-                        ? FontWeight.w800
-                        : FontWeight.w500,
-                    color: iconColor,
-                    letterSpacing: -0.1,
-                    shadows: activeProgress > 0.3
-                        ? [
-                            Shadow(
-                              color: AppColors.capybaraAmber.withValues(
-                                alpha: 0.65 * activeProgress,
-                              ),
-                              blurRadius: 8 * activeProgress,
-                            ),
-                          ]
-                        : null,
+                    fontSize: 12,
+                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                    color: color,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

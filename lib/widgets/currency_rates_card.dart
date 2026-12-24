@@ -29,7 +29,7 @@ class CurrencyRatesCard extends StatelessWidget {
     return GlassContainer(
       padding: const EdgeInsets.all(16),
       borderRadius: BorderRadius.circular(20),
-      surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.6),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -211,7 +211,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E).withValues(alpha: 0.98),
+        color: const Color(0xFF17353C).withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),

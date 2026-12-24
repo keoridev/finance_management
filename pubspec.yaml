@@ -38,3 +38,10 @@ flutter:
   assets:
     - assets/sounds/
     - assets/images/
+  fonts:
+    - family: GolosText
+      fonts:
+        - asset: assets/fonts/GolosText.ttf
+    - family: Unbounded
+      fonts:
+        - asset: assets/fonts/Unbounded.ttf

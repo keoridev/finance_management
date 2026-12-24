@@ -67,28 +67,17 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                 borderRadius: BorderRadius.circular(22),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                  
+
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E1E22).withValues(alpha: 0.88),
+                  color: const Color(0xFF17353C).withValues(alpha: 0.88),
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.16),
                     width: 0.8,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      blurRadius: 28,
-                      offset: const Offset(0, 10),
-                    ),
-                    BoxShadow(
-                      color: notification.color.withValues(alpha: 0.15),
-                      blurRadius: 18,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -181,13 +170,7 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                               decoration: BoxDecoration(
                                 color: notification.color,
                                 borderRadius: BorderRadius.circular(10),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: notification.color.withValues(alpha: 0.35),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
+
                               ),
                               child: Text(
                                 notification.actionLabel!,

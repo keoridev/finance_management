@@ -28,7 +28,7 @@ class AccountsBudgetScreen extends StatelessWidget {
         builder: (context, setState) {
           return Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E).withValues(alpha: 0.98),
+              color: const Color(0xFF17353C).withValues(alpha: 0.98),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
             ),
@@ -148,12 +148,6 @@ class AccountsBudgetScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'Счета и категории',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.5,
-            color: Colors.white,
-          ),
         ),
       ),
       body: ListView(
@@ -212,7 +206,7 @@ class AccountsBudgetScreen extends StatelessWidget {
               return GlassContainer(
                 padding: const EdgeInsets.all(14),
                 borderRadius: BorderRadius.circular(16),
-                surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.6),
+                surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.6),
                 child: Row(
                   children: [
                     Container(
@@ -325,7 +319,7 @@ class AccountsBudgetScreen extends StatelessWidget {
           GlassContainer(
             padding: const EdgeInsets.all(14),
             borderRadius: BorderRadius.circular(18),
-            surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.6),
+            surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.6),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -404,7 +398,7 @@ class AccountsBudgetScreen extends StatelessWidget {
             GlassContainer(
               padding: const EdgeInsets.all(24),
               borderRadius: BorderRadius.circular(18),
-              surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.6),
+              surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.6),
               child: const Center(
                 child: Text(
                   'Лимиты расходов еще не заданы',

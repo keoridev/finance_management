@@ -79,19 +79,13 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
-          'НЕЙРО-ПРОЖАРКА (AI ROAST)',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
-          ),
+          'AI-прожарка',
         ),
         actions: [
           IconButton(
             icon: Icon(
               _showApiSettings ? Icons.close_rounded : Icons.key_rounded,
-              color: const Color(0xFFFF9F0A),
+              color: const Color(0xFFF0B04A),
               size: 20,
             ),
             onPressed: () {
@@ -114,16 +108,16 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                 margin: const EdgeInsets.only(bottom: 20),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1E),
+                  color: const Color(0xFF17353C),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFFF9F0A).withValues(alpha: 0.4)),
+                  border: Border.all(color: const Color(0xFFF0B04A).withValues(alpha: 0.4)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.vpn_key_rounded, color: Color(0xFFFF9F0A), size: 18),
+                        Icon(Icons.vpn_key_rounded, color: Color(0xFFF0B04A), size: 18),
                         SizedBox(width: 8),
                         Text(
                           'Ключ Gemini / Claude / Qwen',
@@ -139,7 +133,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                     const Text(
                       'Вставьте API-ключ Gemini Flash. Без ключа прожарку моментально генерирует встроенный локальный движок Бишкека.',
                       style: TextStyle(
-                        color: Color(0xFF8E8E93),
+                        color: Color(0xFF9DB7BA),
                         fontSize: 12,
                         height: 1.35,
                       ),
@@ -152,7 +146,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                         hintText: 'AIzaSy...',
                         hintStyle: const TextStyle(color: Colors.white30, fontSize: 13),
                         filled: true,
-                        fillColor: const Color(0xFF2C2C2E),
+                        fillColor: const Color(0xFF21454D),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         border: OutlineInputBorder(
@@ -179,7 +173,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF9F0A),
+                          backgroundColor: const Color(0xFFF0B04A),
                           foregroundColor: Colors.black,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
@@ -200,21 +194,15 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: const Color(0xFF141416),
+                color: const Color(0xFF132D33),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: _roast != null
                       ? _roast!.verdictColor.withValues(alpha: 0.5)
-                      : const Color(0xFFFF453A).withValues(alpha: 0.3),
+                      : const Color(0xFFEC7A68).withValues(alpha: 0.3),
                   width: 1.5,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: (_roast?.verdictColor ?? const Color(0xFFFF453A)).withValues(alpha: 0.12),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
+
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,10 +214,10 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                         decoration: BoxDecoration(
-                          color: (_roast?.verdictColor ?? const Color(0xFFFF453A)).withValues(alpha: 0.15),
+                          color: (_roast?.verdictColor ?? const Color(0xFFEC7A68)).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: _roast?.verdictColor ?? const Color(0xFFFF453A),
+                            color: _roast?.verdictColor ?? const Color(0xFFEC7A68),
                             width: 1,
                           ),
                         ),
@@ -238,14 +226,14 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                           children: [
                             const Icon(
                               Icons.local_fire_department_rounded,
-                              color: Color(0xFFFF453A),
+                              color: Color(0xFFEC7A68),
                               size: 15,
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              _roast?.verdict ?? 'ТОКСИЧНЫЙ ОТЧЕТ',
+                              _roast?.verdict ?? 'Токсичный отчет',
                               style: TextStyle(
-                                color: _roast?.verdictColor ?? const Color(0xFFFF453A),
+                                color: _roast?.verdictColor ?? const Color(0xFFEC7A68),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 1.0,
@@ -259,7 +247,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                             ? '${_roast!.isFromApi ? "Gemini AI" : "Bishkek Engine"} • ${_roast!.toxicityScore}%'
                             : '',
                         style: const TextStyle(
-                          color: Color(0xFF8E8E93),
+                          color: Color(0xFF9DB7BA),
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -276,13 +264,13 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                           children: [
                             CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation(Color(0xFFFF9F0A)),
+                              valueColor: AlwaysStoppedAnimation(Color(0xFFF0B04A)),
                             ),
                             SizedBox(height: 16),
                             Text(
                               'Капибара анализирует твои чеки и готовит ядовитый панчлайн...',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xFF8E8E93), fontSize: 13),
+                              style: TextStyle(color: Color(0xFF9DB7BA), fontSize: 13),
                             ),
                           ],
                         ),
@@ -310,7 +298,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                           children: [
                             const Text(
                               'Шкала токсичности',
-                              style: TextStyle(color: Color(0xFF8E8E93), fontSize: 11),
+                              style: TextStyle(color: Color(0xFF9DB7BA), fontSize: 11),
                             ),
                             Text(
                               '${_roast!.toxicityScore} / 100',
@@ -328,7 +316,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                           child: LinearProgressIndicator(
                             value: _roast!.toxicityScore / 100.0,
                             minHeight: 6,
-                            backgroundColor: const Color(0xFF2C2C2E),
+                            backgroundColor: const Color(0xFF21454D),
                             valueColor: AlwaysStoppedAnimation(_roast!.verdictColor),
                           ),
                         ),
@@ -383,7 +371,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                         style: TextStyle(color: Colors.black, fontSize: 13, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF9F0A),
+                        backgroundColor: const Color(0xFFF0B04A),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),

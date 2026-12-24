@@ -17,32 +17,32 @@ class SavingsGoalsCard extends StatelessWidget {
 
   static final List<Map<String, String>> _insufficientMemes = [
     {
-      'tag': 'ФИНАНСОВОЕ ПИКЕ',
+      'tag': 'Финансовое пике',
       'meme': 'Брат, откуда бабки? На счету перекати-поле свистит и эхо гуляет!',
       'sub': 'Закинуть воздух в копилку пока не поддерживается Центральным Банком.',
     },
     {
-      'tag': 'КАЗНА ПУСТА',
+      'tag': 'Казна пуста',
       'meme': 'Ормон, в казне пусто! Денег нет, но вы держитесь и хорошего настроения.',
       'sub': 'Министр финансов объявил технический дефолт этой попытки.',
     },
     {
-      'tag': 'ДЕПРЕССИЯ БАНКОМАТА',
+      'tag': 'Депрессия банкомата',
       'meme': 'Банкомат посмотрел на твой баланс, тихо всхлипнул и попросил не тревожить его раненую душу.',
       'sub': 'Счет пуст, как желудок голодного студента в 3 часа ночи перед сессией.',
     },
     {
-      'tag': 'МАГИЯ ЗАПРЕЩЕНА',
+      'tag': 'Магия запрещена',
       'meme': 'У тебя на счете нет столько сомов! Колдовать цифры вне Хогвартса строго наказуемо!',
       'sub': 'Придется сначала закинуть наличку или попросить перевод.',
     },
     {
-      'tag': 'КРИК КАРТЫ',
+      'tag': 'Крик карты',
       'meme': 'Твоя карта орет: «Пощади, хозяин, я и так на нулевой диете держусь!»',
       'sub': 'Сначала пополни счет, потом копи на мечту.',
     },
     {
-      'tag': 'ФАТАЛЬНАЯ ОШИБКА 404',
+      'tag': 'Фатальная ошибка 404',
       'meme': 'Ошибка 404: Деньги не найдены. Они ушли в закат и не обещали вернуться.',
       'sub': 'Попробуйте перезагрузить реальность или дождаться зарплаты.',
     },
@@ -65,19 +65,13 @@ class SavingsGoalsCard extends StatelessWidget {
         insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF16161A),
+            color: const Color(0xFF17353C),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: AppColors.expense.withValues(alpha: 0.35),
               width: 1.2,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.expense.withValues(alpha: 0.25),
-                blurRadius: 30,
-                spreadRadius: 2,
-              ),
-            ],
+
           ),
           padding: const EdgeInsets.all(22),
           child: Column(
@@ -246,7 +240,7 @@ class SavingsGoalsCard extends StatelessWidget {
               physics: const ClampingScrollPhysics(),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1E).withValues(alpha: 0.98),
+                  color: const Color(0xFF17353C).withValues(alpha: 0.98),
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                 ),
@@ -415,7 +409,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     GlassContainer(
                       height: 52,
                       borderRadius: BorderRadius.circular(16),
-                      surfaceColor: isShort ? const Color(0xFF2C2C2E) : AppColors.iosBlue,
+                      surfaceColor: isShort ? const Color(0xFF21454D) : AppColors.iosBlue,
                       onTap: () {
                         final amt = double.tryParse(amountCtrl.text.replaceAll(',', '.')) ?? 0.0;
                         if (amt <= 0) return;
@@ -483,7 +477,7 @@ class SavingsGoalsCard extends StatelessWidget {
           physics: const ClampingScrollPhysics(),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E).withValues(alpha: 0.98),
+              color: const Color(0xFF17353C).withValues(alpha: 0.98),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
             ),
@@ -642,7 +636,7 @@ class SavingsGoalsCard extends StatelessWidget {
             return GlassContainer(
               padding: const EdgeInsets.fromLTRB(16, 16, 18, 16),
               borderRadius: BorderRadius.circular(18),
-              surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.65),
+              surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

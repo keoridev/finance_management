@@ -130,27 +130,15 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xF524272D),
-                    Color(0xFA14161A),
+                    Color(0xF521454D),
+                    Color(0xFA17353C),
                   ],
                 ),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.18),
                   width: 1.0,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                    spreadRadius: -2,
-                  ),
-                  BoxShadow(
-                    color: accentColor.withValues(alpha: 0.12),
-                    blurRadius: 20,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+
               ),
               child: Row(
                 children: [

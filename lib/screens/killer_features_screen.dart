@@ -68,20 +68,14 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
-          'КИЛЛЕР-ФИЧИ & WINTER ARC',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 13.5,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.1,
-          ),
+          'Капибара и Winter Arc',
         ),
       ),
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         children: [
           // Section 1: Convenient Features
-          _buildSectionHeader('УДОБНО • НА КАЖДЫЙ ДЕНЬ'),
+          _buildSectionHeader('Удобно • на каждый день'),
           const SizedBox(height: 10),
 
           // 1. Floating Capybara Chat Head
@@ -89,12 +83,12 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
             title: 'Плавающая Капибара (Chat Head)',
             subtitle:
                 'Появляется поверх MBank и Оптимы. Тапнул по капибаре — открывается мини-шторка ARC FINANCE для моментальной записи без переключения приложений.',
-            badge: (_floatingCapyEnabled && _canDrawOverlays) ? 'АКТИВНА' : (_canDrawOverlays ? 'ОТКЛ' : 'ТРЕБУЕТ ДОСТУП'),
-            badgeColor: (_floatingCapyEnabled && _canDrawOverlays) ? AppColors.capybaraAmber : const Color(0xFF8E8E93),
+            badge: (_floatingCapyEnabled && _canDrawOverlays) ? 'Активна' : (_canDrawOverlays ? 'Откл' : 'Требует доступ'),
+            badgeColor: (_floatingCapyEnabled && _canDrawOverlays) ? AppColors.capybaraAmber : const Color(0xFF9DB7BA),
             trailingWidget: Switch.adaptive(
               value: _floatingCapyEnabled && _canDrawOverlays,
               activeTrackColor: AppColors.capybaraAmber,
-              activeThumbColor: const Color(0xFF09090B),
+              activeThumbColor: const Color(0xFF0E2429),
               onChanged: (val) async {
                 if (val && !_canDrawOverlays) {
                   await WidgetLaunchService.requestOverlayPermission();
@@ -136,13 +130,13 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
           _buildFeatureCard(
             title: 'Капибара-фильтр (До оплаты)',
             subtitle:
-                'Перехватывает экран подтверждения перевода от 500 сом в MBank и маркетплейсах. Поверх экрана всплывает системное окно: «Точно переводим? А как же цель на $dreamGoalTitle?».',
-            badge: (widget.controller.capybaraFilterEnabled && _canDrawOverlays) ? 'АКТИВЕН' : (_canDrawOverlays ? 'ОТКЛ' : 'ТРЕБУЕТ ДОСТУП'),
-            badgeColor: (widget.controller.capybaraFilterEnabled && _canDrawOverlays) ? AppColors.capybaraAmber : const Color(0xFF8E8E93),
+                'Перехватывает экран подтверждения перевода от 50 сом в MBank и маркетплейсах. Поверх экрана всплывает системное окно: «Точно переводим? А как же цель на $dreamGoalTitle?».',
+            badge: (widget.controller.capybaraFilterEnabled && _canDrawOverlays) ? 'Активен' : (_canDrawOverlays ? 'Откл' : 'Требует доступ'),
+            badgeColor: (widget.controller.capybaraFilterEnabled && _canDrawOverlays) ? AppColors.capybaraAmber : const Color(0xFF9DB7BA),
             trailingWidget: Switch.adaptive(
               value: widget.controller.capybaraFilterEnabled && _canDrawOverlays,
               activeTrackColor: AppColors.capybaraAmber,
-              activeThumbColor: const Color(0xFF09090B),
+              activeThumbColor: const Color(0xFF0E2429),
               onChanged: (val) async {
                 if (val && !_canDrawOverlays) {
                   await WidgetLaunchService.requestOverlayPermission();
@@ -161,7 +155,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
             title: 'Парсер буфера обмена',
             subtitle:
                 'Моментально ловит скопированные суммы от друзей («Закинь 1200 сом за обед») и выдает быстрое Toast-действие.',
-            badge: 'РАБОТАЕТ',
+            badge: 'Работает',
             badgeColor: AppColors.capybaraAmber,
             customAction: Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -214,10 +208,10 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.document_scanner_rounded, size: 16, color: Color(0xFF09090B)),
+                  icon: const Icon(Icons.document_scanner_rounded, size: 16, color: Color(0xFF0E2429)),
                   label: const Text(
                     'Запустить AR-сканер чеков',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF09090B), fontWeight: FontWeight.w800),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF0E2429), fontWeight: FontWeight.w800),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.capybaraAmber,
@@ -232,7 +226,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
           const SizedBox(height: 24),
 
           // Section 2: Winter Arc & Savage Discipline
-          _buildSectionHeader('МЕМНО И КРУТО • ДЛЯ WINTER ARC'),
+          _buildSectionHeader('Мемно и круто • для Winter Arc'),
           const SizedBox(height: 10),
 
           // Hardcore Social Blocker
@@ -240,12 +234,12 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
             title: 'Блокиратор соцсетей (Hardcore Dictator)',
             subtitle:
                 'Использует системные права AccessibilityService: при открытии Instagram, TikTok, YouTube показывает строгий полноэкранный экран Капибары-Диктатора поверх приложения. Никаких продлений на 15–20 минут! Доступ закрыт, пока не сделаешь 20 подтягиваний в ARC Finance или не закроешь соцсеть.',
-            badge: _socialBlockerEnabled ? 'ЖЕСТКИЙ ДИКТАТОР' : 'ОТКЛ',
-            badgeColor: _socialBlockerEnabled ? AppColors.capybaraAmber : const Color(0xFF8E8E93),
+            badge: _socialBlockerEnabled ? 'Жесткий диктатор' : 'Откл',
+            badgeColor: _socialBlockerEnabled ? AppColors.capybaraAmber : const Color(0xFF9DB7BA),
             trailingWidget: Switch.adaptive(
               value: _socialBlockerEnabled,
               activeTrackColor: AppColors.capybaraAmber,
-              activeThumbColor: const Color(0xFF09090B),
+              activeThumbColor: const Color(0xFF0E2429),
               onChanged: (val) async {
                 if (val) {
                   final isAccess =
@@ -334,12 +328,12 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
             title: 'Гео-шейминг (Bishkek Danger Zones)',
             subtitle:
                 'Завис около Фаизы или в Дордой Плазе? Телефон жестко завибрирует и выдаст пуш: «Я всё вижу. Убери кошелек, мы копим на Mac M3!».',
-            badge: GeoshameService.isEnabled ? 'РАДАР АКТИВЕН' : 'ОТКЛ',
-            badgeColor: GeoshameService.isEnabled ? AppColors.capybaraAmber : const Color(0xFF8E8E93),
+            badge: GeoshameService.isEnabled ? 'Радар активен' : 'Откл',
+            badgeColor: GeoshameService.isEnabled ? AppColors.capybaraAmber : const Color(0xFF9DB7BA),
             trailingWidget: Switch.adaptive(
               value: GeoshameService.isEnabled,
               activeTrackColor: AppColors.capybaraAmber,
-              activeThumbColor: const Color(0xFF09090B),
+              activeThumbColor: const Color(0xFF0E2429),
               onChanged: (val) {
                 GeoshameService.setEnabled(val);
                 setState(() {});
@@ -405,7 +399,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
             title: 'Спортивный штраф за срыв',
             subtitle:
                 'Трата превышает лимит на «Развлечения»? Транзакция одобрится, но капибара назначит 25 подтягиваний на турнике или 50 отжиманий для спасения стрика.',
-            badge: 'СТРИТЛИФТИНГ',
+            badge: 'Стритлифтинг',
             badgeColor: AppColors.capybaraAmber,
             customAction: Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -427,10 +421,10 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
                       controller: widget.controller,
                     );
                   },
-                  icon: const Icon(Icons.fitness_center_rounded, size: 16, color: Color(0xFF09090B)),
+                  icon: const Icon(Icons.fitness_center_rounded, size: 16, color: Color(0xFF0E2429)),
                   label: const Text(
                     'Демонстрация штрафа (25 подтягиваний)',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF09090B), fontWeight: FontWeight.w800),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF0E2429), fontWeight: FontWeight.w800),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.capybaraAmber,
@@ -449,7 +443,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
             title: 'Нейро-прожарка (AI Roast)',
             subtitle:
                 'Токсичный воскресный отчет. Отправляет твои чеки в Gemini или встроенный бишкекский сленг-движок и жестко разносит за такси, лагманы и шоппинг.',
-            badge: 'ТОКСИК-МОД',
+            badge: 'Токсик-мод',
             badgeColor: AppColors.capybaraAmber,
             customAction: Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -469,7 +463,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
                     style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1B1B1F),
+                    backgroundColor: const Color(0xFF21454D),
                     side: BorderSide(color: AppColors.capybaraAmber.withValues(alpha: 0.45)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     elevation: 0,
@@ -489,7 +483,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
     return Text(
       title,
       style: const TextStyle(
-        color: Color(0xFF8E8E93),
+        color: Color(0xFF9DB7BA),
         fontSize: 11,
         fontWeight: FontWeight.w800,
         letterSpacing: 1.2,
@@ -508,19 +502,13 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF131316),
+        color: const Color(0xFF17353C),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
           width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -616,7 +604,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
         decoration: BoxDecoration(
-          color: const Color(0xFF141418),
+          color: const Color(0xFF132D33),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
         ),
@@ -710,7 +698,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
                 child: const Text(
                   'Понятно, всё настроено',
                   style: TextStyle(
-                    color: Color(0xFF09090B),
+                    color: Color(0xFF0E2429),
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
                   ),

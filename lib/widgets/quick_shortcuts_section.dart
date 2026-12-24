@@ -54,7 +54,7 @@ class QuickShortcutsSection extends StatelessWidget {
       builder: (ctx) {
         return Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E).withValues(alpha: 0.96),
+            color: const Color(0xFF17353C).withValues(alpha: 0.96),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
           ),
@@ -207,79 +207,26 @@ class QuickShortcutsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: AppColors.capybaraAmber.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.bolt_rounded,
-                      size: 14,
-                      color: AppColors.capybaraAmber,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Быстрые платежи в 1 тап',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                ],
+            const Expanded(
+              child: Text(
+                'Записать в один тап',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: () => _showConfigureModal(context),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.tune_rounded,
-                      size: 13,
-                      color: Colors.white.withValues(alpha: 0.8),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Настроить',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            TextButton(
+              onPressed: () => _showConfigureModal(context),
+              child: const Text('Настроить'),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 4),
 
         if (list.isEmpty)
           _buildEmptyState(context)
@@ -316,7 +263,7 @@ class QuickShortcutsSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E).withValues(alpha: 0.6),
+          color: const Color(0xFF17353C).withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: AppColors.capybaraAmber.withValues(alpha: 0.25),
@@ -432,54 +379,28 @@ class _ShortcutPillButton extends StatelessWidget {
         onTap: onTap,
         onLongPress: onLongPress,
         child: GlassContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          borderRadius: BorderRadius.circular(15),
-          surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.78),
-          borderColor: shortcut.color.withValues(alpha: 0.22),
-          borderWidth: 1.0,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          borderRadius: BorderRadius.circular(24),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: shortcut.color.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: shortcut.color.withValues(alpha: 0.35),
-                    width: 0.8,
-                  ),
-                ),
-                child: Icon(shortcut.icon, color: shortcut.color, size: 14),
-              ),
+              Icon(shortcut.icon, color: shortcut.color, size: 18),
               const SizedBox(width: 8),
-
-              // Title
               Text(
                 shortcut.title,
                 style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
                   color: Colors.white,
-                  letterSpacing: -0.1,
                 ),
               ),
-              const SizedBox(width: 7),
-
-              // Amount badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: shortcut.color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  CurrencyFormatter.format(shortcut.amount),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: shortcut.color,
-                  ),
+              const SizedBox(width: 8),
+              Text(
+                CurrencyFormatter.format(shortcut.amount),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
               ),
             ],
@@ -732,7 +653,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E).withValues(alpha: 0.97),
+        color: const Color(0xFF17353C).withValues(alpha: 0.97),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
@@ -904,7 +825,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1C1C1E),
+                      color: const Color(0xFF17353C),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _selectedColor.withValues(alpha: 0.4),
@@ -1208,13 +1129,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                     colors: [AppColors.capybaraAmber, AppColors.capybaraGold],
                   ),
                   borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.capybaraAmber.withValues(alpha: 0.35),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+
                 ),
                 child: const Center(
                   child: Row(
@@ -1222,7 +1137,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                     children: [
                       Icon(
                         Icons.add_rounded,
-                        color: Color(0xFF161412),
+                        color: Color(0xFF0E2429),
                         size: 20,
                       ),
                       SizedBox(width: 6),
@@ -1231,7 +1146,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF161412),
+                          color: Color(0xFF0E2429),
                         ),
                       ),
                     ],

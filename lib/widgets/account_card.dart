@@ -23,11 +23,8 @@ class AccountCard extends StatelessWidget {
       width: 170,
       padding: const EdgeInsets.all(14),
       borderRadius: BorderRadius.circular(18),
-      surfaceColor: isSelected
-          ? const Color(0xFF2C2C2E).withValues(alpha: 0.9)
-          : const Color(0xFF1C1C1E).withValues(alpha: 0.6),
-      borderColor: isSelected ? AppColors.iosBlue : Colors.white.withValues(alpha: 0.12),
-      borderWidth: isSelected ? 1.5 : 0.8,
+      borderColor: isSelected ? AppColors.primary : null,
+      borderWidth: 2,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -55,7 +52,7 @@ class AccountCard extends StatelessWidget {
                       child: Text(
                         account.bankName,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
@@ -69,11 +66,10 @@ class AccountCard extends StatelessWidget {
               if (account.lastDigits != null) ...[
                 const SizedBox(width: 6),
                 Text(
-                  '• ${account.lastDigits}',
+                  account.lastDigits!,
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: AppColors.textMuted,
-                    fontFamily: 'monospace',
                   ),
                 ),
               ],
@@ -86,7 +82,7 @@ class AccountCard extends StatelessWidget {
               Text(
                 account.name,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
@@ -101,7 +97,7 @@ class AccountCard extends StatelessWidget {
                   amount: account.balance,
                   currency: account.currency,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                     letterSpacing: -0.3,

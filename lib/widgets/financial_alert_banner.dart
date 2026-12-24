@@ -35,7 +35,7 @@ class _FinancialAlertBannerState extends State<FinancialAlertBanner> {
           child: GlassContainer(
             padding: const EdgeInsets.all(14),
             borderRadius: BorderRadius.circular(20),
-            surfaceColor: const Color(0xFF1C1510).withValues(alpha: 0.94),
+            surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.94),
             borderColor: accentColor.withValues(alpha: 0.45),
             borderWidth: 1.2,
             child: Column(

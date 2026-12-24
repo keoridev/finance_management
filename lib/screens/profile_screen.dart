@@ -69,7 +69,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       SnackBar(
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
-        backgroundColor: const Color(0xFF1E1A16),
+        backgroundColor: const Color(0xFF17353C),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: AppColors.income, width: 1),
@@ -105,12 +105,6 @@ class _ProfileScreenState extends State<ProfileScreen>
         appBar: AppBar(
           title: const Text(
             'Профиль',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.4,
-              color: Colors.white,
-            ),
           ),
           actions: [
             IconButton(
@@ -145,7 +139,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 GlassContainer(
                   padding: const EdgeInsets.all(20),
                   borderRadius: BorderRadius.circular(26),
-                  surfaceColor: const Color(0xFF181512).withValues(alpha: 0.88),
+                  surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.88),
                   borderColor: AppColors.capybaraAmber.withValues(alpha: 0.35),
                   borderWidth: 1.3,
                   child: Column(
@@ -159,13 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(color: healthColor, width: 2.5),
-                            boxShadow: [
-                              BoxShadow(
-                                color: healthColor.withValues(alpha: 0.45),
-                                blurRadius: 22,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
+
                           ),
                           child: ClipOval(
                             child: Image.asset(
@@ -212,7 +200,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ),
                             const SizedBox(width: 5),
                             Text(
-                              'ЗДОРОВЬЕ $health%',
+                              'Здоровье $health%',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w900,
@@ -283,15 +271,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                               end: Alignment.bottomRight,
                             ),
                             borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.capybaraAmber.withValues(
-                                  alpha: 0.35,
-                                ),
-                                blurRadius: 12,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
+
                           ),
                           child: const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -299,15 +279,15 @@ class _ProfileScreenState extends State<ProfileScreen>
                               Icon(
                                 Icons.add_rounded,
                                 size: 16,
-                                color: Color(0xFF161412),
+                                color: Color(0xFF0E2429),
                               ),
                               SizedBox(width: 6),
                               Text(
-                                'Пополнить копилку (+100 сом) и укрепить здоровье',
+                                'Отложить 100 сом в копилку',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF161412),
+                                  color: Color(0xFF0E2429),
                                 ),
                               ),
                             ],
@@ -330,7 +310,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     vertical: 14,
                   ),
                   borderRadius: BorderRadius.circular(22),
-                  surfaceColor: const Color(0xFF181512).withValues(alpha: 0.88),
+                  surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.88),
                   borderColor: AppColors.capybaraAmber.withValues(alpha: 0.25),
                   borderWidth: 1.0,
                   onTap: () {
@@ -392,7 +372,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     vertical: 14,
                   ),
                   borderRadius: BorderRadius.circular(22),
-                  surfaceColor: const Color(0xFF181512).withValues(alpha: 0.88),
+                  surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.88),
                   borderColor: AppColors.capybaraAmber.withValues(alpha: 0.25),
                   borderWidth: 1.0,
                   onTap: () {
@@ -462,8 +442,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                     vertical: 14,
                   ),
                   borderRadius: BorderRadius.circular(22),
-                  surfaceColor: const Color(0xFF181512).withValues(alpha: 0.88),
-                  borderColor: const Color(0xFF00C7BE).withValues(alpha: 0.35),
+                  surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.88),
+                  borderColor: const Color(0xFF7FC4CE).withValues(alpha: 0.35),
                   borderWidth: 1.2,
                   onTap: () {
                     HapticFeedback.lightImpact();
@@ -481,13 +461,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF00C7BE).withValues(alpha: 0.16),
+                          color: const Color(0xFF7FC4CE).withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.bolt_rounded,
                           size: 20,
-                          color: Color(0xFF00C7BE),
+                          color: Color(0xFF7FC4CE),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -498,7 +478,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                             const Row(
                               children: [
                                 Text(
-                                  'Киллер-фичи & Winter Arc',
+                                  'Капибара и Winter Arc',
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
@@ -511,7 +491,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   style: TextStyle(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
-                                    color: Color(0xFF00C7BE),
+                                    color: Color(0xFF7FC4CE),
                                   ),
                                 ),
                               ],
@@ -544,8 +524,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                     vertical: 14,
                   ),
                   borderRadius: BorderRadius.circular(22),
-                  surfaceColor: const Color(0xFF181512).withValues(alpha: 0.88),
-                  borderColor: const Color(0xFFFF453A).withValues(alpha: 0.35),
+                  surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.88),
+                  borderColor: const Color(0xFFEC7A68).withValues(alpha: 0.35),
                   borderWidth: 1.2,
                   onTap: () {
                     HapticFeedback.lightImpact();
@@ -562,13 +542,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF453A).withValues(alpha: 0.16),
+                          color: const Color(0xFFEC7A68).withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.local_fire_department_rounded,
                           size: 20,
-                          color: Color(0xFFFF453A),
+                          color: Color(0xFFEC7A68),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -577,7 +557,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Нейро-прожарка (AI Roast)',
+                              'AI-прожарка',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -613,7 +593,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 GlassContainer(
                   padding: const EdgeInsets.all(18),
                   borderRadius: BorderRadius.circular(22),
-                  surfaceColor: const Color(0xFF161412).withValues(alpha: 0.85),
+                  surfaceColor: const Color(0xFF0E2429).withValues(alpha: 0.85),
                   borderColor: AppColors.capybaraAmber.withValues(alpha: 0.25),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -704,7 +684,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         minChildSize: 0.5,
         builder: (_, scrollController) => Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF141417),
+            color: Color(0xFF132D33),
             borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
           ),
           padding: const EdgeInsets.all(18),

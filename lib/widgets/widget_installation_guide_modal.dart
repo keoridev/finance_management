@@ -27,7 +27,7 @@ class _WidgetInstallationGuideModalState extends State<WidgetInstallationGuideMo
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF141416).withValues(alpha: 0.98),
+        color: const Color(0xFF132D33).withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.12),
@@ -116,7 +116,7 @@ class _WidgetInstallationGuideModalState extends State<WidgetInstallationGuideMo
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
-                          color: _selectedPlatform == 0 ? const Color(0xFF2C2C2E) : Colors.transparent,
+                          color: _selectedPlatform == 0 ? const Color(0xFF21454D) : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: _selectedPlatform == 0
                               ? [
@@ -164,7 +164,7 @@ class _WidgetInstallationGuideModalState extends State<WidgetInstallationGuideMo
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
-                          color: _selectedPlatform == 1 ? const Color(0xFF2C2C2E) : Colors.transparent,
+                          color: _selectedPlatform == 1 ? const Color(0xFF21454D) : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: _selectedPlatform == 1
                               ? [
@@ -242,10 +242,10 @@ class _WidgetInstallationGuideModalState extends State<WidgetInstallationGuideMo
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF9F0A).withValues(alpha: 0.12),
+                  color: const Color(0xFFF0B04A).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFFFF9F0A).withValues(alpha: 0.35),
+                    color: const Color(0xFFF0B04A).withValues(alpha: 0.35),
                     width: 0.8,
                   ),
                 ),
@@ -254,14 +254,14 @@ class _WidgetInstallationGuideModalState extends State<WidgetInstallationGuideMo
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.bolt_rounded, size: 16, color: Color(0xFFFF9F0A)),
+                        Icon(Icons.bolt_rounded, size: 16, color: Color(0xFFF0B04A)),
                         SizedBox(width: 6),
                         Text(
                           'Быстрая установка в 1 тап (Android 8.0+)',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFFFF9F0A),
+                            color: Color(0xFFF0B04A),
                           ),
                         ),
                       ],
@@ -468,7 +468,7 @@ class _WidgetInstallationGuideModalState extends State<WidgetInstallationGuideMo
         ),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: const Color(0xFFFF9F0A)),
+            Icon(icon, size: 16, color: const Color(0xFFF0B04A)),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -483,7 +483,7 @@ class _WidgetInstallationGuideModalState extends State<WidgetInstallationGuideMo
             const Icon(
               Icons.add_circle_outline_rounded,
               size: 16,
-              color: Color(0xFFFF9F0A),
+              color: Color(0xFFF0B04A),
             ),
           ],
         ),

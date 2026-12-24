@@ -197,7 +197,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF09090B),
+      backgroundColor: const Color(0xFF0E2429),
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _navigateToMain,
@@ -415,24 +415,13 @@ class _SplashScreenState extends State<SplashScreen>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8.5),
           decoration: BoxDecoration(
-            color: const Color(0xFF141418),
+            color: const Color(0xFF132D33),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: AppColors.capybaraAmber.withValues(alpha: 0.40),
               width: 1.0,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.4),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-              BoxShadow(
-                color: AppColors.capybaraAmber.withValues(alpha: 0.08),
-                blurRadius: 12,
-                offset: const Offset(0, 0),
-              ),
-            ],
+
           ),
           child: Text(
             _currentThought,
@@ -510,7 +499,7 @@ class _SplashScreenState extends State<SplashScreen>
         border: Border.all(
           color: isTop
               ? AppColors.capybaraAmber.withValues(alpha: 0.8)
-              : const Color(0xFF30D158).withValues(alpha: 0.3 * opacity),
+              : const Color(0xFF8BD3A0).withValues(alpha: 0.3 * opacity),
           width: isTop ? 1.2 : 0.8,
         ),
         boxShadow: isTop
@@ -567,13 +556,7 @@ class _SplashScreenState extends State<SplashScreen>
             Color(0xFFC48200),
           ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.capybaraAmber.withValues(alpha: 0.5),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
+
       ),
       child: const Center(
         child: Text(

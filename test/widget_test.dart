@@ -164,7 +164,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Настройки и Инструменты'), findsOneWidget);
+    expect(find.text('Настройки'), findsOneWidget);
     expect(find.text('Курсы валют (НБКР)'), findsOneWidget);
     expect(find.text('Виджеты на рабочий стол'), findsOneWidget);
     expect(find.text('Банки и счета'), findsOneWidget);

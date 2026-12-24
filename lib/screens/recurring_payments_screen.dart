@@ -30,7 +30,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
         builder: (context, setState) {
           return Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF141417),
+              color: const Color(0xFF132D33),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
@@ -255,18 +255,13 @@ class RecurringPaymentsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF09090B),
+      backgroundColor: const Color(0xFF0E2429),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF09090B),
+        backgroundColor: const Color(0xFF0E2429),
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
           'Подписки и платежи',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
         ),
         actions: [
           IconButton(
@@ -293,7 +288,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
               GlassContainer(
                 padding: const EdgeInsets.all(20),
                 borderRadius: BorderRadius.circular(22),
-                surfaceColor: const Color(0xFF141416),
+                surfaceColor: const Color(0xFF132D33),
                 borderColor: AppColors.capybaraAmber.withValues(alpha: 0.22),
                 borderWidth: 1.1,
                 child: Row(
@@ -374,7 +369,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                 GlassContainer(
                   padding: const EdgeInsets.all(32),
                   borderRadius: BorderRadius.circular(20),
-                  surfaceColor: const Color(0xFF141416),
+                  surfaceColor: const Color(0xFF132D33),
                   borderColor: Colors.white.withValues(alpha: 0.08),
                   child: const Center(
                     child: Text(
@@ -402,7 +397,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                     return GlassContainer(
                       padding: const EdgeInsets.all(16),
                       borderRadius: BorderRadius.circular(20),
-                      surfaceColor: const Color(0xFF141416),
+                      surfaceColor: const Color(0xFF132D33),
                       borderColor: Colors.white.withValues(alpha: 0.08),
                       child: Column(
                         children: [

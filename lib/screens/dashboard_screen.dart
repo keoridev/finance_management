@@ -4,14 +4,12 @@ import 'package:flutter/services.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
-import '../models/transaction_type.dart';
 import '../widgets/account_card.dart';
 import '../widgets/add_bank_account_modal.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/glass_skeleton.dart';
-import '../widgets/transaction_success_overlay.dart';
-import '../widgets/transaction_tile.dart';
+import '../widgets/transaction_group.dart';
 import '../widgets/quick_shortcuts_section.dart';
 import 'killer_features_screen.dart';
 import 'mbank_sync_screen.dart';
@@ -110,11 +108,6 @@ class _DashboardScreenState extends State<DashboardScreen>
         appBar: AppBar(
           title: const Text(
             'Загрузка...',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
           ),
         ),
         body: const DashboardSkeleton(),
@@ -124,36 +117,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        titleSpacing: 12,
+        titleSpacing: 16,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  width: 0.8,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.iosBlue.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.asset(
-                  'assets/images/app_logo.jpg',
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
             Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,20 +128,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                 children: [
                   const Text(
                     'Финансы',
-                    style: TextStyle(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.4,
-                      color: Colors.white,
-                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     monthName,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: Colors.white.withValues(alpha: 0.5),
+                    style: const TextStyle(
+                      fontFamily: 'GolosText',
+                      letterSpacing: 0,
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
                       fontWeight: FontWeight.w400,
                     ),
                     maxLines: 1,
@@ -194,8 +157,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             tooltip: 'Подписки и регулярные платежи',
             icon: const Icon(
               Icons.autorenew_rounded,
-              color: AppColors.capybaraAmber,
-              size: 21,
+              color: AppColors.textLight,
+              size: 22,
             ),
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -210,11 +173,11 @@ class _DashboardScreenState extends State<DashboardScreen>
           IconButton(
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.all(6),
-            tooltip: 'AR-сканер чеков (Vision AI)',
+            tooltip: 'Сканер чеков',
             icon: const Icon(
               Icons.document_scanner_rounded,
-              color: Color(0xFF00C7BE),
-              size: 21,
+              color: AppColors.textLight,
+              size: 22,
             ),
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -228,10 +191,10 @@ class _DashboardScreenState extends State<DashboardScreen>
           IconButton(
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.all(6),
-            tooltip: 'Киллер-фичи & Winter Arc',
+            tooltip: 'Капибара и Winter Arc',
             icon: const Icon(
               Icons.bolt_rounded,
-              color: Color(0xFF00C7BE),
+              color: AppColors.textLight,
               size: 22,
             ),
             onPressed: () {
@@ -250,7 +213,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.all(6),
             tooltip: 'Настройки и виджеты',
-            icon: const Icon(Icons.tune_rounded, color: Colors.white, size: 21),
+            icon: const Icon(Icons.tune_rounded, color: AppColors.textLight, size: 22),
             onPressed: () {
               HapticFeedback.lightImpact();
               Navigator.of(context).push(
@@ -268,7 +231,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
       body: RefreshIndicator(
         color: Colors.white,
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: const Color(0xFF17353C),
         onRefresh: () async {
           HapticFeedback.lightImpact();
           await widget.controller.simulateLoading();
@@ -341,10 +304,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                         child: Text(
                           'Мои банки и счета',
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
-                            letterSpacing: -0.3,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -353,8 +315,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          InkWell(
-                            onTap: () {
+                          TextButton(
+                            onPressed: () {
                               HapticFeedback.lightImpact();
                               Navigator.of(context).push(
                                 CupertinoPageRoute(
@@ -362,67 +324,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 ),
                               );
                             },
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF00C7BE).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: const Color(0xFF00C7BE).withValues(alpha: 0.4),
-                                ),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.sync_rounded,
-                                    size: 13,
-                                    color: Color(0xFF00C7BE),
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'MBank Авто',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF00C7BE),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          InkWell(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              AddBankAccountModal.show(context, widget.controller);
-                            },
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.add_rounded,
-                                  size: 14,
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'Добавить',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white.withValues(alpha: 0.8),
-                                  ),
-                                ),
-                              ],
-                            ),
+                            child: const Text('Импорт MBank'),
                           ),
                         ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 4),
                   SizedBox(
                     height: 120,
                     child: ListView.separated(
@@ -441,11 +349,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                               width: 110,
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.04),
+                                color: AppColors.surfaceSubtle,
                                 borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.08),
-                                ),
                               ),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -457,9 +362,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    'Свой банк',
+                                    'Добавить',
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: Colors.white.withValues(alpha: 0.8),
                                     ),
@@ -515,29 +420,21 @@ class _DashboardScreenState extends State<DashboardScreen>
                         child: Text(
                           'Последние операции',
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
-                            letterSpacing: -0.3,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      InkWell(
-                        onTap: () {
+                      TextButton(
+                        onPressed: () {
                           HapticFeedback.selectionClick();
                           widget.onSeeAllTransactions();
                         },
-                        child: Text(
-                          'Все операции',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white.withValues(alpha: 0.8),
-                          ),
-                        ),
+                        child: const Text('Все операции'),
                       ),
                     ],
                   ),
@@ -554,70 +451,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                     )
                   else
-                    ...recentTransactions.map((tx) {
-                      final category = widget.controller.getCategoryById(tx.categoryId);
-                      final account = widget.controller.getAccountById(tx.accountId);
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: TransactionTile(
-                          transaction: tx,
-                          category: category,
-                          account: account,
-                          onDelete: () {
-                            final deletedTx = tx;
-                            widget.controller.deleteTransaction(tx.id);
-                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                backgroundColor: const Color(0xFF1C1C1E),
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
-                                ),
-                                content: Row(
-                                  children: [
-                                    const Icon(Icons.archive_outlined, color: Color(0xFFFF9F0A), size: 20),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        '«${deletedTx.title}» в архиве',
-                                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                action: SnackBarAction(
-                                  label: 'ВЕРНУТЬ',
-                                  textColor: const Color(0xFFFF9F0A),
-                                  onPressed: () {
-                                    HapticFeedback.mediumImpact();
-                                    widget.controller.restoreTransaction(deletedTx.id);
-                                  },
-                                ),
-                                duration: const Duration(seconds: 4),
-                              ),
-                            );
-                          },
-                          onDuplicate: () {
-                            widget.controller.duplicateTransaction(tx);
-                            TransactionSuccessOverlay.show(
-                              context,
-                              title: 'Операция повторена',
-                              amount: tx.amount,
-                              bankName: account?.bankName ?? '',
-                              isIncome: tx.type == TransactionType.income,
-                            );
-                          },
-                        ),
-                      );
-                    }),
+                    TransactionGroup(
+                      controller: widget.controller,
+                      transactions: recentTransactions,
+                      showDate: true,
+                    ),
                 ],
               ),
             ),
-            const SizedBox(height: 80),
+            const SizedBox(height: 110),
           ],
         ),
       ),

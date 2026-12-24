@@ -46,7 +46,7 @@ class BudgetProgressCard extends StatelessWidget {
     return GlassContainer(
       padding: const EdgeInsets.all(16),
       borderRadius: BorderRadius.circular(18),
-      surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.65),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
       borderColor: isExceeded
           ? AppColors.expense.withValues(alpha: 0.5)
           : (isWarning ? AppColors.iosOrange.withValues(alpha: 0.35) : null),

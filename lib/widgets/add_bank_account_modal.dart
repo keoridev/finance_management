@@ -54,7 +54,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
     AppColors.iosOrange,
     AppColors.iosRed,
     AppColors.iosTeal,
-    Color(0xFF2C2C2E), // Apple Dark Titanium
+    Color(0xFF21454D), // Apple Dark Titanium
   ];
 
   @override
@@ -122,7 +122,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E).withValues(alpha: 0.95),
+        color: const Color(0xFF17353C).withValues(alpha: 0.95),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),

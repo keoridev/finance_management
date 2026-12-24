@@ -116,7 +116,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF1C1C1E),
+          backgroundColor: const Color(0xFF17353C),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: const BorderSide(color: AppColors.income, width: 1),
@@ -166,7 +166,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
       SnackBar(
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: const Color(0xFF17353C),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
@@ -209,12 +209,6 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         elevation: 0,
         title: const Text(
           'Синхронизация MBank',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
-            color: Colors.white,
-          ),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: Colors.white),
@@ -277,8 +271,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   /// Primary Gateway: Accessibility Service (screen-level view node reader)
   Widget _buildAccessibilityGatewayCard() {
     final isEnabled = _isAccessibilityEnabled;
-    const accentColor = Color(0xFF00C7BE); // Premium Cupertino Teal
-    final statusColor = isEnabled ? AppColors.income : const Color(0xFFFF9F0A);
+    const accentColor = Color(0xFF7FC4CE); // Premium Cupertino Teal
+    final statusColor = isEnabled ? AppColors.income : const Color(0xFFF0B04A);
 
     return Container(
       decoration: BoxDecoration(
@@ -287,8 +281,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF142426).withValues(alpha: 0.95),
-            const Color(0xFF121A1C).withValues(alpha: 0.95),
+            const Color(0xFF17353C).withValues(alpha: 0.95),
+            const Color(0xFF17353C).withValues(alpha: 0.95),
           ],
         ),
         border: Border.all(
@@ -297,13 +291,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               : accentColor.withValues(alpha: 0.35),
           width: 1.3,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: accentColor.withValues(alpha: 0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
-          ),
-        ],
+
       ),
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -437,7 +425,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               icon: Icon(
                 isEnabled ? Icons.tune_rounded : Icons.accessibility_new_rounded,
                 size: 18,
-                color: const Color(0xFF161412),
+                color: const Color(0xFF0E2429),
               ),
               label: Text(
                 isEnabled
@@ -446,7 +434,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                 style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF161412),
+                  color: Color(0xFF0E2429),
                 ),
               ),
               style: ElevatedButton.styleFrom(
@@ -488,7 +476,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   /// Feature 1: Pre-transaction Capybara-Filter (SYSTEM_ALERT_WINDOW)
   Widget _buildCapybaraFilterCard() {
     final isOverlayGranted = _canDrawOverlays;
-    const accentColor = Color(0xFFFF9F0A); // Apple Amber / Gold
+    const accentColor = Color(0xFFF0B04A); // Apple Amber / Gold
     final statusColor = isOverlayGranted ? AppColors.income : accentColor;
     final dreamGoal = widget.controller.savingsGoals.isNotEmpty
         ? widget.controller.savingsGoals.first.title
@@ -501,8 +489,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF261C14).withValues(alpha: 0.95),
-            const Color(0xFF1A1412).withValues(alpha: 0.95),
+            const Color(0xFF17353C).withValues(alpha: 0.95),
+            const Color(0xFF17353C).withValues(alpha: 0.95),
           ],
         ),
         border: Border.all(
@@ -511,13 +499,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               : accentColor.withValues(alpha: 0.35),
           width: 1.3,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: accentColor.withValues(alpha: 0.1),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
-          ),
-        ],
+
       ),
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -631,7 +613,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
 
           // Detailed Explanation
           Text(
-            'Сервис перехватывает экран подтверждения ДО того, как деньги уйдут со счёта. Если вы совершаете перевод или оформляете заказ в MBank, Optima или Wildberries на сумму от 500 сом, поверх экрана всплывает системное окно: «Точно переводим? А как же цель на $dreamGoal?». Кнопка «Подумать ещё» нажимает кнопку Назад и отменяет платеж!',
+            'Сервис перехватывает экран подтверждения ДО того, как деньги уйдут со счёта. Если вы совершаете перевод или оформляете заказ в MBank, Optima или Wildberries на сумму от 50 сом, поверх экрана всплывает системное окно: «Точно переводим? А как же цель на $dreamGoal?». Кнопка «Подумать ещё» нажимает кнопку Назад и отменяет платеж!',
             style: TextStyle(
               fontSize: 12,
               color: Colors.white.withValues(alpha: 0.85),
@@ -670,7 +652,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               icon: Icon(
                 isOverlayGranted ? Icons.check_circle_rounded : Icons.open_in_new_rounded,
                 size: 18,
-                color: const Color(0xFF161412),
+                color: const Color(0xFF0E2429),
               ),
               label: Text(
                 isOverlayGranted
@@ -679,7 +661,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF161412),
+                  color: Color(0xFF0E2429),
                 ),
               ),
               style: ElevatedButton.styleFrom(
@@ -698,8 +680,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   /// Feature 2: Shadow Balance Scraping (Bank Home / Dashboard)
   Widget _buildShadowScrapingCard() {
     final isEnabled = _isAccessibilityEnabled;
-    const accentColor = Color(0xFF00C7BE);
-    final statusColor = isEnabled ? AppColors.income : const Color(0xFFFF9F0A);
+    const accentColor = Color(0xFF7FC4CE);
+    final statusColor = isEnabled ? AppColors.income : const Color(0xFFF0B04A);
 
     return Container(
       decoration: BoxDecoration(
@@ -708,8 +690,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF122224).withValues(alpha: 0.95),
-            const Color(0xFF10191B).withValues(alpha: 0.95),
+            const Color(0xFF17353C).withValues(alpha: 0.95),
+            const Color(0xFF17353C).withValues(alpha: 0.95),
           ],
         ),
         border: Border.all(
@@ -718,13 +700,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               : accentColor.withValues(alpha: 0.35),
           width: 1.3,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: accentColor.withValues(alpha: 0.1),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
-          ),
-        ],
+
       ),
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -778,7 +754,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: const Text(
-                            'АВТОСВЕРКА',
+                            'Автосверка',
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
@@ -850,11 +826,11 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   /// Secondary Gateway: Notification Listener (Push Interceptor)
   Widget _buildNotificationListenerCard() {
     final isEnabled = _isListenerEnabled;
-    final color = isEnabled ? AppColors.income : const Color(0xFFFF9F0A);
+    final color = isEnabled ? AppColors.income : const Color(0xFFF0B04A);
 
     return GlassContainer(
       borderRadius: BorderRadius.circular(22),
-      surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.75),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.75),
       padding: const EdgeInsets.all(18),
       borderColor: color.withValues(alpha: 0.3),
       borderWidth: 1.1,
@@ -948,7 +924,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
 
   /// Battery Optimization & Auto-start Protection Guide
   Widget _buildBatteryOptimizationGuideCard() {
-    const accentColor = Color(0xFFFF9F0A);
+    const accentColor = Color(0xFFF0B04A);
 
     return Container(
       decoration: BoxDecoration(
@@ -957,8 +933,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF261C12).withValues(alpha: 0.9),
-            const Color(0xFF1C1410).withValues(alpha: 0.9),
+            const Color(0xFF17353C).withValues(alpha: 0.9),
+            const Color(0xFF17353C).withValues(alpha: 0.9),
           ],
         ),
         border: Border.all(
@@ -1008,7 +984,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                       'Предотвращение усыпления служб системой',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: Color(0xFF8E8E93),
+                        color: Color(0xFF9DB7BA),
                       ),
                     ),
                   ],
@@ -1051,13 +1027,13 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                 HapticFeedback.selectionClick();
                 await WidgetLaunchService.openBatterySettings();
               },
-              icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF161412)),
+              icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF0E2429)),
               label: const Text(
                 'Открыть настройки батареи и автозапуска',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF161412),
+                  color: Color(0xFF0E2429),
                 ),
               ),
               style: ElevatedButton.styleFrom(
@@ -1076,7 +1052,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   Widget _buildPendingQueueCard() {
     return GlassContainer(
       borderRadius: BorderRadius.circular(22),
-      surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.75),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.75),
       padding: const EdgeInsets.all(18),
       borderColor: AppColors.iosBlue.withValues(alpha: 0.35),
       child: Column(
@@ -1127,7 +1103,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   Icon(
                     isScreen ? Icons.document_scanner_rounded : Icons.notifications_rounded,
                     size: 15,
-                    color: isScreen ? const Color(0xFF00C7BE) : AppColors.iosBlue,
+                    color: isScreen ? const Color(0xFF7FC4CE) : AppColors.iosBlue,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1142,16 +1118,16 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                     decoration: BoxDecoration(
-                      color: (isScreen ? const Color(0xFF00C7BE) : AppColors.iosBlue)
+                      color: (isScreen ? const Color(0xFF7FC4CE) : AppColors.iosBlue)
                           .withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(5),
                     ),
                     child: Text(
-                      isScreen ? 'ЭКРАН' : 'ПУШ',
+                      isScreen ? 'Экран' : 'ПУШ',
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
-                        color: isScreen ? const Color(0xFF00C7BE) : AppColors.iosBlue,
+                        color: isScreen ? const Color(0xFF7FC4CE) : AppColors.iosBlue,
                       ),
                     ),
                   ),
@@ -1205,7 +1181,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
 
     return GlassContainer(
       borderRadius: BorderRadius.circular(22),
-      surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.7),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.7),
       padding: const EdgeInsets.all(18),
       borderColor: Colors.white.withValues(alpha: 0.1),
       child: Column(
@@ -1360,7 +1336,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: const Text(
-                                'ЗАРПЛАТА',
+                                'Зарплата',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -1451,7 +1427,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   Widget _buildPrivacyNotice() {
     return GlassContainer(
       borderRadius: BorderRadius.circular(22),
-      surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.5),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.5),
       padding: const EdgeInsets.all(16),
       borderColor: Colors.white.withValues(alpha: 0.08),
       child: Column(

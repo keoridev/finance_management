@@ -368,6 +368,44 @@ void main() {
       expect(balance(), 9900);
     });
 
+    test('correcting an amount moves the balance and survives a restart', () async {
+      spend(130);
+      final id = controller.transactions.first.id;
+
+      expect(controller.updateTransactionAmount(id, 200.5), isTrue);
+      expect(balance(), 9799.5);
+      await restart();
+      expect(controller.transactions.first.amount, 200.5);
+      expect(balance(), 9799.5);
+
+      expect(controller.updateTransactionAmount(id, 0), isFalse);
+      expect(controller.updateTransactionAmount(id, double.nan), isFalse);
+      expect(controller.updateTransactionAmount('missing', 5), isFalse);
+      expect(balance(), 9799.5);
+    });
+
+    test('correcting an income changes the balance the other way', () {
+      controller.addTransaction(
+        title: 'Зарплата',
+        amount: 1000,
+        date: DateTime.now(),
+        type: TransactionType.income,
+        categoryId: 'cat_salary',
+        accountId: 'acc_mbank',
+      );
+      controller.updateTransactionAmount(controller.transactions.first.id, 700);
+
+      expect(balance(), 10700);
+    });
+
+    test('correcting a deposit moves the goal progress', () {
+      controller.depositToDreamGoal(100);
+      controller.updateTransactionAmount(controller.transactions.first.id, 250);
+
+      expect(controller.savingsGoals.first.currentAmount, 250);
+      expect(balance(), 9750);
+    });
+
     test('an unknown category falls back to «other»', () {
       controller.addTransaction(
         title: 'X',

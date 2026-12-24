@@ -133,7 +133,7 @@ class FinanceController extends ChangeNotifier {
             categoryId: t.categoryId,
             accountId: t.accountId,
             icon: cat?.icon ?? Icons.bolt_rounded,
-            color: cat?.color ?? const Color(0xFFFF9F0A),
+            color: cat?.color ?? const Color(0xFFF0B04A),
           ),
         );
       }
@@ -149,7 +149,7 @@ class FinanceController extends ChangeNotifier {
         categoryId: 'cat_transport',
         accountId: 'acc_mbank',
         icon: Icons.airport_shuttle_rounded,
-        color: Color(0xFF0A84FF),
+        color: Color(0xFF7FC4CE),
       ),
       const QuickPaymentShortcut(
         id: 'q_default_coffee',
@@ -158,7 +158,7 @@ class FinanceController extends ChangeNotifier {
         categoryId: 'cat_restaurants',
         accountId: 'acc_mbank',
         icon: Icons.coffee_rounded,
-        color: Color(0xFFFF9F0A),
+        color: Color(0xFFF0B04A),
       ),
       const QuickPaymentShortcut(
         id: 'q_default_lunch',
@@ -167,7 +167,7 @@ class FinanceController extends ChangeNotifier {
         categoryId: 'cat_restaurants',
         accountId: 'acc_mbank',
         icon: Icons.restaurant_rounded,
-        color: Color(0xFFFF453A),
+        color: Color(0xFFEC7A68),
       ),
       const QuickPaymentShortcut(
         id: 'q_default_taxi',
@@ -176,7 +176,7 @@ class FinanceController extends ChangeNotifier {
         categoryId: 'cat_transport',
         accountId: 'acc_mbank',
         icon: Icons.local_taxi_rounded,
-        color: Color(0xFFFFD60A),
+        color: Color(0xFFF6D27A),
       ),
     ];
 
@@ -598,6 +598,41 @@ class FinanceController extends ChangeNotifier {
     );
   }
 
+  /// Applies [delta] som of [tx] to its accounts: a positive value repeats the
+  /// transaction, a negative one takes it back.
+  void _shiftBalances(Transaction tx, double delta) {
+    final from = getAccountById(tx.accountId);
+    switch (tx.type) {
+      case TransactionType.income:
+        from?.balance += delta;
+      case TransactionType.expense:
+        from?.balance -= delta;
+      case TransactionType.transfer:
+        if (tx.toAccountId == null) return;
+        from?.balance -= delta;
+        getAccountById(tx.toAccountId!)?.balance += delta;
+    }
+  }
+
+  /// Corrects the amount of a recorded transaction together with the account
+  /// balance and, for a deposit, the savings goal.
+  bool updateTransactionAmount(String id, double newAmount) {
+    final index = _transactions.indexWhere((t) => t.id == id);
+    if (index == -1 || !newAmount.isFinite || newAmount <= 0) return false;
+
+    final tx = _transactions[index];
+    final updated = tx.copyWith(amount: newAmount);
+    _shiftBalances(tx, newAmount - tx.amount);
+    _shiftGoalProgress(tx, isRemoved: true);
+    _shiftGoalProgress(updated, isRemoved: false);
+    _transactions[index] = updated;
+
+    invalidateCapybaraHealthCache();
+    _saveToStorage();
+    notifyListeners();
+    return true;
+  }
+
   /// Recategorizes an existing transaction and immediately learns the merchant mapping
   void updateTransactionCategory(String transactionId, String newCategoryId) {
     final idx = _transactions.indexWhere((t) => t.id == transactionId);
@@ -690,22 +725,7 @@ class FinanceController extends ChangeNotifier {
 
     final tx = _transactions[index];
 
-    final accIndex = _accounts.indexWhere((a) => a.id == tx.accountId);
-    if (accIndex != -1) {
-      if (tx.type == TransactionType.expense) {
-        _accounts[accIndex].balance += tx.amount;
-      } else if (tx.type == TransactionType.income) {
-        _accounts[accIndex].balance -= tx.amount;
-      } else if (tx.type == TransactionType.transfer &&
-          tx.toAccountId != null) {
-        _accounts[accIndex].balance += tx.amount;
-        final toAccIndex = _accounts.indexWhere((a) => a.id == tx.toAccountId);
-        if (toAccIndex != -1) {
-          _accounts[toAccIndex].balance -= tx.amount;
-        }
-      }
-    }
-
+    _shiftBalances(tx, -tx.amount);
     _shiftGoalProgress(tx, isRemoved: true);
     _transactions.removeAt(index);
     invalidateCapybaraHealthCache();
@@ -928,7 +948,7 @@ class FinanceController extends ChangeNotifier {
 
     final cat = getCategoryById(categoryId);
     final icon = cat?.icon ?? Icons.bolt_rounded;
-    final color = cat?.color ?? const Color(0xFFFF9F0A);
+    final color = cat?.color ?? const Color(0xFFF0B04A);
 
     if (existingIdx != -1) {
       final existing = _quickShortcuts.removeAt(existingIdx);
@@ -1356,7 +1376,7 @@ class FinanceController extends ChangeNotifier {
           targetAmount: 50000.0,
           currentAmount: 0.0,
           icon: Icons.star_rounded,
-          color: const Color(0xFF0A84FF),
+          color: const Color(0xFF7FC4CE),
           targetDate: DateTime(now.year, now.month + 3, 1),
         ),
       );
@@ -1397,7 +1417,7 @@ class FinanceController extends ChangeNotifier {
         balance: 0.0,
         currency: 'сом',
         type: AccountType.card,
-        color: const Color(0xFF0A84FF),
+        color: const Color(0xFF7FC4CE),
       ),
     ];
 
@@ -1410,7 +1430,7 @@ class FinanceController extends ChangeNotifier {
         categoryId: 'cat_transport',
         accountId: 'acc_mbank',
         icon: Icons.airport_shuttle_rounded,
-        color: Color(0xFF0A84FF),
+        color: Color(0xFF7FC4CE),
       ),
       const QuickPaymentShortcut(
         id: 'q_coffee',
@@ -1419,7 +1439,7 @@ class FinanceController extends ChangeNotifier {
         categoryId: 'cat_restaurants',
         accountId: 'acc_mbank',
         icon: Icons.coffee_rounded,
-        color: Color(0xFFFF9F0A),
+        color: Color(0xFFF0B04A),
       ),
     ];
 
@@ -1441,7 +1461,7 @@ class FinanceController extends ChangeNotifier {
         targetAmount: 50000.0,
         currentAmount: 0.0,
         icon: Icons.star_rounded,
-        color: const Color(0xFF0A84FF),
+        color: const Color(0xFF7FC4CE),
         targetDate: DateTime(now.year, now.month + 3, 1),
       ),
     ];
@@ -1561,6 +1581,11 @@ class FinanceController extends ChangeNotifier {
           (c) => c.id == savingsCategoryId,
         ),
       );
+    }
+    // Built-in categories used to share one amber colour.
+    for (final builtIn in TransactionCategory.defaultCategories) {
+      final i = _categories.indexWhere((c) => c.id == builtIn.id);
+      if (i != -1) _categories[i] = builtIn;
     }
     for (var i = 0; i < _transactions.length; i++) {
       final tx = _transactions[i];

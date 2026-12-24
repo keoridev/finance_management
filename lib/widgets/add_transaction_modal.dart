@@ -178,7 +178,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
         maxHeight: MediaQuery.of(context).size.height * 0.90,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E).withValues(alpha: 0.98),
+        color: const Color(0xFF17353C).withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.12),
@@ -268,7 +268,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: AppColors.onHoney,
                           ),
                         ),
                       ),
@@ -366,7 +366,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFF161618),
+                color: const Color(0xFF132D33),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: _isAmountFocused
@@ -478,10 +478,10 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFF9F0A).withValues(alpha: 0.12),
+                            color: const Color(0xFFF0B04A).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: const Color(0xFFFF9F0A).withValues(alpha: 0.35),
+                              color: const Color(0xFFF0B04A).withValues(alpha: 0.35),
                               width: 0.8,
                             ),
                           ),
@@ -490,7 +490,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFFFF9F0A),
+                              color: Color(0xFFF0B04A),
                             ),
                           ),
                         ),
@@ -743,7 +743,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       _selectedType == TransactionType.expense
                           ? Icons.remove_circle_outline_rounded
                           : Icons.add_circle_outline_rounded,
-                      color: Colors.white,
+                      color: AppColors.onHoney,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
@@ -754,7 +754,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: AppColors.onHoney,
                         letterSpacing: -0.2,
                       ),
                     ),

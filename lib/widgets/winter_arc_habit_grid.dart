@@ -22,7 +22,7 @@ class WinterArcHabitGrid extends StatelessWidget {
     return GlassContainer(
       padding: const EdgeInsets.all(18),
       borderRadius: BorderRadius.circular(24),
-      surfaceColor: const Color(0xFF16181D).withValues(alpha: 0.92),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.92),
       borderColor: Colors.white.withValues(alpha: 0.12),
       borderWidth: 1.0,
       child: Column(
@@ -41,13 +41,13 @@ class WinterArcHabitGrid extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2EA043).withValues(alpha: 0.18),
+                          color: const Color(0xFF6CB886).withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Icon(
                           Icons.grid_view_rounded,
                           size: 15,
-                          color: Color(0xFF39D353),
+                          color: Color(0xFF8BD3A0),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -90,7 +90,7 @@ class WinterArcHabitGrid extends StatelessWidget {
                     const Icon(
                       Icons.shield_rounded,
                       size: 12,
-                      color: Color(0xFFFF9F0A),
+                      color: Color(0xFFF0B04A),
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -145,22 +145,22 @@ class WinterArcHabitGrid extends StatelessWidget {
                               // Vary green intensity slightly for natural GitHub heatmap look
                               final level = (dayNumber % 4);
                               if (level == 0) {
-                                cellColor = const Color(0xFF39D353);
+                                cellColor = const Color(0xFF8BD3A0);
                               } else if (level == 1) {
-                                cellColor = const Color(0xFF2EA043);
+                                cellColor = const Color(0xFF6CB886);
                               } else if (level == 2) {
-                                cellColor = const Color(0xFF238636);
+                                cellColor = const Color(0xFF4E9870);
                               } else {
-                                cellColor = const Color(0xFF0E4429);
+                                cellColor = const Color(0xFF32705A);
                               }
                             } else if (isTodayCell && !isChecked) {
-                              cellColor = const Color(0xFFFF9F0A).withValues(alpha: 0.25);
+                              cellColor = const Color(0xFFF0B04A).withValues(alpha: 0.25);
                               border = Border.all(
-                                color: const Color(0xFFFF9F0A),
+                                color: const Color(0xFFF0B04A),
                                 width: 1.2,
                               );
                             } else {
-                              cellColor = const Color(0xFF161B22);
+                              cellColor = const Color(0xFF21454D);
                               border = Border.all(
                                 color: Colors.white.withValues(alpha: 0.04),
                                 width: 0.6,
@@ -213,13 +213,13 @@ class WinterArcHabitGrid extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 5),
-                  _buildLegendDot(const Color(0xFF161B22)),
+                  _buildLegendDot(const Color(0xFF21454D)),
                   const SizedBox(width: 3),
-                  _buildLegendDot(const Color(0xFF0E4429)),
+                  _buildLegendDot(const Color(0xFF32705A)),
                   const SizedBox(width: 3),
-                  _buildLegendDot(const Color(0xFF26A641)),
+                  _buildLegendDot(const Color(0xFF6CB886)),
                   const SizedBox(width: 3),
-                  _buildLegendDot(const Color(0xFF39D353)),
+                  _buildLegendDot(const Color(0xFF8BD3A0)),
                   const SizedBox(width: 5),
                   Text(
                     'Больше',
@@ -257,12 +257,12 @@ class WinterArcHabitGrid extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     decoration: BoxDecoration(
                       color: isChecked
-                          ? const Color(0xFF2EA043).withValues(alpha: 0.22)
-                          : const Color(0xFFFF9F0A),
+                          ? const Color(0xFF6CB886).withValues(alpha: 0.22)
+                          : const Color(0xFFF0B04A),
                       borderRadius: BorderRadius.circular(12),
                       border: isChecked
                           ? Border.all(
-                              color: const Color(0xFF39D353).withValues(alpha: 0.4),
+                              color: const Color(0xFF8BD3A0).withValues(alpha: 0.4),
                               width: 1,
                             )
                           : null,
@@ -277,8 +277,8 @@ class WinterArcHabitGrid extends StatelessWidget {
                                 : Icons.calendar_today_rounded,
                             size: 15,
                             color: isChecked
-                                ? const Color(0xFF39D353)
-                                : const Color(0xFF161412),
+                                ? const Color(0xFF8BD3A0)
+                                : const Color(0xFF0E2429),
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -289,8 +289,8 @@ class WinterArcHabitGrid extends StatelessWidget {
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
                               color: isChecked
-                                  ? const Color(0xFF39D353)
-                                  : const Color(0xFF161412),
+                                  ? const Color(0xFF8BD3A0)
+                                  : const Color(0xFF0E2429),
                             ),
                           ),
                         ],
@@ -345,7 +345,7 @@ class WinterArcHabitGrid extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: const Color(0xFF17353C),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text(
           'Сбросить серию Winter Arc?',

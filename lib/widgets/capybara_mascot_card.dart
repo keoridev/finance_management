@@ -81,7 +81,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
         SnackBar(
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 3),
-          backgroundColor: const Color(0xFF1E1A16),
+          backgroundColor: const Color(0xFF17353C),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: const BorderSide(color: AppColors.capybaraAmber, width: 1),
@@ -114,7 +114,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
         child: GlassContainer(
           padding: const EdgeInsets.all(22),
           borderRadius: BorderRadius.circular(26),
-          surfaceColor: const Color(0xFF1C1814).withValues(alpha: 0.96),
+          surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.96),
           borderColor: AppColors.capybaraAmber.withValues(alpha: 0.45),
           borderWidth: 1.4,
           child: Column(
@@ -127,13 +127,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.capybaraAmber, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.capybaraAmber.withValues(alpha: 0.4),
-                      blurRadius: 18,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+
                 ),
                 child: ClipOval(
                   child: Image.asset(
@@ -205,7 +199,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF161412),
+                        color: Color(0xFF0E2429),
                       ),
                     ),
                   ),
@@ -240,7 +234,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF1E1A16).withValues(alpha: 0.95),
+          backgroundColor: const Color(0xFF17353C).withValues(alpha: 0.95),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: const BorderSide(color: AppColors.capybaraAmber, width: 1),
@@ -286,7 +280,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
     return GlassContainer(
       padding: const EdgeInsets.all(16),
       borderRadius: BorderRadius.circular(24),
-      surfaceColor: const Color(0xFF171411).withValues(alpha: 0.88),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.88),
       borderColor: AppColors.capybaraAmber.withValues(alpha: 0.32),
       borderWidth: 1.2,
       child: Column(
@@ -310,13 +304,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
                         color: healthColor,
                         width: 2,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: healthColor.withValues(alpha: 0.35),
-                          blurRadius: 12,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+
                     ),
                     child: ClipOval(
                       child: Image.asset(
@@ -501,7 +489,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
                             const SizedBox(width: 5),
                             Flexible(
                               child: Text(
-                                _showMemeAdvice ? 'МУДРОСТЬ КАПИБАРЫ' : 'ТЕКУЩИЙ НАСТРОЙ',
+                                _showMemeAdvice ? 'Мудрость Капибары' : 'Текущий настрой',
                                 style: const TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w800,
@@ -528,7 +516,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
                             Icon(Icons.refresh_rounded, size: 9, color: AppColors.capybaraAmber),
                             SizedBox(width: 3),
                             Text(
-                              'СОВЕТ',
+                              'Совет',
                               style: TextStyle(
                                 fontSize: 8,
                                 fontWeight: FontWeight.w800,
@@ -670,13 +658,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.capybaraAmber.withValues(alpha: 0.3),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -684,7 +666,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
                           Icon(
                             disciplineSteps == 0 ? Icons.looks_one_rounded : Icons.looks_two_rounded,
                             size: 16,
-                            color: const Color(0xFF161412),
+                            color: const Color(0xFF0E2429),
                           ),
                           const SizedBox(width: 6),
                           Flexible(
@@ -695,7 +677,7 @@ class _CapybaraMascotCardState extends State<CapybaraMascotCard>
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF161412),
+                                color: Color(0xFF0E2429),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

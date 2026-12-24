@@ -68,7 +68,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
     AppColors.iosRed,
     AppColors.iosTeal,
     AppColors.iosYellow,
-    Color(0xFFFF375F), // Pink
+    Color(0xFFEC7A68), // Pink
     AppColors.iosGray,
   ];
 
@@ -107,7 +107,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E).withValues(alpha: 0.95),
+        color: const Color(0xFF17353C).withValues(alpha: 0.95),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),

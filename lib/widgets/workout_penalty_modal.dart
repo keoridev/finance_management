@@ -41,10 +41,10 @@ class WorkoutPenaltyModal extends StatelessWidget {
         bottom: MediaQuery.of(context).viewInsets.bottom + 28,
       ),
       decoration: const BoxDecoration(
-        color: Color(0xFF141416),
+        color: Color(0xFF132D33),
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(
-          top: BorderSide(color: Color(0xFFFF453A), width: 1.5),
+          top: BorderSide(color: Color(0xFFEC7A68), width: 1.5),
         ),
       ),
       child: Column(
@@ -65,19 +65,19 @@ class WorkoutPenaltyModal extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0x26FF453A),
+              color: const Color(0x26EC7A68),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFF453A), width: 1),
+              border: Border.all(color: const Color(0xFFEC7A68), width: 1),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.fitness_center_rounded, color: Color(0xFFFF453A), size: 16),
+                Icon(Icons.fitness_center_rounded, color: Color(0xFFEC7A68), size: 16),
                 SizedBox(width: 8),
                 Text(
-                  'WINTER ARC • ШТРАФ ЗА СРЫВ',
+                  'Winter Arc • штраф за срыв',
                   style: TextStyle(
-                    color: Color(0xFFFF453A),
+                    color: Color(0xFFEC7A68),
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.1,
@@ -104,7 +104,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
             '${penalty.reason} (+${CurrencyFormatter.format(penalty.excessAmount)}). Стритлифтинг спасает стрик: выполни подход прямо сейчас!',
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Color(0xFF8E8E93),
+              color: Color(0xFF9DB7BA),
               fontSize: 13,
               height: 1.4,
             ),
@@ -115,7 +115,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
+              color: const Color(0xFF17353C),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Colors.white12),
             ),
@@ -125,14 +125,14 @@ class WorkoutPenaltyModal extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: const Color(0x1AFF9F0A),
+                    color: const Color(0x1AF0B04A),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFF9F0A), width: 1),
+                    border: Border.all(color: const Color(0xFFF0B04A), width: 1),
                   ),
                   child: const Center(
                     child: Icon(
                       Icons.sports_gymnastics_rounded,
-                      color: Color(0xFFFF9F0A),
+                      color: Color(0xFFF0B04A),
                       size: 26,
                     ),
                   ),
@@ -154,7 +154,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
                       const Text(
                         'Или 50 глубоких отжиманий от пола',
                         style: TextStyle(
-                          color: Color(0xFF8E8E93),
+                          color: Color(0xFF9DB7BA),
                           fontSize: 12,
                         ),
                       ),
@@ -170,7 +170,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
                   child: const Text(
                     '+1 ЩИТ',
                     style: TextStyle(
-                      color: Color(0xFF30D158),
+                      color: Color(0xFF8BD3A0),
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                     ),
@@ -192,15 +192,15 @@ class WorkoutPenaltyModal extends StatelessWidget {
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    backgroundColor: const Color(0xFF1C1C1E),
+                    backgroundColor: const Color(0xFF17353C),
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: const BorderSide(color: Color(0xFF30D158), width: 1.2),
+                      side: const BorderSide(color: Color(0xFF8BD3A0), width: 1.2),
                     ),
                     content: const Row(
                       children: [
-                        Icon(Icons.shield_rounded, color: Color(0xFF30D158), size: 20),
+                        Icon(Icons.shield_rounded, color: Color(0xFF8BD3A0), size: 20),
                         SizedBox(width: 10),
                         Text(
                           'Красавчик! Стрик спасен, начислен +1 Щит!',
@@ -216,8 +216,8 @@ class WorkoutPenaltyModal extends StatelessWidget {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF9F0A),
-                foregroundColor: const Color(0xFF000000),
+                backgroundColor: const Color(0xFFF0B04A),
+                foregroundColor: const Color(0xFF0E2429),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -243,7 +243,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
             child: const Text(
               'Сдаться и признать срыв',
               style: TextStyle(
-                color: Color(0xFF8E8E93),
+                color: Color(0xFF9DB7BA),
                 fontSize: 13,
               ),
             ),

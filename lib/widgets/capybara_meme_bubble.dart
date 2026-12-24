@@ -78,21 +78,15 @@ class _CapybaraMemeBubbleState extends State<CapybaraMemeBubble>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF201B15).withValues(alpha: 0.95),
-            const Color(0xFF161310).withValues(alpha: 0.95),
+            const Color(0xFF17353C).withValues(alpha: 0.95),
+            const Color(0xFF17353C).withValues(alpha: 0.95),
           ],
         ),
         border: Border.all(
           color: AppColors.capybaraAmber.withValues(alpha: 0.35),
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.capybaraAmber.withValues(alpha: 0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
-          ),
-        ],
+
       ),
       child: Material(
         color: Colors.transparent,
@@ -118,15 +112,7 @@ class _CapybaraMemeBubbleState extends State<CapybaraMemeBubble>
                           color: AppColors.capybaraAmber,
                           width: 2.0,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.capybaraAmber.withValues(
-                              alpha: 0.38,
-                            ),
-                            blurRadius: 12,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+
                       ),
                       child: ClipOval(
                         child: Image.asset(
@@ -359,7 +345,7 @@ class _CapybaraMemeOracleSheetState extends State<_CapybaraMemeOracleSheet> {
       if (_selectedFilter == 'Все') return true;
       if (_selectedFilter == 'Бишкек') {
         return m.title.contains('Бишкек') ||
-            m.statusTag.contains('БИШКЕК') ||
+            m.statusTag.contains('Бишкек') ||
             m.body.contains('Бишкек') ||
             m.body.contains('Ошском') ||
             m.body.contains('Глобус');
@@ -372,7 +358,7 @@ class _CapybaraMemeOracleSheetState extends State<_CapybaraMemeOracleSheet> {
       }
       if (_selectedFilter == 'Дордой') {
         return m.title.contains('Дордой') ||
-            m.statusTag.contains('ДОРДОЙ') ||
+            m.statusTag.contains('Дордой') ||
             m.body.contains('Дордой');
       }
       if (_selectedFilter == 'Winter Arc') {
@@ -383,7 +369,7 @@ class _CapybaraMemeOracleSheetState extends State<_CapybaraMemeOracleSheet> {
       }
       if (_selectedFilter == 'Дзен') {
         return m.mood == 'zen' ||
-            m.statusTag.contains('ДЗЕН') ||
+            m.statusTag.contains('Дзен') ||
             m.body.contains('чай');
       }
       return true;
@@ -392,7 +378,7 @@ class _CapybaraMemeOracleSheetState extends State<_CapybaraMemeOracleSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
-        color: const Color(0xFF141210).withValues(alpha: 0.98),
+        color: const Color(0xFF17353C).withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border.all(
           color: AppColors.capybaraAmber.withValues(alpha: 0.35),
@@ -412,7 +398,7 @@ class _CapybaraMemeOracleSheetState extends State<_CapybaraMemeOracleSheet> {
           ),
           const SizedBox(height: 14),
 
-          
+
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
@@ -491,7 +477,7 @@ class _CapybaraMemeOracleSheetState extends State<_CapybaraMemeOracleSheet> {
                     fontSize: 11.5,
                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                     color: isSelected
-                        ? const Color(0xFF161412)
+                        ? const Color(0xFF0E2429)
                         : Colors.white70,
                   ),
                   shape: RoundedRectangleBorder(

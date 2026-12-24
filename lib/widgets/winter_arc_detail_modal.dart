@@ -31,7 +31,7 @@ class WinterArcDetailModal extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF141416).withValues(alpha: 0.98),
+        color: const Color(0xFF132D33).withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.12),
@@ -161,16 +161,10 @@ class WinterArcDetailModal extends StatelessWidget {
                           height: 10,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [AppColors.iosOrange, Color(0xFFFF453A)],
+                              colors: [AppColors.iosOrange, Color(0xFFEC7A68)],
                             ),
                             borderRadius: BorderRadius.circular(5),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.iosOrange.withValues(alpha: 0.4),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+
                           ),
                         ),
                       ),
@@ -290,7 +284,7 @@ class WinterArcDetailModal extends StatelessWidget {
                   showDialog(
                     context: context,
                     builder: (dialogCtx) => AlertDialog(
-                      backgroundColor: const Color(0xFF1E1E22),
+                      backgroundColor: const Color(0xFF17353C),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(22),
                         side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),

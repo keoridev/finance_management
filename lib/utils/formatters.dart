@@ -44,6 +44,13 @@ class CurrencyFormatter {
     return formatted;
   }
 
+  /// Shows tyiyn when there are any: «25,50 сом», but «25 сом».
+  static String formatExact(double amount, {bool showSign = false}) => format(
+    amount,
+    showSign: showSign,
+    withDecimals: (amount * 100).round() % 100 != 0,
+  );
+
   /// Compact formatting (e.g., 14.5K сом)
   static String formatCompact(double amount, {String? currency}) {
     final symbol = currency ?? defaultCurrency;

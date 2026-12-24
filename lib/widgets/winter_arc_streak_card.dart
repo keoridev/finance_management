@@ -20,7 +20,7 @@ class WinterArcStreakCard extends StatelessWidget {
     return GlassContainer(
       padding: const EdgeInsets.all(20),
       borderRadius: BorderRadius.circular(22),
-      surfaceColor: const Color(0xFF1C1C1E).withValues(alpha: 0.65),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -292,7 +292,7 @@ class WinterArcStreakCard extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E22),
+        backgroundColor: const Color(0xFF17353C),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),

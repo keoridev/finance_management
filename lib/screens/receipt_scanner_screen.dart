@@ -63,14 +63,14 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF1C1C1E),
+          backgroundColor: const Color(0xFF17353C),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFF00C7BE), width: 1.2),
+            side: const BorderSide(color: Color(0xFF7FC4CE), width: 1.2),
           ),
           title: const Row(
             children: [
-              Icon(Icons.vpn_key_rounded, color: Color(0xFF00C7BE), size: 22),
+              Icon(Icons.vpn_key_rounded, color: Color(0xFF7FC4CE), size: 22),
               SizedBox(width: 10),
               Text(
                 'Google Vision / Gemini API',
@@ -84,7 +84,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
             children: [
               const Text(
                 'Введите ваш API-ключ Gemini (Google AI Studio) или Google Cloud Vision для мгновенного парсинга чеков и меню прямо с камеры.',
-                style: TextStyle(color: Color(0xFF8E8E93), fontSize: 13, height: 1.3),
+                style: TextStyle(color: Color(0xFF9DB7BA), fontSize: 13, height: 1.3),
               ),
               const SizedBox(height: 14),
               TextField(
@@ -94,7 +94,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                   hintText: 'AIzaSy...',
                   hintStyle: const TextStyle(color: Colors.white38),
                   filled: true,
-                  fillColor: const Color(0xFF2C2C2E),
+                  fillColor: const Color(0xFF21454D),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -121,7 +121,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00C7BE),
+                backgroundColor: const Color(0xFF7FC4CE),
                 foregroundColor: Colors.black,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -197,15 +197,15 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: const Color(0xFF1C1C1E),
+              backgroundColor: const Color(0xFF17353C),
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFF30D158), width: 1.2),
+                side: const BorderSide(color: Color(0xFF8BD3A0), width: 1.2),
               ),
               content: const Row(
                 children: [
-                  Icon(Icons.check_circle_rounded, color: Color(0xFF30D158), size: 20),
+                  Icon(Icons.check_circle_rounded, color: Color(0xFF8BD3A0), size: 20),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -234,7 +234,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
   void _showRecognitionError() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: const Color(0xFF17353C),
         behavior: SnackBarBehavior.floating,
         content: Text(
           _hasApiKey
@@ -274,15 +274,15 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFF1C1C1E),
+        backgroundColor: const Color(0xFF17353C),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFF00C7BE), width: 1.2),
+          side: const BorderSide(color: Color(0xFF7FC4CE), width: 1.2),
         ),
         content: Row(
           children: [
-            const Icon(Icons.document_scanner_rounded, color: Color(0xFF00C7BE), size: 20),
+            const Icon(Icons.document_scanner_rounded, color: Color(0xFF7FC4CE), size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -313,7 +313,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0C),
+      backgroundColor: const Color(0xFF0E2429),
       body: Stack(
         children: [
           // 1. Camera Viewfinder Simulated / Image Background
@@ -326,9 +326,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         center: Alignment(0, -0.2),
                         radius: 1.2,
                         colors: [
-                          Color(0xFF182026),
-                          Color(0xFF0C1014),
-                          Color(0xFF06080A),
+                          Color(0xFF17353C),
+                          Color(0xFF0E2429),
+                          Color(0xFF0E2429),
                         ],
                       ),
                     ),
@@ -343,7 +343,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'НАВЕДИТЕ КАМЕРУ НА ЧЕК ИЛИ МЕНЮ',
+                            'Наведите камеру на чек или меню',
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.28),
                               fontSize: 11,
@@ -381,10 +381,10 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
-                              color: _hasApiKey ? const Color(0x3330D158) : const Color(0x33FF9F0A),
+                              color: _hasApiKey ? const Color(0x3330D158) : const Color(0x33F0B04A),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: _hasApiKey ? const Color(0xFF30D158) : const Color(0xFFFF9F0A),
+                                color: _hasApiKey ? const Color(0xFF8BD3A0) : const Color(0xFFF0B04A),
                                 width: 1,
                               ),
                             ),
@@ -393,14 +393,14 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               children: [
                                 Icon(
                                   _hasApiKey ? Icons.check_circle_rounded : Icons.vpn_key_rounded,
-                                  color: _hasApiKey ? const Color(0xFF30D158) : const Color(0xFFFF9F0A),
+                                  color: _hasApiKey ? const Color(0xFF8BD3A0) : const Color(0xFFF0B04A),
                                   size: 13,
                                 ),
                                 const SizedBox(width: 5),
                                 Text(
-                                  _hasApiKey ? 'VISION AI OK' : 'ВВЕСТИ API КЛЮЧ',
+                                  _hasApiKey ? 'VISION AI OK' : 'Ввести API ключ',
                                   style: TextStyle(
-                                    color: _hasApiKey ? const Color(0xFF30D158) : const Color(0xFFFF9F0A),
+                                    color: _hasApiKey ? const Color(0xFF8BD3A0) : const Color(0xFFF0B04A),
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5,
@@ -447,13 +447,13 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                           child: ChoiceChip(
                             label: Text('Пример: $preset'),
                             selected: isSelected,
-                            selectedColor: const Color(0xFF00C7BE),
+                            selectedColor: const Color(0xFF7FC4CE),
                             labelStyle: TextStyle(
                               color: isSelected ? Colors.black : Colors.white,
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,
                             ),
-                            backgroundColor: const Color(0xFF1C1C1E).withValues(alpha: 0.8),
+                            backgroundColor: const Color(0xFF17353C).withValues(alpha: 0.8),
                             onSelected: (_) => _loadPreset(preset),
                           ),
                         );
@@ -477,22 +477,22 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         Positioned(
                           top: 8,
                           left: 8,
-                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF00C7BE), width: 3), left: BorderSide(color: Color(0xFF00C7BE), width: 3)))),
+                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF7FC4CE), width: 3), left: BorderSide(color: Color(0xFF7FC4CE), width: 3)))),
                         ),
                         Positioned(
                           top: 8,
                           right: 8,
-                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF00C7BE), width: 3), right: BorderSide(color: Color(0xFF00C7BE), width: 3)))),
+                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF7FC4CE), width: 3), right: BorderSide(color: Color(0xFF7FC4CE), width: 3)))),
                         ),
                         Positioned(
                           bottom: 8,
                           left: 8,
-                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF00C7BE), width: 3), left: BorderSide(color: Color(0xFF00C7BE), width: 3)))),
+                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF7FC4CE), width: 3), left: BorderSide(color: Color(0xFF7FC4CE), width: 3)))),
                         ),
                         Positioned(
                           bottom: 8,
                           right: 8,
-                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF00C7BE), width: 3), right: BorderSide(color: Color(0xFF00C7BE), width: 3)))),
+                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF7FC4CE), width: 3), right: BorderSide(color: Color(0xFF7FC4CE), width: 3)))),
                         ),
 
                         // Moving Laser Line
@@ -506,14 +506,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               child: Container(
                                 height: 2,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF00C7BE),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF00C7BE).withValues(alpha: 0.8),
-                                      blurRadius: 10,
-                                      spreadRadius: 2,
-                                    ),
-                                  ],
+                                  color: const Color(0xFF7FC4CE),
+
                                 ),
                               ),
                             );
@@ -536,16 +530,10 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                       margin: const EdgeInsets.symmetric(horizontal: 22),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xE61C1414),
+                        color: const Color(0xE617353C),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFFF453A), width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFFF453A).withValues(alpha: 0.25),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        border: Border.all(color: const Color(0xFFEC7A68), width: 1.5),
+
                       ),
                       child: Row(
                         children: [
@@ -555,7 +543,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               color: Color(0x33FF453A),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.bolt_rounded, color: Color(0xFFFF453A), size: 18),
+                            child: const Icon(Icons.bolt_rounded, color: Color(0xFFEC7A68), size: 18),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -563,9 +551,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'AR-ПОП-АП ОТ КАПИБАРЫ',
+                                  'AR-поп-ап от Капибары',
                                   style: TextStyle(
-                                    color: Color(0xFFFF453A),
+                                    color: Color(0xFFEC7A68),
                                     fontSize: 10,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 1.0,
@@ -595,7 +583,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                     margin: const EdgeInsets.all(14),
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: const Color(0xF21C1C1E),
+                      color: const Color(0xF217353C),
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(color: Colors.white12),
                     ),
@@ -618,7 +606,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                             Text(
                               '${receipt?.items.length ?? 0} позиций',
                               style: const TextStyle(
-                                color: Color(0xFF8E8E93),
+                                color: Color(0xFF9DB7BA),
                                 fontSize: 12,
                               ),
                             ),
@@ -636,16 +624,16 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               return Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: isJunk ? const Color(0x26FF453A) : const Color(0xFF2C2C2E),
+                                  color: isJunk ? const Color(0x26EC7A68) : const Color(0xFF21454D),
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: isJunk ? const Color(0xFFFF453A) : Colors.white10,
+                                    color: isJunk ? const Color(0xFFEC7A68) : Colors.white10,
                                   ),
                                 ),
                                 child: Text(
                                   '${item.name} • ${item.price.toInt()} с',
                                   style: TextStyle(
-                                    color: isJunk ? const Color(0xFFFF453A) : Colors.white70,
+                                    color: isJunk ? const Color(0xFFEC7A68) : Colors.white70,
                                     fontSize: 11,
                                     fontWeight: isJunk ? FontWeight.bold : FontWeight.normal,
                                   ),
@@ -664,8 +652,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'ИТОГО ПО ЧЕКУ',
-                                  style: TextStyle(color: Color(0xFF8E8E93), fontSize: 10, fontWeight: FontWeight.bold),
+                                  'Итого по чеку',
+                                  style: TextStyle(color: Color(0xFF9DB7BA), fontSize: 10, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -690,7 +678,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                                 ? null
                                 : _saveReceiptToARC,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF00C7BE),
+                              backgroundColor: const Color(0xFF7FC4CE),
                               foregroundColor: Colors.black,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               elevation: 0,

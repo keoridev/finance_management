@@ -36,7 +36,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
     return GlassContainer(
       padding: const EdgeInsets.all(16),
       borderRadius: BorderRadius.circular(22),
-      surfaceColor: const Color(0xFF161514).withValues(alpha: 0.88),
+      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.88),
       borderColor: AppColors.capybaraAmber.withValues(alpha: 0.24),
       borderWidth: 1.1,
       child: Column(
@@ -281,7 +281,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                                 SnackBar(
                                   behavior: SnackBarBehavior.floating,
                                   duration: const Duration(seconds: 2),
-                                  backgroundColor: const Color(0xFF1E1A16),
+                                  backgroundColor: const Color(0xFF17353C),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     side: const BorderSide(color: AppColors.income, width: 1),
