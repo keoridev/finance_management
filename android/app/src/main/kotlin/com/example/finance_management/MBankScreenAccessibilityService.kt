@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import androidx.core.app.NotificationCompat
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -50,6 +51,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "MBankAccessibility"
+        private const val FLUTTER_DOUBLE_PREFIX = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu"
         const val PREFS_KEY_PENDING_SCREEN_TXS = "arc_pending_bank_notifications"
         const val PREFS_KEY_SCRAPED_BALANCES = "arc_scraped_bank_balances"
         const val ACTION_SCREEN_TX_CAPTURED = "com.example.finance_management.BANK_NOTIFICATION_RECEIVED"
@@ -625,18 +627,10 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             }
 
             if (isFilterEnabled) {
-                val threshold = try {
-                    prefs.getFloat("flutter.arc_capybara_filter_threshold", 50.0f).toDouble()
-                } catch (_: Exception) {
-                    50.0
-                }
+                val threshold = getFlutterDouble(prefs, "flutter.arc_capybara_filter_threshold", 50.0)
                 if (amount >= threshold || amount == 0.0) {
                     val dreamGoal = prefs.getString("flutter.arc_active_dream_goal", "MacBook Pro M3") ?: "MacBook Pro M3"
-                    val remainingGoal = try {
-                        prefs.getFloat("flutter.arc_active_dream_remaining", 120_000.0f).toDouble()
-                    } catch (_: Exception) {
-                        120_000.0
-                    }
+                    val remainingGoal = getFlutterDouble(prefs, "flutter.arc_active_dream_remaining", 120_000.0)
                     Log.i(TAG, "Triggering Capybara Pre-Transaction Filter from click for amount: $amount SOM")
                     mainHandler.post {
                         showCapybaraOverlay(amount, dreamGoal, remainingGoal)
@@ -645,6 +639,15 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in handleViewClicked: ${e.message}", e)
+        }
+    }
+
+    /** shared_preferences stores a Dart double as a prefixed string. */
+    private fun getFlutterDouble(prefs: SharedPreferences, key: String, default: Double): Double {
+        return when (val value = prefs.all[key]) {
+            is String -> value.removePrefix(FLUTTER_DOUBLE_PREFIX).toDoubleOrNull() ?: default
+            is Number -> value.toDouble()
+            else -> default
         }
     }
 
@@ -773,11 +776,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         }
         if (!isFilterEnabled) return
 
-        val threshold = try {
-            prefs.getFloat("flutter.arc_capybara_filter_threshold", 50.0f).toDouble()
-        } catch (_: Exception) {
-            50.0
-        }
+        val threshold = getFlutterDouble(prefs, "flutter.arc_capybara_filter_threshold", 50.0)
         if (amount < threshold) return
 
         if (now - lastPreTxAlertTime < 25_000L && Math.abs(amount - lastPreTxAlertAmount) < 1.0) {
@@ -787,11 +786,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         lastPreTxAlertAmount = amount
 
         val dreamGoal = prefs.getString("flutter.arc_active_dream_goal", "MacBook Pro M3") ?: "MacBook Pro M3"
-        val remainingGoal = try {
-            prefs.getFloat("flutter.arc_active_dream_remaining", 120_000.0f).toDouble()
-        } catch (_: Exception) {
-            120_000.0
-        }
+        val remainingGoal = getFlutterDouble(prefs, "flutter.arc_active_dream_remaining", 120_000.0)
 
         Log.i(TAG, "Triggering Capybara Pre-Transaction Filter for amount: $amount SOM")
 
@@ -1259,11 +1254,6 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             !lower.contains("подробнее")
         }
 
-        fun isBlacklistedAmount(amt: Double): Boolean {
-            return amt == 2845.0 || amt == 6672.0 || amt == 9303.0 ||
-                    amt == 480.0 || amt == 350000.0 || amt == 50000000.0
-        }
-
         // 1. Check full screen combined text with unified BankPatternConfig.AMOUNT_REGEX
         val unifiedMatcher = BankPatternConfig.AMOUNT_REGEX.matcher(fullCombined)
         while (unifiedMatcher.find()) {
@@ -1273,7 +1263,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 ?.replace(",", ".") ?: ""
             val parsed = rawNum.toDoubleOrNull()
             if (parsed != null && parsed > 0.0 && parsed < 10_000_000.0) {
-                if (!isBlacklistedAmount(parsed) && !BankPatternConfig.isLikelyPhoneNumberPrefix(parsed, fullCombined)) {
+                if (!BankPatternConfig.isLikelyPhoneNumberPrefix(parsed, fullCombined)) {
                     candidates.add(parsed)
                 }
             }
@@ -1289,8 +1279,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                     ?.replace(",", ".") ?: ""
                 val parsedVal = rawNumber.toDoubleOrNull()
                 if (parsedVal != null && parsedVal > 0.0 && parsedVal < 10_000_000.0) {
-                    if (!isBlacklistedAmount(parsedVal) &&
-                        !BankPatternConfig.isLikelyPhoneNumberPrefix(parsedVal, text) &&
+                    if (!BankPatternConfig.isLikelyPhoneNumberPrefix(parsedVal, text) &&
                         !BankPatternConfig.isLikelyPhoneNumberPrefix(parsedVal, fullCombined)) {
                         candidates.add(parsedVal)
                     }
@@ -1306,7 +1295,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val num = cleaned.toDoubleOrNull()
             if (num != null && num > 0.0 && num < 10_000_000.0) {
                 val isYear = num in 2020.0..2030.0
-                if (isYear || isBlacklistedAmount(num)) continue
+                if (isYear) continue
                 if (BankPatternConfig.isLikelyPhoneNumberPrefix(num, fullCombined) ||
                     BankPatternConfig.isLikelyPhoneNumberPrefix(num, item)) {
                     continue
@@ -1437,7 +1426,6 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             val v = m.group(1)?.toDoubleOrNull()
             if (v != null && v > 0.0 && v < 10_000_000.0) {
                 if (v in 2024.0..2030.0 && !str.contains("сом", ignoreCase = true) && !str.contains("⃀")) return null
-                if (v == 2845.0 || v == 6672.0 || v == 9303.0 || v == 480.0 || v == 350000.0 || v == 50000000.0) return null
                 return v
             }
         }
@@ -1469,7 +1457,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             }
 
             // 2. Reject ANY card/account number:
-            // e.g. "*2845", "*6672", "103***6672", "••9303", "••6672", "2845", "6672", "9303"
+            // e.g. "*1234", "103***1234", "••1234", "1234"
             if (trimmed.startsWith("*") || trimmed.startsWith("••") || trimmed.startsWith("..") ||
                 trimmed.startsWith("**") || trimmed.contains("***") || trimmed.matches(Regex("""^\d{4}$"""))
             ) {
@@ -1487,9 +1475,6 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 val decPart = mDec.group(2) ?: "00"
                 val v = "$intPart.$decPart".toDoubleOrNull()
                 if (v != null && v >= 0.0 && v < 100_000_000.0) {
-                    if (v == 2845.0 || v == 6672.0 || v == 9303.0 || v == 480.0 || v == 350000.0 || v == 50000000.0) {
-                        return null
-                    }
                     return v
                 }
             }
@@ -1504,9 +1489,6 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 val intPart = mWhole.group(1)?.replace(" ", "") ?: ""
                 val v = intPart.toDoubleOrNull()
                 if (v != null && v >= 0.0 && v < 100_000_000.0) {
-                    if (v == 2845.0 || v == 6672.0 || v == 9303.0 || v == 480.0 || v == 350000.0 || v == 50000000.0) {
-                        return null
-                    }
                     return v
                 }
             }
@@ -1515,7 +1497,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         }
 
         // =========================================================================
-        // ПРИОРИТЕТ 1: MBank Карт-виджет: Основная карта (••9303 ⭐, ••6672)
+        // ПРИОРИТЕТ 1: MBank Карт-виджет: Основная карта
         // В MBank основная карта всегда помечена звездой ⭐ и находится вверху списка!
         // =========================================================================
         val maskedCardPattern = Pattern.compile("""[•\*\.\u2022]{2,4}\s*(\d{4})""")
@@ -1554,10 +1536,9 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             }
         }
 
-        // Если нашли карты: ищем в первую очередь основную карту (••9303 с золотой звездой),
-        // либо берем баланс первой карты в списке (основной счет в MBank)
+        // Первая карта в списке — основной счет в MBank
         if (detectedCards.isNotEmpty()) {
-            val primaryCard = detectedCards.find { it.first.contains("9303") } ?: detectedCards.first()
+            val primaryCard = detectedCards.first()
             Log.i(TAG, "Authoritative primary card balance selected [${primaryCard.first}]: ${primaryCard.second}")
             return primaryCard.second
         }
@@ -1622,14 +1603,14 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun savePendingScreenTransaction(
+    private fun saveQuickSheetExpense(
+        eventId: String,
+        timestamp: Long,
         title: String,
         body: String,
         rawText: String,
         amount: Double,
-        isIncome: Boolean,
-        categoryId: String,
-        balanceAfter: Double?
+        categoryId: String
     ) {
         try {
             val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -1639,30 +1620,17 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             val jsonArray = JSONArray(existingJson)
 
-            // Deduplication: Don't add duplicate pending transaction with same amount within 5 minutes
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.optJSONObject(i)
-                if (obj != null) {
-                    val prevAmount = obj.optDouble("amount", 0.0)
-                    val prevTime = obj.optLong("timestamp", 0)
-                    if (Math.abs(prevAmount - amount) < 0.01 && Math.abs(System.currentTimeMillis() - prevTime) < 300_000L) {
-                        return // Already recorded in pending within 5 minutes!
-                    }
-                }
-            }
-
             val newObj = JSONObject().apply {
+                put("eventId", eventId)
                 put("title", title)
                 put("body", body)
                 put("rawText", rawText)
                 put("amount", amount)
-                put("isIncome", isIncome)
+                put("isIncome", false)
                 put("categoryId", categoryId)
-                put("source", "accessibility_screen")
-                put("timestamp", System.currentTimeMillis())
-                if (balanceAfter != null) {
-                    put("balanceAfter", balanceAfter)
-                }
+                put("source", "quick_sheet")
+                put("status", "CONFIRMED_UI")
+                put("timestamp", timestamp)
             }
             jsonArray.put(newObj)
 
@@ -2071,24 +2039,28 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                         }
                         val title = "Расход: $catLabel"
                         val body = "−${enteredAmount.toInt()} сом • Записано через шторку"
-                        savePendingScreenTransaction(
+                        val now = System.currentTimeMillis()
+                        val eventId = "sheet_$now"
+                        saveQuickSheetExpense(
+                            eventId = eventId,
+                            timestamp = now,
                             title = title,
                             body = body,
                             rawText = "$title $body",
                             amount = enteredAmount,
-                            isIncome = false,
-                            categoryId = selectedCategory,
-                            balanceAfter = null
+                            categoryId = selectedCategory
                         )
                         val broadcastIntent = Intent(ACTION_SCREEN_TX_CAPTURED).apply {
+                            putExtra("eventId", eventId)
+                            putExtra("status", "CONFIRMED_UI")
                             putExtra("title", title)
                             putExtra("body", body)
                             putExtra("rawText", "$title $body")
                             putExtra("amount", enteredAmount)
                             putExtra("isIncome", false)
                             putExtra("categoryId", selectedCategory)
-                            putExtra("source", "accessibility_screen")
-                            putExtra("timestamp", System.currentTimeMillis())
+                            putExtra("source", "quick_sheet")
+                            putExtra("timestamp", now)
                             setPackage(packageName)
                         }
                         sendBroadcast(broadcastIntent)
@@ -2392,6 +2364,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 setOnClickListener {
                     dismissSocialBlockerOverlay()
                     prefs.edit()
+                        .putString("flutter.arc_social_blocker_mode", "off")
                         .putBoolean("arc_social_blocker_enabled", false)
                         .putBoolean("flutter.arc_social_blocker_enabled", false)
                         .putBoolean("arc_social_blocker_active", false)

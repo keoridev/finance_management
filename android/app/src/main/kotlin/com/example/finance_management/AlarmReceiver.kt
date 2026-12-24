@@ -1,10 +1,12 @@
 package com.example.finance_management
 
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 
 class AlarmReceiver : BroadcastReceiver() {
@@ -13,11 +15,21 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
-        val title = intent?.getStringExtra("title") ?: "ARC Finance"
-        val body = intent?.getStringExtra("body") ?: "Не забудьте записать расходы и проверить Winter Arc!"
-        val id = intent?.getIntExtra("id", System.currentTimeMillis().toInt()) ?: System.currentTimeMillis().toInt()
+        val id = intent?.getIntExtra("id", 0) ?: return
 
-        val quickAction = intent?.getStringExtra("quick_action")
+        // One-shot alarms (debt reminders) carry their own text,
+        // repeating reminders are stored in ReminderScheduler.
+        var title = intent.getStringExtra("title")
+        var body = intent.getStringExtra("body") ?: ""
+        if (title == null) {
+            val reminder = ReminderScheduler.find(context, id) ?: return
+            ReminderScheduler.arm(context, reminder)
+            if (reminder.skipIfWinterChecked && ReminderScheduler.isWinterCheckedToday(context)) return
+            title = reminder.title
+            body = reminder.body
+        }
+
+        val quickAction = intent.getStringExtra("quick_action")
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             if (quickAction != null) {
@@ -26,7 +38,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            id,
             openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -41,6 +53,16 @@ class AlarmReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // After an update or a reboot the app may not have been opened yet
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    NOTIFICATION_CHANNEL_ID,
+                    "ARC Finance Уведомления",
+                    NotificationManager.IMPORTANCE_HIGH
+                )
+            )
+        }
         notificationManager.notify(id, builder.build())
     }
 }

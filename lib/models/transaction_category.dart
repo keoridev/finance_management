@@ -69,6 +69,13 @@ class TransactionCategory {
       type: TransactionType.expense,
     ),
     TransactionCategory(
+      id: 'cat_savings',
+      name: 'Накопления',
+      icon: Icons.savings_rounded,
+      color: AppColors.income,
+      type: TransactionType.expense,
+    ),
+    TransactionCategory(
       id: 'cat_other_expense',
       name: 'Другие расходы',
       icon: Icons.category_outlined,

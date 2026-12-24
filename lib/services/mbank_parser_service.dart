@@ -26,6 +26,26 @@ class ParsedMBankNotification {
     this.isBalanceOnly = false,
   });
 
+  ParsedMBankNotification copyWith({
+    double? amount,
+    TransactionType? type,
+    String? categoryId,
+    DateTime? timestamp,
+  }) {
+    return ParsedMBankNotification(
+      amount: amount ?? this.amount,
+      type: type ?? this.type,
+      title: title,
+      categoryId: categoryId ?? this.categoryId,
+      balanceAfter: balanceAfter,
+      cardLastDigits: cardLastDigits,
+      rawText: rawText,
+      timestamp: timestamp ?? this.timestamp,
+      isSalary: isSalary,
+      isBalanceOnly: isBalanceOnly,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
     'amount': amount,
     'type': type.index,
@@ -44,7 +64,7 @@ class ParsedMBankNotification {
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
       type: TransactionType.values[(json['type'] as int? ?? 0).clamp(0, TransactionType.values.length - 1)],
       title: json['title'] as String? ?? 'MBank',
-      categoryId: json['categoryId'] as String? ?? 'cat_other',
+      categoryId: json['categoryId'] as String? ?? 'cat_other_expense',
       balanceAfter: (json['balanceAfter'] as num?)?.toDouble(),
       cardLastDigits: json['cardLastDigits'] as String?,
       rawText: json['rawText'] as String? ?? '',
@@ -83,6 +103,97 @@ class MBankParserService {
     caseSensitive: false,
     unicode: true,
   );
+
+  // "+500 сом" marks an incoming payment, "+996 700 ..." is a phone number.
+  static final RegExp _plusAmountRegex = RegExp(r'\+\s*(?!\s*996)\d');
+
+  /// Texts of our own notifications, which must never be imported back.
+  static const List<String> _ownNotificationMarkers = [
+    'Баланс автоматически обновлен',
+    'Записан быстрый расход',
+    'Синхронизация MBank',
+  ];
+
+  static bool _looksLikeIncome(String text) {
+    final lower = text.toLowerCase();
+    return lower.contains('пополнен') ||
+        lower.contains('зачислен') ||
+        lower.contains('вам перевели') ||
+        lower.contains('перевод от') ||
+        lower.contains('поступил') ||
+        lower.contains('зарплат') ||
+        lower.startsWith('+');
+  }
+
+  /// Name of the bank an event came from, used to pick the right account.
+  static String detectBank(Map<String, dynamic> event) {
+    final source = '${event['title'] ?? ''} ${event['packageName'] ?? ''}'
+        .toLowerCase();
+    if (source.contains('optima') || source.contains('оптима')) return 'Optima';
+    if (source.contains('bakai') || source.contains('бакай')) return 'Bakai';
+    if (source.contains('demir') || source.contains('демир')) return 'Demir';
+    return 'MBank';
+  }
+
+  /// Converts an event captured by the Android services (push, SMS, bank screen
+  /// or the floating quick-entry sheet) into a transaction.
+  static ParsedMBankNotification? fromEvent(Map<String, dynamic> event) {
+    final title = event['title'] as String? ?? '';
+    final body = event['body'] as String? ?? '';
+    final text = '$title $body'.trim();
+    if (_ownNotificationMarkers.any(text.contains)) return null;
+
+    final timestampMs = (event['timestamp'] as num?)?.toInt() ?? 0;
+    final timestamp = timestampMs > 0
+        ? DateTime.fromMillisecondsSinceEpoch(timestampMs)
+        : DateTime.now();
+    final nativeAmount = (event['amount'] as num?)?.toDouble() ?? 0.0;
+
+    // The user typed the amount and picked the category: nothing to parse.
+    if (event['source'] == 'quick_sheet') {
+      if (nativeAmount <= 0) return null;
+      return ParsedMBankNotification(
+        amount: nativeAmount,
+        type: TransactionType.expense,
+        title: title.isNotEmpty ? title : 'Расход',
+        categoryId: event['categoryId'] as String? ?? 'cat_other_expense',
+        rawText: text,
+        timestamp: timestamp,
+      );
+    }
+
+    final isIncome =
+        event['isIncome'] == true ||
+        event['type'] == 'income' ||
+        _looksLikeIncome(text);
+
+    final parsed = parse(text);
+    if (parsed == null) {
+      if (nativeAmount <= 0) return null;
+      final target = event['targetIdentifier'] as String? ?? 'UNKNOWN';
+      return ParsedMBankNotification(
+        amount: nativeAmount,
+        type: isIncome ? TransactionType.income : TransactionType.expense,
+        title: target != 'UNKNOWN' && target.isNotEmpty
+            ? target
+            : (title.isNotEmpty ? title : (isIncome ? 'Пополнение' : 'MBank')),
+        categoryId: isIncome ? 'cat_other_income' : 'cat_other_expense',
+        rawText: text,
+        timestamp: timestamp,
+      );
+    }
+
+    if (isIncome &&
+        !parsed.isBalanceOnly &&
+        parsed.type != TransactionType.income) {
+      return parsed.copyWith(
+        type: TransactionType.income,
+        categoryId: 'cat_other_income',
+        timestamp: timestamp,
+      );
+    }
+    return parsed.copyWith(timestamp: timestamp);
+  }
 
   static bool _isLikelyPhoneNumberPrefix(double amt, String text) {
     if (amt == 996.0) {
@@ -139,6 +250,12 @@ class MBankParserService {
         lower.contains('покупк') ||
         lower.contains('списан') ||
         lower.contains('перевод') ||
+        lower.contains('перевел') ||
+        lower.contains('поступ') ||
+        lower.contains('входящ') ||
+        lower.contains('получен') ||
+        lower.contains('кэшбэк') ||
+        lower.contains('cashback') ||
         lower.contains('сняти') ||
         lower.contains('пополнен') ||
         lower.contains('зачислен') ||
@@ -229,7 +346,7 @@ class MBankParserService {
         amount: 0.0,
         type: TransactionType.income,
         title: 'Баланс MBank',
-        categoryId: 'cat_other',
+        categoryId: 'cat_other_income',
         balanceAfter: balanceAfter,
         cardLastDigits: cardDigits,
         rawText: text,
@@ -246,7 +363,7 @@ class MBankParserService {
           amount: 0.0,
           type: TransactionType.income,
           title: 'Баланс MBank',
-          categoryId: 'cat_other',
+          categoryId: 'cat_other_income',
           balanceAfter: balanceAfter,
           cardLastDigits: cardDigits,
           rawText: text,
@@ -288,7 +405,7 @@ class MBankParserService {
         lower.contains('кэшбэк') ||
         lower.contains('cashback') ||
         lower.contains('которулган') ||
-        text.contains('+')) {
+        _plusAmountRegex.hasMatch(text)) {
       isIncome = true;
     } else if (lower.contains('списан') ||
         lower.contains('оплат') ||
@@ -304,24 +421,20 @@ class MBankParserService {
         text.contains('−') ||
         text.contains('-')) {
       isIncome = false;
-    } else {
-      if (text.contains('+')) {
-        isIncome = true;
-      }
     }
 
     // 5. Categorize and generate title
-    String categoryId = isIncome ? 'cat_other' : 'cat_other';
+    String categoryId = isIncome ? 'cat_other_income' : 'cat_other_expense';
     String title = isIncome ? 'Пополнение MBank' : 'Расход MBank';
 
     if (isSalary) {
       categoryId = 'cat_salary';
       title = 'Зарплата MBank';
     } else if (isIncome) {
-      if (lower.contains('перевод')) {
-        categoryId = 'cat_transfers';
+      categoryId = 'cat_other_income';
+      if (lower.contains('перевод') || lower.contains('перевел')) {
         // Try to extract sender name e.g. "Перевод от Азамат Б."
-        final senderMatch = RegExp(r'перевод от\s+([A-Za-zА-Яа-яЁё\s.]+)', caseSensitive: false).firstMatch(text);
+        final senderMatch = RegExp(r'(?:перевод|перевел[иа]?).{0,25}?\s+от\s+([A-Za-zА-Яа-яЁё\s.]+)', caseSensitive: false).firstMatch(text);
         if (senderMatch != null) {
           final name = senderMatch.group(1)?.split(RegExp(r'[,.\d]')).first.trim();
           title = name != null && name.isNotEmpty ? 'Перевод: $name' : 'Входящий перевод';
@@ -329,7 +442,6 @@ class MBankParserService {
           title = 'Входящий перевод';
         }
       } else {
-        categoryId = 'cat_salary';
         title = 'Пополнение счета';
       }
     } else {

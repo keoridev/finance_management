@@ -322,11 +322,10 @@ void main() {
       expect(controller.activeWorkoutPenalty, isNull);
     });
 
-    test('syncSocialBlockerConfig runs without errors', () async {
+    test('syncSocialBlocker runs without errors', () async {
       // Verifies platform channel invocation doesn't crash test runner
-      await WidgetLaunchService.syncSocialBlockerConfig(
-        enabled: true,
-        isBlocked: true,
+      await WidgetLaunchService.syncSocialBlocker(
+        hasPenalty: true,
         dreamGoal: 'Mac M3',
         pullupsRequired: 20,
       );

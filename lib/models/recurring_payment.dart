@@ -9,17 +9,26 @@ enum RecurringFrequency {
   final String label;
   const RecurringFrequency(this.label);
 
-  DateTime computeNextDate(DateTime fromDate) {
+  /// Next due date after [fromDate]. [anchorDay] is the day of month the payment
+  /// was created for, so that a payment due on the 31st goes 31 Jan → 28 Feb →
+  /// 31 Mar instead of sliding into the next month.
+  DateTime computeNextDate(DateTime fromDate, {int? anchorDay}) {
+    final day = anchorDay ?? fromDate.day;
     switch (this) {
       case RecurringFrequency.daily:
         return fromDate.add(const Duration(days: 1));
       case RecurringFrequency.weekly:
         return fromDate.add(const Duration(days: 7));
       case RecurringFrequency.monthly:
-        return DateTime(fromDate.year, fromDate.month + 1, fromDate.day);
+        return _clampedDate(fromDate.year, fromDate.month + 1, day);
       case RecurringFrequency.yearly:
-        return DateTime(fromDate.year + 1, fromDate.month, fromDate.day);
+        return _clampedDate(fromDate.year + 1, fromDate.month, day);
     }
+  }
+
+  static DateTime _clampedDate(int year, int month, int day) {
+    final lastDay = DateTime(year, month + 1, 0).day;
+    return DateTime(year, month, day > lastDay ? lastDay : day);
   }
 }
 
@@ -34,6 +43,7 @@ class RecurringPayment {
   bool isActive;
   final String? note;
   final IconData? customIcon;
+  final int anchorDay;
 
   RecurringPayment({
     required this.id,
@@ -46,7 +56,8 @@ class RecurringPayment {
     this.isActive = true,
     this.note,
     this.customIcon,
-  });
+    int? anchorDay,
+  }) : anchorDay = anchorDay ?? nextDueDate.day;
 
   int get daysUntilDue {
     final now = DateTime.now();
@@ -81,6 +92,7 @@ class RecurringPayment {
       isActive: isActive ?? this.isActive,
       note: note ?? this.note,
       customIcon: customIcon ?? this.customIcon,
+      anchorDay: nextDueDate != null ? nextDueDate.day : anchorDay,
     );
   }
 }

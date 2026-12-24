@@ -29,7 +29,7 @@ class KillerFeaturesScreen extends StatefulWidget {
 class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
   bool _canDrawOverlays = false;
   bool _floatingCapyEnabled = false;
-  bool _socialBlockerEnabled = true;
+  bool _socialBlockerEnabled = false;
 
   @override
   void initState() {
@@ -41,10 +41,13 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
     final canDraw = await WidgetLaunchService.canDrawOverlays();
     final isA11y = await WidgetLaunchService.isAccessibilityServiceEnabled();
     final hasAccess = canDraw || isA11y;
+    final prefs = await SharedPreferences.getInstance();
     if (mounted) {
       setState(() {
         _canDrawOverlays = hasAccess;
         _floatingCapyEnabled = widget.controller.floatingCapyEnabled;
+        _socialBlockerEnabled =
+            prefs.getString('arc_social_blocker_mode') == 'always';
       });
     }
   }
@@ -263,14 +266,11 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen> {
 
                 try {
                   final prefs = await SharedPreferences.getInstance();
-                  await prefs.setBool('arc_social_blocker_enabled', val);
-                  await prefs.setBool('arc_social_blocker_active', val);
-                  await prefs.setString('arc_social_blocker_mode', 'always');
+                  await prefs.setString('arc_social_blocker_mode', val ? 'always' : 'off');
                 } catch (_) {}
                 setState(() => _socialBlockerEnabled = val);
-                await WidgetLaunchService.syncSocialBlockerConfig(
-                  enabled: val,
-                  isBlocked: val,
+                await WidgetLaunchService.syncSocialBlocker(
+                  hasPenalty: controller.isSocialBlockerActive,
                   dreamGoal: dreamGoalTitle,
                   pullupsRequired: 20,
                 );

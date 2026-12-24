@@ -185,6 +185,19 @@ class MainActivity : FlutterActivity() {
                     showNotification(title, body)
                     result.success(true)
                 }
+                "scheduleRepeatingReminder" -> {
+                    ReminderScheduler.schedule(
+                        this,
+                        ReminderScheduler.Reminder(
+                            id = call.argument<Int>("id") ?: 101,
+                            title = call.argument<String>("title") ?: "ARC Finance",
+                            body = call.argument<String>("body") ?: "",
+                            hour = call.argument<Int>("hour"),
+                            skipIfWinterChecked = call.argument<Boolean>("skipIfWinterChecked") ?: false
+                        )
+                    )
+                    result.success(true)
+                }
                 "scheduleNotification" -> {
                     val id = call.argument<Int>("id") ?: 101
                     val title = call.argument<String>("title") ?: "ARC Finance"
@@ -195,7 +208,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "cancelScheduledNotification" -> {
                     val id = call.argument<Int>("id") ?: 101
-                    cancelScheduledNotification(id)
+                    ReminderScheduler.cancel(this, id)
                     result.success(true)
                 }
                 "pinWidget" -> {
@@ -480,25 +493,6 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun cancelScheduledNotification(id: Int) {
-        try {
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val intent = Intent(this, AlarmReceiver::class.java)
-            val pendingIntent = PendingIntent.getBroadcast(
-                this,
-                id,
-                intent,
-                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-            )
-            if (pendingIntent != null) {
-                alarmManager.cancel(pendingIntent)
-                pendingIntent.cancel()
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
     private fun sendPendingQuickAction() {
         val action = pendingQuickAction
         if (action != null && isDartReady && methodChannel != null) {
@@ -698,6 +692,7 @@ class MainActivity : FlutterActivity() {
         bankReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 when (intent?.action) {
+                    // All capture services share this action
                     MBankNotificationListenerService.ACTION_BANK_NOTIFICATION_RECEIVED,
                     TransactionDeduplicationManager.ACTION_TRANSACTION_EVENT -> {
                         val title = intent.getStringExtra("title") ?: ""
@@ -711,6 +706,8 @@ class MainActivity : FlutterActivity() {
                         val isIncome = intent.getBooleanExtra("isIncome", false)
                         val type = intent.getStringExtra("type") ?: if (isIncome) "income" else "expense"
                         val payload = mapOf(
+                            "eventId" to intent.getStringExtra("eventId"),
+                            "categoryId" to intent.getStringExtra("categoryId"),
                             "title" to title,
                             "body" to body,
                             "timestamp" to timestamp,
@@ -736,39 +733,12 @@ class MainActivity : FlutterActivity() {
                         )
                         methodChannel?.invokeMethod("onBankBalanceScraped", payload)
                     }
-                    MBankScreenAccessibilityService.ACTION_SCREEN_TX_CAPTURED -> {
-                        val title = intent.getStringExtra("title") ?: ""
-                        val body = intent.getStringExtra("body") ?: ""
-                        val source = intent.getStringExtra("source") ?: "accessibility_screen"
-                        val status = intent.getStringExtra("status") ?: "CONFIRMED_UI"
-                        val amount = intent.getDoubleExtra("amount", 0.0)
-                        val currency = intent.getStringExtra("currency") ?: "KGS"
-                        val targetIdentifier = intent.getStringExtra("targetIdentifier") ?: "UNKNOWN"
-                        val timestamp = intent.getLongExtra("timestamp", System.currentTimeMillis())
-                        val isIncome = intent.getBooleanExtra("isIncome", false)
-                        val type = intent.getStringExtra("type") ?: if (isIncome) "income" else "expense"
-                        val payload = mapOf(
-                            "title" to title,
-                            "body" to body,
-                            "timestamp" to timestamp,
-                            "rawText" to (intent.getStringExtra("rawText") ?: "$title: $body"),
-                            "source" to source,
-                            "status" to status,
-                            "amount" to amount,
-                            "currency" to currency,
-                            "targetIdentifier" to targetIdentifier,
-                            "isIncome" to isIncome,
-                            "type" to type
-                        )
-                        methodChannel?.invokeMethod("onBankNotificationReceived", payload)
-                    }
                 }
             }
         }
         val filter = IntentFilter().apply {
             addAction(MBankNotificationListenerService.ACTION_BANK_NOTIFICATION_RECEIVED)
             addAction(MBankScreenAccessibilityService.ACTION_BANK_BALANCE_SCRAPED)
-            addAction(MBankScreenAccessibilityService.ACTION_SCREEN_TX_CAPTURED)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(bankReceiver, filter, Context.RECEIVER_NOT_EXPORTED)

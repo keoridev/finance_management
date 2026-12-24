@@ -238,7 +238,7 @@ class ReceiptDetailModal extends StatelessWidget {
                             const SizedBox(height: 11),
                             _buildReceiptRow(
                               'Способ оплаты',
-                              account?.bankName ?? 'MBank ••9303',
+                              account?.bankName ?? 'Счёт удалён',
                               leadingIcon: Icons.account_balance_wallet_outlined,
                             ),
                             const SizedBox(height: 11),

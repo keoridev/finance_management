@@ -17,6 +17,7 @@ import 'package:finance_management/widgets/animated_currency_text.dart';
 import 'package:finance_management/widgets/balance_card.dart';
 import 'package:finance_management/widgets/dashboard_subscriptions_card.dart';
 import 'package:finance_management/widgets/financial_alert_banner.dart';
+import 'package:finance_management/screens/splash_screen.dart';
 import 'package:finance_management/widgets/interactive_home_widget.dart';
 import 'package:finance_management/widgets/ios_home_widget_preview.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
@@ -42,12 +43,13 @@ void main() {
     await tester.pumpWidget(const FinanceApp());
     await tester.pump(const Duration(milliseconds: 100));
 
-    // Verify SplashScreen is loaded with modern Apple branding
-    expect(find.text('ARC FINANCE'), findsOneWidget);
-    expect(find.text('Открыть кошелек'), findsOneWidget);
+    // Verify SplashScreen is loaded
+    expect(find.byType(SplashScreen), findsOneWidget);
+    final skipHint = find.text('Нажмите в любом месте, чтобы пропустить');
+    expect(skipHint, findsOneWidget);
 
-    // Tap Enter to navigate to MainNavigationScreen
-    await tester.tap(find.text('Открыть кошелек'));
+    // Tap anywhere to navigate to MainNavigationScreen
+    await tester.tap(skipHint);
     await tester.pumpAndSettle();
 
     // Verify MainNavigationScreen is loaded with Kyrgyz Som and iOS elements
@@ -419,9 +421,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Повторные платежи и подписки'), findsOneWidget);
+    expect(find.text('Подписки и платежи'), findsOneWidget);
     expect(find.text('Яндекс'), findsOneWidget);
-    expect(find.text('Оплатить сейчас'), findsWidgets);
+    expect(find.text('Оплатить'), findsWidgets);
   });
 
   testWidgets('IosHomeWidgetPreview allows switching between Winter Arc and Capybara Predictions and has 1-tap Pin button', (WidgetTester tester) async {
@@ -471,7 +473,8 @@ void main() {
     expect(controller1.noSpendStreak, 1);
     expect(controller1.isWinterCheckedToday, true);
 
-    await Future.delayed(const Duration(milliseconds: 50));
+    // The app saves right away when it is minimised
+    await controller1.saveToStorage();
 
     // Simulate relaunch
     final controller2 = FinanceController();

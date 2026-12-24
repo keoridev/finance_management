@@ -10,7 +10,6 @@ import '../models/transaction_type.dart';
 import '../models/workout_penalty.dart';
 import '../services/clipboard_parser_service.dart';
 import '../services/geoshame_service.dart';
-import '../services/mbank_parser_service.dart';
 import '../services/widget_launch_service.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
@@ -47,6 +46,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   late final Animation<double> _fabScaleAnimation;
   Timer? _clipboardTimer;
   Timer? _permissionTimer;
+  String? _shownPenaltyId;
+
+  /// Events already handled live; they are still in the native queue.
+  final Set<String> _handledBankEvents = {};
 
   @override
   void initState() {
@@ -403,7 +406,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
     // Check if a Streetlifting Workout Penalty was triggered
     final penalty = widget.controller.activeWorkoutPenalty;
-    if (penalty != null && !penalty.isCompleted) {
+    if (penalty != null &&
+        !penalty.isCompleted &&
+        penalty.id != _shownPenaltyId) {
+      _shownPenaltyId = penalty.id;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.controller.activeWorkoutPenalty != null) {
           WorkoutPenaltyModal.show(
@@ -453,154 +459,71 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       _checkAndImportPendingBankNotifications();
       _checkAndImportPendingScrapedBalances();
       _checkClipboardForExpense();
+    } else if (state == AppLifecycleState.paused) {
+      widget.controller.saveToStorage();
     }
   }
 
-  void _handleIncomingBankNotification(Map<String, dynamic> raw) {
-    final title = raw['title'] as String? ?? '';
-    final body = raw['body'] as String? ?? '';
-    final fullText = '$title $body'.trim();
+  static String _bankEventKey(Map<String, dynamic> event) =>
+      '${event['eventId']}|${event['status']}';
 
-    // Ignore self-notifications from our own app
-    if (fullText.contains('Баланс автоматически обновлен') ||
-        fullText.contains('Записан быстрый расход') ||
-        fullText.contains('Синхронизация MBank')) {
-      return;
-    }
-
-    final bool rawIsIncome =
-        raw['isIncome'] == true ||
-        raw['type'] == 'income' ||
-        fullText.toLowerCase().contains('пополнен') ||
-        fullText.toLowerCase().contains('зачислен') ||
-        fullText.toLowerCase().contains('вам перевели') ||
-        fullText.toLowerCase().contains('перевод от') ||
-        fullText.toLowerCase().contains('поступил') ||
-        fullText.toLowerCase().contains('зарплат') ||
-        fullText.startsWith('+');
-
-    ParsedMBankNotification? parsed = MBankParserService.parse(fullText);
-    if (parsed == null) {
-      final fallbackAmount = (raw['amount'] as num?)?.toDouble() ?? 0.0;
-      if (fallbackAmount > 0) {
-        final targetId = raw['targetIdentifier'] as String? ?? 'UNKNOWN';
-        parsed = ParsedMBankNotification(
-          amount: fallbackAmount,
-          type: rawIsIncome ? TransactionType.income : TransactionType.expense,
-          title: targetId != 'UNKNOWN'
-              ? targetId
-              : (title.isNotEmpty
-                    ? title
-                    : (rawIsIncome ? 'Пополнение' : 'MBank')),
-          categoryId: rawIsIncome ? 'cat_other_income' : 'cat_other_expense',
-          rawText: fullText,
-          timestamp: DateTime.now(),
-        );
-      } else {
-        return;
-      }
-    } else if (rawIsIncome && parsed.type != TransactionType.income) {
-      parsed = ParsedMBankNotification(
-        amount: parsed.amount,
-        type: TransactionType.income,
-        title: parsed.title,
-        categoryId: parsed.categoryId == 'cat_other'
-            ? 'cat_other_income'
-            : parsed.categoryId,
-        balanceAfter: parsed.balanceAfter,
-        cardLastDigits: parsed.cardLastDigits,
-        rawText: parsed.rawText,
-        timestamp: parsed.timestamp,
-        isSalary: parsed.isSalary,
-        isBalanceOnly: parsed.isBalanceOnly,
-      );
-    }
-
-    // Pure balance notification from bank: update account balance safely, NO expense created!
-    if (parsed.isBalanceOnly) {
-      if (parsed.balanceAfter != null && parsed.balanceAfter! > 0) {
-        widget.controller.updateScrapedBankBalance(
-          'MBank',
-          parsed.balanceAfter!,
-        );
-        _notificationController.showNotification(
-          AppNotification(
-            id: 'mbank_bal_${DateTime.now().millisecondsSinceEpoch}',
-            type: NotificationType.mbankAutoSync,
-            title:
-                'Баланс MBank: ${CurrencyFormatter.format(parsed.balanceAfter!)}',
-            body: 'Баланс счета актуализирован из уведомления',
-            actionLabel: 'Смотреть',
-            onAction: () {
-              _notificationController.dismissActiveNotification();
-              _switchTab(0);
-            },
-          ),
-        );
-      }
-      return;
-    }
-
-    final status = raw['status'] as String? ?? 'CONFIRMED_PUSH';
-    final source = raw['source'] as String? ?? 'notification';
-    final isScreen =
-        source == 'accessibility_screen' || status == 'CONFIRMED_UI';
-
-    if (status == 'VERIFIED_BY_PUSH') {
-      _notificationController.showNotification(
-        AppNotification(
-          id: 'mbank_verified_${DateTime.now().millisecondsSinceEpoch}',
-          type: NotificationType.mbankAutoSync,
-          title: 'Подтверждено пушем: ${parsed.title}',
-          body:
-              '${CurrencyFormatter.format(parsed.amount)} • Сверено с экраном (без дублирования)',
-          actionLabel: 'К операциям',
-          onAction: () {
-            _notificationController.dismissActiveNotification();
-            _switchTab(1);
-          },
-        ),
-      );
-      return;
-    }
-
-    final bool isQr = parsed.title.toLowerCase().contains('qr') ||
-        fullText.toLowerCase().contains('qr') ||
-        raw['rawText']?.toString().toLowerCase().contains('qr') == true;
-
-    final formattedNote = isQr
-        ? 'Оплата по QR • MBank • ${parsed.title}'
-        : (isScreen ? 'Чек с экрана: $fullText' : 'Пуш банка: $fullText');
-
-    widget.controller.addMBankAutoTransaction(
-      title: parsed.title,
-      amount: parsed.amount,
-      type: parsed.type,
-      categoryId: parsed.categoryId,
-      note: formattedNote,
-      balanceAfter: parsed.balanceAfter,
-    );
-
-    final sign = parsed.type == TransactionType.income ? '+' : '−';
-    final amountText = '$sign${CurrencyFormatter.format(parsed.amount)}';
-
+  void _showBankBanner({
+    required String title,
+    required String body,
+    String actionLabel = 'К операциям',
+    int tab = 1,
+  }) {
     _notificationController.showNotification(
       AppNotification(
         id: 'mbank_${DateTime.now().millisecondsSinceEpoch}',
         type: NotificationType.mbankAutoSync,
-        title: isScreen
-            ? 'Чек MBank: ${parsed.title}'
-            : (parsed.isSalary
-                  ? 'Зарплата зачислена!'
-                  : 'MBank: ${parsed.title}'),
-        body: '$amountText • Баланс автоматически обновлен',
-        actionLabel: 'Смотреть',
+        title: title,
+        body: body,
+        actionLabel: actionLabel,
         onAction: () {
           _notificationController.dismissActiveNotification();
-          _switchTab(1);
+          _switchTab(tab);
         },
       ),
+      // The Android service has already posted its own notification.
+      inSystemTray: false,
     );
+  }
+
+  void _handleIncomingBankNotification(Map<String, dynamic> event) {
+    if (event['eventId'] != null) {
+      _handledBankEvents.add(_bankEventKey(event));
+    }
+
+    final result = widget.controller.importBankEvent(event);
+    final parsed = result.parsed;
+    if (parsed == null) return;
+    final amount = CurrencyFormatter.format(parsed.amount);
+
+    switch (result.outcome) {
+      case BankEventOutcome.ignored:
+      case BankEventOutcome.duplicate:
+        return;
+      case BankEventOutcome.balanceUpdated:
+        _showBankBanner(
+          title: 'Баланс: ${CurrencyFormatter.format(parsed.balanceAfter!)}',
+          body: 'Баланс счета актуализирован из уведомления',
+          actionLabel: 'Смотреть',
+          tab: 0,
+        );
+      case BankEventOutcome.verified:
+        _showBankBanner(
+          title: 'Подтверждено пушем: ${parsed.title}',
+          body: '$amount • Сверено с экраном (без дублирования)',
+        );
+      case BankEventOutcome.added:
+        final sign = parsed.type == TransactionType.income ? '+' : '−';
+        _showBankBanner(
+          title: parsed.isSalary ? 'Зарплата зачислена!' : parsed.title,
+          body: '$sign$amount • Баланс автоматически обновлен',
+          actionLabel: 'Смотреть',
+        );
+    }
   }
 
   void _handleQuickShortcutExecution(String shortcutKey) {
@@ -734,143 +657,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (rawPending.isEmpty || rawPending == '[]') return;
     await WidgetLaunchService.clearPendingBankNotifications();
 
+    List<dynamic> events;
     try {
-      final decoded = jsonDecode(rawPending);
-      if (decoded is List && decoded.isNotEmpty) {
-        int importedCount = 0;
-        final Set<String> batchSeenSignatures = {};
-        for (final item in decoded) {
-          if (item is Map) {
-            final title = item['title'] as String? ?? '';
-            final body = item['body'] as String? ?? '';
-            final fullText = '$title $body'.trim();
+      events = jsonDecode(rawPending) as List;
+    } catch (e) {
+      debugPrint('[BankImport] Unreadable queue: $e');
+      return;
+    }
 
-            if (fullText.contains('Баланс автоматически обновлен') ||
-                fullText.contains('Записан быстрый расход') ||
-                fullText.contains('Синхронизация MBank')) {
-              continue;
-            }
-
-            final status = item['status'] as String? ?? 'CONFIRMED_PUSH';
-            if (status == 'VERIFIED_BY_PUSH') {
-              continue;
-            }
-
-            final source = item['source'] as String? ?? 'notification';
-            final isScreen =
-                source == 'accessibility_screen' || status == 'CONFIRMED_UI';
-
-            final bool rawIsIncome =
-                item['isIncome'] == true ||
-                item['type'] == 'income' ||
-                fullText.toLowerCase().contains('пополнен') ||
-                fullText.toLowerCase().contains('зачислен') ||
-                fullText.toLowerCase().contains('вам перевели') ||
-                fullText.toLowerCase().contains('перевод от') ||
-                fullText.toLowerCase().contains('поступил') ||
-                fullText.toLowerCase().contains('зарплат') ||
-                fullText.startsWith('+');
-
-            ParsedMBankNotification? parsed = MBankParserService.parse(
-              fullText,
-            );
-            if (parsed == null) {
-              final fallbackAmount =
-                  (item['amount'] as num?)?.toDouble() ?? 0.0;
-              if (fallbackAmount > 0) {
-                final targetId =
-                    item['targetIdentifier'] as String? ?? 'UNKNOWN';
-                parsed = ParsedMBankNotification(
-                  amount: fallbackAmount,
-                  type: rawIsIncome
-                      ? TransactionType.income
-                      : TransactionType.expense,
-                  title: targetId != 'UNKNOWN'
-                      ? targetId
-                      : (title.isNotEmpty
-                            ? title
-                            : (rawIsIncome ? 'Пополнение' : 'MBank')),
-                  categoryId: rawIsIncome
-                      ? 'cat_other_income'
-                      : 'cat_other_expense',
-                  rawText: fullText,
-                  timestamp: DateTime.now(),
-                );
-              }
-            } else if (rawIsIncome && parsed.type != TransactionType.income) {
-              parsed = ParsedMBankNotification(
-                amount: parsed.amount,
-                type: TransactionType.income,
-                title: parsed.title,
-                categoryId: parsed.categoryId == 'cat_other'
-                    ? 'cat_other_income'
-                    : parsed.categoryId,
-                balanceAfter: parsed.balanceAfter,
-                cardLastDigits: parsed.cardLastDigits,
-                rawText: parsed.rawText,
-                timestamp: parsed.timestamp,
-                isSalary: parsed.isSalary,
-                isBalanceOnly: parsed.isBalanceOnly,
-              );
-            }
-
-            if (parsed != null) {
-              if (parsed.isBalanceOnly) {
-                if (parsed.balanceAfter != null && parsed.balanceAfter! > 0) {
-                  widget.controller.updateScrapedBankBalance(
-                    'MBank',
-                    parsed.balanceAfter!,
-                  );
-                }
-                continue;
-              }
-
-              // Deduplicate within the same pending batch (e.g. screen receipt + push notification for same purchase)
-              final batchSig =
-                  '${parsed.amount.toStringAsFixed(2)}_${parsed.type.name}';
-              if (batchSeenSignatures.contains(batchSig)) {
-                if (parsed.balanceAfter != null && parsed.balanceAfter! > 0) {
-                  widget.controller.updateScrapedBankBalance(
-                    'MBank',
-                    parsed.balanceAfter!,
-                  );
-                }
-                continue;
-              }
-              batchSeenSignatures.add(batchSig);
-
-              widget.controller.addMBankAutoTransaction(
-                title: parsed.title,
-                amount: parsed.amount,
-                type: parsed.type,
-                categoryId: parsed.categoryId,
-                note: isScreen
-                    ? 'Чек с экрана MBank: $fullText'
-                    : 'MBank: $fullText',
-                balanceAfter: parsed.balanceAfter,
-              );
-              importedCount++;
-            }
-          }
-        }
-
-        if (importedCount > 0 && mounted) {
-          _notificationController.showNotification(
-            AppNotification(
-              id: 'mbank_pending_${DateTime.now().millisecondsSinceEpoch}',
-              type: NotificationType.mbankAutoSync,
-              title: 'Синхронизация MBank',
-              body: 'Автоматически импортировано операций: $importedCount',
-              actionLabel: 'К операциям',
-              onAction: () {
-                _notificationController.dismissActiveNotification();
-                _switchTab(1);
-              },
-            ),
-          );
-        }
+    int importedCount = 0;
+    for (final raw in events.whereType<Map>()) {
+      // One broken event must not lose the rest of the queue.
+      try {
+        final event = Map<String, dynamic>.from(raw);
+        if (_handledBankEvents.contains(_bankEventKey(event))) continue;
+        final result = widget.controller.importBankEvent(event);
+        if (result.outcome == BankEventOutcome.added) importedCount++;
+      } catch (e) {
+        debugPrint('[BankImport] Skipped an event: $e');
       }
-    } catch (_) {}
+    }
+
+    if (importedCount > 0 && mounted) {
+      _showBankBanner(
+        title: 'Синхронизация MBank',
+        body: 'Автоматически импортировано операций: $importedCount',
+      );
+    }
   }
 
   void _handleIncomingScrapedBalance(Map<String, dynamic> data) {

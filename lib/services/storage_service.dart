@@ -22,12 +22,8 @@ class StorageService {
   static const String _keyWinterArc = 'arc_winter_protocol_v1';
   static const String _keyArchivedTransactions = 'arc_archived_transactions_v1';
 
-  static SharedPreferences? _prefs;
-
-  static Future<SharedPreferences> _getPrefs() async {
-    _prefs ??= await SharedPreferences.getInstance();
-    return _prefs!;
-  }
+  static Future<SharedPreferences> _getPrefs() =>
+      SharedPreferences.getInstance();
 
   /// Save all financial state asynchronously to SQLite with ACID transaction,
   /// and mirror summary flags to SharedPreferences for Android Home Widgets.
@@ -119,6 +115,8 @@ class StorageService {
           'nextDueDate': r.nextDueDate.toIso8601String(),
           'isActive': r.isActive,
           'note': r.note?.toString(),
+          'icon': r.customIcon?.codePoint,
+          'anchorDay': r.anchorDay,
         }).toList();
 
         final shortList = shortcuts.map((s) => {
@@ -162,6 +160,8 @@ class StorageService {
         try { await prefs.setInt('arc_winter_shields_v1', winterShields); } catch (_) {}
         if (lastWinterCheckInDate != null) {
           try { await prefs.setString('arc_winter_last_checkin_v1', lastWinterCheckInDate.toIso8601String()); } catch (_) {}
+        } else {
+          try { await prefs.remove('arc_winter_last_checkin_v1'); } catch (_) {}
         }
 
         final isToday = lastWinterCheckInDate != null &&
@@ -196,6 +196,7 @@ class StorageService {
         await DatabaseService.instance.saveFullState(
           accounts: List<Account>.from(legacyData['accounts'] ?? []),
           transactions: List<Transaction>.from(legacyData['transactions'] ?? []),
+          archivedTransactions: List<Transaction>.from(legacyData['archivedTransactions'] ?? []),
           categories: List<TransactionCategory>.from(legacyData['categories'] ?? []),
           budgets: List<CategoryBudget>.from(legacyData['budgets'] ?? []),
           savingsGoals: List<SavingsGoal>.from(legacyData['savingsGoals'] ?? []),
@@ -205,7 +206,9 @@ class StorageService {
           lastWinterCheckInDate: legacyData['lastWinterCheckInDate'] as DateTime?,
           winterShields: legacyData['winterShields'] as int? ?? 1,
         );
-        return legacyData;
+        // Sections missing in the old data are filled with defaults by the
+        // controller, which has to write them back.
+        return {...legacyData, 'needsSave': true};
       }
 
       return null; // Truly first launch, controller will use fresh defaults
@@ -266,7 +269,7 @@ class StorageService {
             amount: (m['amount'] as num?)?.toDouble() ?? 0.0,
             date: txDate,
             type: TransactionType.values[typeIndex.clamp(0, TransactionType.values.length - 1)],
-            categoryId: m['categoryId'] as String? ?? 'cat_other',
+            categoryId: m['categoryId'] as String? ?? 'cat_other_expense',
             accountId: m['accountId'] as String? ?? 'acc_mbank',
             toAccountId: m['toAccountId'] as String?,
             note: m['note'] as String?,
@@ -292,7 +295,7 @@ class StorageService {
             amount: (m['amount'] as num?)?.toDouble() ?? 0.0,
             date: txDate,
             type: TransactionType.values[typeIndex.clamp(0, TransactionType.values.length - 1)],
-            categoryId: m['categoryId'] as String? ?? 'cat_other',
+            categoryId: m['categoryId'] as String? ?? 'cat_other_expense',
             accountId: m['accountId'] as String? ?? 'acc_mbank',
             toAccountId: m['toAccountId'] as String?,
             note: m['note'] as String?,
@@ -375,6 +378,10 @@ class StorageService {
             nextDueDate: rDate,
             isActive: m['isActive'] as bool? ?? true,
             note: m['note'] as String?,
+            customIcon: m['icon'] is num
+                ? DatabaseService.iconFromCode((m['icon'] as num).toInt())
+                : null,
+            anchorDay: (m['anchorDay'] as num?)?.toInt(),
           );
         }).toList();
       }
@@ -474,6 +481,8 @@ class StorageService {
       await prefs.remove(_keyRecurring);
       await prefs.remove(_keyShortcuts);
       await prefs.remove(_keyWinterArc);
+      await prefs.remove('arc_winter_last_checkin_v1');
+      await prefs.remove('arc_winter_shields_v1');
       await prefs.remove('arc_widget_balance');
       await prefs.remove('arc_widget_winter_streak');
       await prefs.remove('arc_widget_winter_checked');

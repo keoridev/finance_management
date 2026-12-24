@@ -11,13 +11,14 @@ import '../models/savings_goal.dart';
 import '../models/transaction.dart';
 import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
+import '../utils/app_icons.dart';
 
 class DatabaseService {
   static final DatabaseService instance = DatabaseService._internal();
   DatabaseService._internal();
 
   static const String dbName = 'arc_finance_v2.db';
-  static const int dbVersion = 1;
+  static const int dbVersion = 2;
 
   Database? _db;
 
@@ -65,6 +66,7 @@ class DatabaseService {
             version: dbVersion,
             onConfigure: _onConfigure,
             onCreate: _onCreate,
+        onUpgrade: onUpgrade,
           ),
         );
         await _ensureArchivedTable(db);
@@ -79,6 +81,7 @@ class DatabaseService {
         version: dbVersion,
         onConfigure: _onConfigure,
         onCreate: _onCreate,
+        onUpgrade: onUpgrade,
       );
       await _ensureArchivedTable(db);
       return db;
@@ -89,9 +92,17 @@ class DatabaseService {
         version: dbVersion,
         onConfigure: _onConfigure,
         onCreate: _onCreate,
+        onUpgrade: onUpgrade,
       );
       await _ensureArchivedTable(db);
       return db;
+    }
+  }
+
+  static Future<void> onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE recurring_payments ADD COLUMN icon INTEGER');
+      await db.execute('ALTER TABLE recurring_payments ADD COLUMN anchor_day INTEGER');
     }
   }
 
@@ -197,7 +208,9 @@ class DatabaseService {
         account_id TEXT NOT NULL,
         next_due_date INTEGER NOT NULL,
         is_active INTEGER NOT NULL DEFAULT 1,
-        note TEXT
+        note TEXT,
+        icon INTEGER,
+        anchor_day INTEGER
       )
     ''');
 
@@ -227,6 +240,11 @@ class DatabaseService {
 
   // Helper icon converter
   static IconData iconFromCode(int code) {
+    for (final icon in storableIcons) {
+      if (icon.codePoint == code) return icon;
+    }
+
+    // Codes written by early versions of the app.
     switch (code) {
       case 0xe577:
       case 0xf016e:
@@ -275,9 +293,6 @@ class DatabaseService {
       case 0xe679:
         return Icons.trending_up_rounded;
       default:
-        for (final cat in TransactionCategory.defaultCategories) {
-          if (cat.icon.codePoint == code) return cat.icon;
-        }
         return Icons.category_rounded;
     }
   }
@@ -409,6 +424,8 @@ class DatabaseService {
           'next_due_date': r.nextDueDate.millisecondsSinceEpoch,
           'is_active': r.isActive ? 1 : 0,
           'note': r.note,
+          'icon': r.customIcon?.codePoint,
+          'anchor_day': r.anchorDay,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       await batchR.commit(noResult: true);
@@ -431,6 +448,9 @@ class DatabaseService {
 
       // 8. Meta KV (Winter Arc & App Status)
       final batchM = txn.batch();
+      if (lastWinterCheckInDate == null) {
+        batchM.delete('meta_kv', where: 'key = ?', whereArgs: ['last_check_in']);
+      }
       batchM.insert(
         'meta_kv',
         {'key': 'no_spend_streak', 'value': noSpendStreak.toString()},
@@ -506,7 +526,7 @@ class DatabaseService {
         amount: (m['amount'] as num?)?.toDouble() ?? 0.0,
         date: DateTime.fromMillisecondsSinceEpoch(dateMs),
         type: TransactionType.values[typeIndex.clamp(0, TransactionType.values.length - 1)],
-        categoryId: m['category_id'] as String? ?? 'cat_other',
+        categoryId: m['category_id'] as String? ?? 'cat_other_expense',
         accountId: m['account_id'] as String? ?? 'acc_mbank',
         toAccountId: m['to_account_id'] as String?,
         note: m['note'] as String?,
@@ -523,7 +543,7 @@ class DatabaseService {
         amount: (m['amount'] as num?)?.toDouble() ?? 0.0,
         date: DateTime.fromMillisecondsSinceEpoch(dateMs),
         type: TransactionType.values[typeIndex.clamp(0, TransactionType.values.length - 1)],
-        categoryId: m['category_id'] as String? ?? 'cat_other',
+        categoryId: m['category_id'] as String? ?? 'cat_other_expense',
         accountId: m['account_id'] as String? ?? 'acc_mbank',
         toAccountId: m['to_account_id'] as String?,
         note: m['note'] as String?,
@@ -580,6 +600,8 @@ class DatabaseService {
         nextDueDate: DateTime.fromMillisecondsSinceEpoch(dateMs),
         isActive: (m['is_active'] as num?)?.toInt() == 1,
         note: m['note'] as String?,
+        customIcon: m['icon'] is num ? iconFromCode((m['icon'] as num).toInt()) : null,
+        anchorDay: (m['anchor_day'] as num?)?.toInt(),
       );
     }).toList();
 

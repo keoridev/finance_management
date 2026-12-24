@@ -23,7 +23,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
   late AnimationController _laserAnimController;
   late Animation<double> _laserAnim;
 
-  String _selectedPreset = 'Фрунзе';
+  /// Name of the demo receipt on screen, null for a real photo or nothing.
+  String? _selectedPreset;
   ParsedReceipt? _currentReceipt;
   bool _isProcessing = false;
   bool _hasApiKey = false;
@@ -42,7 +43,6 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
     );
 
     _checkApiKey();
-    _loadPreset(_selectedPreset);
   }
 
   Future<void> _checkApiKey() async {
@@ -164,6 +164,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
 
       setState(() {
         _isProcessing = true;
+        _selectedPreset = null;
+        _currentReceipt = null;
         _capturedImage = File(photo.path);
       });
       HapticFeedback.mediumImpact();
@@ -443,7 +445,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
-                            label: Text(preset),
+                            label: Text('Пример: $preset'),
                             selected: isSelected,
                             selectedColor: const Color(0xFF00C7BE),
                             labelStyle: TextStyle(
@@ -606,7 +608,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              receipt?.merchant ?? 'Чек',
+                              receipt?.merchant ?? 'Сфотографируйте чек',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
@@ -680,16 +682,26 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         SizedBox(
                           height: 48,
                           child: ElevatedButton(
-                            onPressed: _isProcessing || receipt == null ? null : _saveReceiptToARC,
+                            // A demo receipt must not end up among real expenses.
+                            onPressed:
+                                _isProcessing ||
+                                    receipt == null ||
+                                    _selectedPreset != null
+                                ? null
+                                : _saveReceiptToARC,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF00C7BE),
                               foregroundColor: Colors.black,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               elevation: 0,
                             ),
-                            child: const Text(
-                              'Записать расход в ARC',
-                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                            child: Text(
+                              _isProcessing
+                                  ? 'Распознаю чек…'
+                                  : _selectedPreset != null
+                                  ? 'Пример: сфотографируйте свой чек'
+                                  : 'Записать расход в ARC',
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
                             ),
                           ),
                         ),

@@ -186,6 +186,16 @@ class SettingsScreen extends StatelessWidget {
                         },
                       ),
                       _buildDivider(),
+                      _buildSettingsSwitchTile(
+                        icon: Icons.savings_rounded,
+                        iconColor: AppColors.income,
+                        title: 'Умное округление расходов',
+                        subtitle:
+                            'Сдача до ${controller.smartRoundUpStep} сом с расходов, записанных вручную, уходит в первую копилку',
+                        value: controller.smartRoundUpEnabled,
+                        onChanged: controller.toggleSmartRoundUp,
+                      ),
+                      _buildDivider(),
                       _buildSettingsTile(
                         icon: Icons.notifications_active_rounded,
                         iconColor: const Color(0xFFFF9F0A),
@@ -1456,7 +1466,7 @@ class _SocialBlockerSettingsTileState extends State<_SocialBlockerSettingsTile> 
     final prefs = await SharedPreferences.getInstance();
     if (mounted) {
       setState(() {
-        _enabled = prefs.getBool('arc_social_blocker_enabled') ?? false;
+        _enabled = prefs.getString('arc_social_blocker_mode') == 'always';
       });
     }
   }
@@ -1465,13 +1475,8 @@ class _SocialBlockerSettingsTileState extends State<_SocialBlockerSettingsTile> 
     HapticFeedback.lightImpact();
     setState(() => _enabled = val);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('arc_social_blocker_enabled', val);
-    await prefs.setBool('arc_social_blocker_active', val);
     await prefs.setString('arc_social_blocker_mode', val ? 'always' : 'off');
-    await WidgetLaunchService.syncSocialBlockerConfig(
-      enabled: val,
-      isBlocked: val,
-    );
+    await WidgetLaunchService.syncSocialBlocker(hasPenalty: false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1536,7 +1541,7 @@ class _SocialBlockerSettingsTileState extends State<_SocialBlockerSettingsTile> 
           ),
           CupertinoSwitch(
             value: _enabled,
-            activeColor: const Color(0xFFFF9F0A),
+            activeTrackColor: const Color(0xFFFF9F0A),
             onChanged: _toggle,
           ),
         ],

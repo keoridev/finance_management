@@ -209,32 +209,39 @@ class QuickShortcutsSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: AppColors.capybaraAmber.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(8),
+            Expanded(
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: AppColors.capybaraAmber.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.bolt_rounded,
+                      size: 14,
+                      color: AppColors.capybaraAmber,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.bolt_rounded,
-                    size: 14,
-                    color: AppColors.capybaraAmber,
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Быстрые платежи в 1 тап',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Быстрые платежи в 1 тап',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
             InkWell(
               onTap: () => _showConfigureModal(context),
               borderRadius: BorderRadius.circular(10),
@@ -532,7 +539,6 @@ class _InteractiveScaleButtonState extends State<_InteractiveScaleButton> {
     );
   }
 }
-
 
 /// Rich Configuration & Preset Modal Sheet
 class _ConfigureShortcutsModal extends StatefulWidget {

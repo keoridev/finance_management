@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_notification.dart';
 import '../models/transaction_type.dart';
 import '../services/widget_launch_service.dart';
@@ -41,6 +42,33 @@ class NotificationController extends ChangeNotifier {
   NotificationController() {
     _hasSystemPermission = BrowserNotifications.hasPermission();
     _startSchedules();
+    _restoreSettings();
+  }
+
+  static const String _hourlyKey = 'arc_reminder_hourly_enabled';
+  static const String _winterKey = 'arc_reminder_winter_enabled';
+  static const String _dreamKey = 'arc_reminder_dream_enabled';
+  bool _isDisposed = false;
+
+  /// The alarms are registered only after the saved switches are known,
+  /// otherwise a disabled reminder would come back on every launch.
+  Future<void> _restoreSettings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _hourlyReminderEnabled = prefs.getBool(_hourlyKey) ?? true;
+      _winterArcReminderEnabled = prefs.getBool(_winterKey) ?? true;
+      _dreamSavingsReminderEnabled = prefs.getBool(_dreamKey) ?? true;
+    } catch (_) {}
+    if (_isDisposed) return;
+    _scheduleNativeAlarms();
+    notifyListeners();
+  }
+
+  Future<void> _saveSetting(String key, bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(key, value);
+    } catch (_) {}
   }
 
   // Getters
@@ -54,18 +82,21 @@ class NotificationController extends ChangeNotifier {
 
   void toggleHourlyReminder(bool value) {
     _hourlyReminderEnabled = value;
+    _saveSetting(_hourlyKey, value);
     _scheduleNativeAlarms();
     notifyListeners();
   }
 
   void toggleWinterArcReminder(bool value) {
     _winterArcReminderEnabled = value;
+    _saveSetting(_winterKey, value);
     _scheduleNativeAlarms();
     notifyListeners();
   }
 
   void toggleDreamSavingsReminder(bool value) {
     _dreamSavingsReminderEnabled = value;
+    _saveSetting(_dreamKey, value);
     _scheduleNativeAlarms();
     notifyListeners();
   }
@@ -78,30 +109,52 @@ class NotificationController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Android repeats these reminders on its own, even when the app is closed.
   void _scheduleNativeAlarms() {
-    if (_hourlyReminderEnabled) {
-      WidgetLaunchService.scheduleNotification(
-        id: 201,
-        title: 'Ничего не забыли записать?',
-        body:
-            'Капибара напоминает: запишите чашку кофе, такси или покупки, пока сумма свежа в памяти!',
-        delaySeconds: 3600,
-      );
-    } else {
-      WidgetLaunchService.cancelScheduledNotification(201);
-    }
+    _syncReminder(
+      isEnabled: _hourlyReminderEnabled,
+      id: 201,
+      title: 'Ничего не забыли записать?',
+      body:
+          'Капибара напоминает: запишите чашку кофе, такси или покупки, пока сумма свежа в памяти!',
+    );
+    _syncReminder(
+      isEnabled: _winterArcReminderEnabled,
+      id: 202,
+      title: 'Winter Arc: Дисциплина под угрозой!',
+      body:
+          'День подходит к концу. Зафиксируйте день без импульсивных трат и спасите стрик!',
+      hour: 21,
+      skipIfWinterChecked: true,
+    );
+    _syncReminder(
+      isEnabled: _dreamSavingsReminderEnabled,
+      id: 203,
+      title: 'Пора отложить на мечту!',
+      body: 'Даже 100 или 200 сом сегодня приближают вашу цель.',
+      hour: 19,
+    );
+  }
 
-    if (_winterArcReminderEnabled) {
-      WidgetLaunchService.scheduleNotification(
-        id: 202,
-        title: 'Winter Arc: Дисциплина под угрозой!',
-        body:
-            'День подходит к концу. Зафиксируйте день без импульсивных трат и спасите стрик!',
-        delaySeconds: 7200,
-      );
-    } else {
-      WidgetLaunchService.cancelScheduledNotification(202);
+  void _syncReminder({
+    required bool isEnabled,
+    required int id,
+    required String title,
+    required String body,
+    int? hour,
+    bool skipIfWinterChecked = false,
+  }) {
+    if (!isEnabled) {
+      WidgetLaunchService.cancelScheduledNotification(id);
+      return;
     }
+    WidgetLaunchService.scheduleRepeatingReminder(
+      id: id,
+      title: title,
+      body: body,
+      hour: hour,
+      skipIfWinterChecked: skipIfWinterChecked,
+    );
   }
 
   void _startSchedules() {
@@ -119,12 +172,14 @@ class NotificationController extends ChangeNotifier {
         triggerCapybaraZenNotification();
       }
     });
-
-    // 3. Register native OS alarms with AlarmManager so push appears even when app is closed
-    _scheduleNativeAlarms();
   }
 
-  void showNotification(AppNotification notification) {
+  /// Shows an in-app banner and, unless [inSystemTray] is false, a system
+  /// notification.
+  void showNotification(
+    AppNotification notification, {
+    bool inSystemTray = true,
+  }) {
     _dismissTimer?.cancel();
     _activeBannerNotification = notification;
     _history.insert(0, notification);
@@ -133,18 +188,17 @@ class NotificationController extends ChangeNotifier {
     // Trigger platform haptic
     HapticFeedback.mediumImpact();
 
-    // Trigger native Android system tray notification
-    WidgetLaunchService.showNativeNotification(
-      notification.title,
-      notification.body,
-    );
-
-    // Trigger native browser notification (Service Worker directly to Android/Desktop shade)
-    BrowserNotifications.showNotification(
-      notification.title,
-      body: notification.body,
-      icon: 'icons/Icon-192.png',
-    );
+    if (inSystemTray) {
+      WidgetLaunchService.showNativeNotification(
+        notification.title,
+        notification.body,
+      );
+      BrowserNotifications.showNotification(
+        notification.title,
+        body: notification.body,
+        icon: 'icons/Icon-192.png',
+      );
+    }
 
     notifyListeners();
 
@@ -682,6 +736,7 @@ class NotificationController extends ChangeNotifier {
         actionLabel: actionLabel,
         onAction: actionCallback,
       ),
+      inSystemTray: false,
     );
   }
 
@@ -776,6 +831,7 @@ class NotificationController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     _initialEntranceTimer?.cancel();
     _dismissTimer?.cancel();
     _hourlyTimer?.cancel();

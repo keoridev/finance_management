@@ -1,4 +1,5 @@
 ﻿import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,7 @@ import '../models/transaction.dart';
 import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
 import '../models/workout_penalty.dart';
+import '../services/mbank_parser_service.dart';
 import '../services/merchant_memory_service.dart';
 import '../services/storage_service.dart';
 import '../services/widget_launch_service.dart';
@@ -25,6 +27,31 @@ enum PeriodFilter {
 
   final String label;
   const PeriodFilter(this.label);
+}
+
+/// What happened to an event received from the bank.
+enum BankEventOutcome {
+  /// Not a transaction, or one of our own notifications.
+  ignored,
+
+  /// The transaction is already recorded.
+  duplicate,
+
+  /// A push confirmed a transaction captured earlier from the bank screen.
+  verified,
+
+  /// Only the account balance was updated.
+  balanceUpdated,
+
+  /// A new transaction was recorded.
+  added,
+}
+
+class BankEventResult {
+  final BankEventOutcome outcome;
+  final ParsedMBankNotification? parsed;
+
+  const BankEventResult(this.outcome, [this.parsed]);
 }
 
 enum CapybaraMoodState { zenHappy, chillNormal, shockedSpending, bankruptSad }
@@ -405,6 +432,25 @@ class FinanceController extends ChangeNotifier {
   }
 
   // Transactions Actions
+  static const String savingsCategoryId = 'cat_savings';
+
+  /// Falls back to «Другие расходы» / «Прочий доход» when the category does not
+  /// exist, so that no amount disappears from the category statistics.
+  String _resolveCategoryId(String categoryId, TransactionType type) {
+    if (type == TransactionType.transfer || getCategoryById(categoryId) != null) {
+      return categoryId;
+    }
+    return type == TransactionType.income
+        ? 'cat_other_income'
+        : 'cat_other_expense';
+  }
+
+  /// Keeps the list sorted by date, newest first.
+  void _insertTransaction(Transaction tx) {
+    final index = _transactions.indexWhere((t) => !t.date.isAfter(tx.date));
+    _transactions.insert(index == -1 ? _transactions.length : index, tx);
+  }
+
   static int _txCounter = 0;
   static String _generateTxId() =>
       'tx_${DateTime.now().microsecondsSinceEpoch}_${_txCounter++}';
@@ -419,9 +465,11 @@ class FinanceController extends ChangeNotifier {
     String? toAccountId,
     String? note,
     bool isAutoBank = false,
+    String? id,
   }) {
+    categoryId = _resolveCategoryId(categoryId, type);
     final newTransaction = Transaction(
-      id: _generateTxId(),
+      id: id ?? _generateTxId(),
       title: title,
       amount: amount,
       date: date,
@@ -448,7 +496,15 @@ class FinanceController extends ChangeNotifier {
       }
     }
 
-    _transactions.insert(0, newTransaction);
+    _insertTransaction(newTransaction);
+
+    // The bank dictates the balance of auto-imported payments, so only manual
+    // expenses are rounded up.
+    if (type == TransactionType.expense &&
+        !isAutoBank &&
+        categoryId != savingsCategoryId) {
+      _applySmartRoundUp(amount, accountId, date);
+    }
 
     // Streetlifting Workout Penalty trigger for Entertainment limit breach
     if (type == TransactionType.expense &&
@@ -496,6 +552,52 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Moves the "change" of a manual expense into the first savings goal.
+  void _applySmartRoundUp(double amount, String accountId, DateTime date) {
+    _lastRoundUpAmount = null;
+    _lastRoundUpGoalTitle = null;
+    if (!_smartRoundUpEnabled || _smartRoundUpStep <= 0 || _savingsGoals.isEmpty) {
+      return;
+    }
+
+    final rounded = (amount / _smartRoundUpStep).ceil() * _smartRoundUpStep;
+    final change = double.parse((rounded - amount).toStringAsFixed(2));
+    final account = getAccountById(accountId);
+    if (change <= 0 || account == null || account.balance < change) return;
+
+    final goal = _savingsGoals.first;
+    account.balance -= change;
+    _savingsGoals[0] = goal.copyWith(currentAmount: goal.currentAmount + change);
+    _insertTransaction(
+      Transaction(
+        id: _generateTxId(),
+        title: 'Округление: ${goal.title}',
+        amount: change,
+        date: date,
+        type: TransactionType.expense,
+        categoryId: savingsCategoryId,
+        accountId: accountId,
+        toAccountId: goal.id,
+        note: 'Сдача с расхода отложена в копилку',
+      ),
+    );
+    _lastRoundUpAmount = change;
+    _lastRoundUpGoalTitle = goal.title;
+  }
+
+  /// Deposits to a goal are expenses whose [Transaction.toAccountId] is the goal.
+  /// Deleting or restoring one has to move the goal progress as well.
+  void _shiftGoalProgress(Transaction tx, {required bool isRemoved}) {
+    if (tx.type != TransactionType.expense || tx.toAccountId == null) return;
+    final index = _savingsGoals.indexWhere((g) => g.id == tx.toAccountId);
+    if (index == -1) return;
+    final goal = _savingsGoals[index];
+    final shifted = goal.currentAmount + (isRemoved ? -tx.amount : tx.amount);
+    _savingsGoals[index] = goal.copyWith(
+      currentAmount: shifted < 0 ? 0.0 : shifted,
+    );
+  }
+
   /// Recategorizes an existing transaction and immediately learns the merchant mapping
   void updateTransactionCategory(String transactionId, String newCategoryId) {
     final idx = _transactions.indexWhere((t) => t.id == transactionId);
@@ -520,6 +622,8 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const double capybaraFilterThreshold = 50.0;
+
   void toggleCapybaraFilter(bool value) {
     _capybaraFilterEnabled = value;
     final dreamGoal = _savingsGoals.isNotEmpty ? _savingsGoals.first.title : 'MacBook Pro M3';
@@ -528,7 +632,7 @@ class FinanceController extends ChangeNotifier {
         : 120000.0;
     WidgetLaunchService.syncCapybaraFilterConfig(
       enabled: value,
-      threshold: 500.0,
+      threshold: capybaraFilterThreshold,
       dreamGoal: dreamGoal,
       remainingGoal: remaining,
     );
@@ -570,20 +674,13 @@ class FinanceController extends ChangeNotifier {
       _activeWorkoutPenalty = null;
       HapticFeedback.heavyImpact();
       _saveToStorage();
-      WidgetLaunchService.syncSocialBlockerConfig(
-        enabled: true,
-        isBlocked: false,
-      );
       notifyListeners();
     }
   }
 
   void dismissWorkoutPenalty() {
     _activeWorkoutPenalty = null;
-    WidgetLaunchService.syncSocialBlockerConfig(
-      enabled: true,
-      isBlocked: false,
-    );
+    _saveToStorage();
     notifyListeners();
   }
 
@@ -609,7 +706,9 @@ class FinanceController extends ChangeNotifier {
       }
     }
 
+    _shiftGoalProgress(tx, isRemoved: true);
     _transactions.removeAt(index);
+    invalidateCapybaraHealthCache();
     if (moveToArchive) {
       _archivedTransactions.removeWhere((t) => t.id == tx.id);
       _archivedTransactions.insert(0, tx);
@@ -648,9 +747,10 @@ class FinanceController extends ChangeNotifier {
       }
     }
 
+    _shiftGoalProgress(tx, isRemoved: false);
     _archivedTransactions.removeAt(index);
-    _transactions.add(tx);
-    _transactions.sort((a, b) => b.date.compareTo(a.date));
+    _insertTransaction(tx);
+    invalidateCapybaraHealthCache();
     HapticFeedback.mediumImpact();
     _saveToStorage();
     notifyListeners();
@@ -702,8 +802,9 @@ class FinanceController extends ChangeNotifier {
         amount: amount,
         date: DateTime.now(),
         type: TransactionType.expense,
-        categoryId: 'cat_savings',
+        categoryId: savingsCategoryId,
         accountId: fromAccountId,
+        toAccountId: goalId,
         note: 'Пополнение цели',
       ),
     );
@@ -959,7 +1060,10 @@ class FinanceController extends ChangeNotifier {
       note: 'Оплата подписки (${item.frequency.label})',
     );
 
-    item.nextDueDate = item.frequency.computeNextDate(item.nextDueDate);
+    item.nextDueDate = item.frequency.computeNextDate(
+      item.nextDueDate,
+      anchorDay: item.anchorDay,
+    );
     _saveToStorage();
     notifyListeners();
   }
@@ -1060,10 +1164,15 @@ class FinanceController extends ChangeNotifier {
   }
 
   Future<void> resetAllData() async {
-    _transactions = [];
     _initData();
     _noSpendStreak = 0;
     _lastWinterCheckInDate = null;
+    _winterShields = 1;
+    _dailyDisciplineSteps = 0;
+    _dailyDisciplineDate = null;
+    _activeWorkoutPenalty = null;
+    _selectedAccountId = null;
+    invalidateCapybaraHealthCache();
     _savingsGoals = [];
     await StorageService.clearAll();
     _saveToStorage();
@@ -1265,8 +1374,9 @@ class FinanceController extends ChangeNotifier {
         amount: amount,
         date: DateTime.now(),
         type: TransactionType.expense,
-        categoryId: 'cat_other',
+        categoryId: savingsCategoryId,
         accountId: targetAccId,
+        toAccountId: goal.id,
         note: 'Пополнение копилки мечты',
       );
     }
@@ -1372,22 +1482,21 @@ class FinanceController extends ChangeNotifier {
       if (data['categories'] != null && (data['categories'] as List).isNotEmpty) {
         _categories = List<TransactionCategory>.from(data['categories']);
       }
-      if (data['budgets'] != null && (data['budgets'] as List).isNotEmpty) {
+      if (data['budgets'] != null) {
         _budgets = List<CategoryBudget>.from(data['budgets']);
       }
-      if (data['savingsGoals'] != null &&
-          (data['savingsGoals'] as List).isNotEmpty) {
+      if (data['savingsGoals'] != null) {
         _savingsGoals = List<SavingsGoal>.from(data['savingsGoals']);
       }
-      if (data['recurringPayments'] != null &&
-          (data['recurringPayments'] as List).isNotEmpty) {
+      if (data['recurringPayments'] != null) {
         _recurringPayments = List<RecurringPayment>.from(
           data['recurringPayments'],
         );
       }
-      if (data['shortcuts'] != null && (data['shortcuts'] as List).isNotEmpty) {
+      if (data['shortcuts'] != null) {
         _quickShortcuts = List<QuickPaymentShortcut>.from(data['shortcuts']);
       }
+      _repairCategories();
       if (data['noSpendStreak'] != null) {
         _noSpendStreak = data['noSpendStreak'] as int;
       }
@@ -1408,13 +1517,23 @@ class FinanceController extends ChangeNotifier {
       _capybaraFilterEnabled = prefs.getBool('arc_capybara_filter_enabled') ?? true;
       _floatingCapyEnabled = prefs.getBool('arc_floating_capy_enabled') ?? false;
       _capybaraWidgetEnabled = prefs.getBool('arc_capybara_widget_enabled') ?? true;
+      _dailyDisciplineSteps = prefs.getInt(_disciplineStepsKey) ?? 0;
+      _dailyDisciplineDate = DateTime.tryParse(
+        prefs.getString(_disciplineDateKey) ?? '',
+      );
+      final penaltyJson = prefs.getString(_penaltyKey);
+      _activeWorkoutPenalty = penaltyJson == null
+          ? null
+          : WorkoutPenalty.fromMap(
+              Map<String, dynamic>.from(jsonDecode(penaltyJson) as Map),
+            );
     } catch (_) {}
 
     _isStorageLoaded = true;
     notifyListeners();
 
     // If initial first boot on fresh device, persist default data
-    if (data == null) {
+    if (data == null || data['needsSave'] == true) {
       _saveToStorage();
     }
 
@@ -1427,6 +1546,29 @@ class FinanceController extends ChangeNotifier {
       todaySpent: todaySpentLabel,
       quickButtons: quickButtonsForWidget,
     );
+  }
+
+  static const String _disciplineStepsKey = 'arc_daily_discipline_steps';
+  static const String _disciplineDateKey = 'arc_daily_discipline_date';
+  static const String _penaltyKey = 'arc_active_workout_penalty';
+
+  /// Data saved by earlier versions may lack the savings category and refer to
+  /// categories that never existed.
+  void _repairCategories() {
+    if (getCategoryById(savingsCategoryId) == null) {
+      _categories.add(
+        TransactionCategory.defaultCategories.firstWhere(
+          (c) => c.id == savingsCategoryId,
+        ),
+      );
+    }
+    for (var i = 0; i < _transactions.length; i++) {
+      final tx = _transactions[i];
+      final resolved = _resolveCategoryId(tx.categoryId, tx.type);
+      if (resolved != tx.categoryId) {
+        _transactions[i] = tx.copyWith(categoryId: resolved);
+      }
+    }
   }
 
   double get todayExpense {
@@ -1448,6 +1590,145 @@ class FinanceController extends ChangeNotifier {
     return 'Сегодня: −${CurrencyFormatter.format(exp)}';
   }
 
+  /// Records an event captured by the Android services. The live broadcast and
+  /// the queue read after a restart carry the same event, so it is recognised
+  /// by its `eventId` rather than by the amount.
+  BankEventResult importBankEvent(Map<String, dynamic> event) {
+    final parsed = MBankParserService.fromEvent(event);
+    if (parsed == null) return const BankEventResult(BankEventOutcome.ignored);
+
+    final bankName = MBankParserService.detectBank(event);
+    if (parsed.isBalanceOnly) {
+      final updated = updateScrapedBankBalance(
+        bankName,
+        parsed.balanceAfter ?? 0.0,
+        isTrusted: true,
+      );
+      return BankEventResult(
+        updated ? BankEventOutcome.balanceUpdated : BankEventOutcome.ignored,
+        parsed,
+      );
+    }
+
+    final eventId = event['eventId'] as String?;
+    final isVerification = event['status'] == 'VERIFIED_BY_PUSH';
+    if (eventId != null && _isBankEventRecorded(eventId)) {
+      if (!isVerification) {
+        return BankEventResult(BankEventOutcome.duplicate, parsed);
+      }
+      _applyBankBalance(bankName, parsed.balanceAfter);
+      return BankEventResult(BankEventOutcome.verified, parsed);
+    }
+
+    final text = parsed.rawText;
+    final isQr = text.toLowerCase().contains('qr');
+    final isScreen =
+        event['source'] == 'accessibility_screen' ||
+        event['status'] == 'CONFIRMED_UI';
+    final String note;
+    if (event['source'] == 'quick_sheet') {
+      note = 'Записано через шторку Капибары';
+    } else if (isQr) {
+      note = 'Оплата по QR • $bankName • ${parsed.title}';
+    } else {
+      note = isScreen ? 'Чек с экрана: $text' : 'Пуш банка: $text';
+    }
+
+    final added = addMBankAutoTransaction(
+      title: parsed.title,
+      amount: parsed.amount,
+      type: parsed.type,
+      categoryId: parsed.categoryId,
+      note: note,
+      balanceAfter: parsed.balanceAfter,
+      date: parsed.timestamp,
+      eventId: eventId,
+      bankName: bankName,
+    );
+    return BankEventResult(
+      added ? BankEventOutcome.added : BankEventOutcome.duplicate,
+      parsed,
+    );
+  }
+
+  static String _bankTxId(String eventId) => 'bank_$eventId';
+
+  bool _isBankEventRecorded(String eventId) {
+    final id = _bankTxId(eventId);
+    return _transactions.any((t) => t.id == id) ||
+        _archivedTransactions.any((t) => t.id == id);
+  }
+
+  static const Map<String, List<String>> _bankAliases = {
+    'mbank': ['mbank', 'мбанк'],
+    'optima': ['optima', 'оптима'],
+    'bakai': ['bakai', 'бакай'],
+    'demir': ['demir', 'демир'],
+  };
+
+  /// Index of the account of [bankName], or -1. The primary card stands in only
+  /// for MBank: another bank must never overwrite its balance.
+  int _findBankAccountIndex(String bankName) {
+    final lower = bankName.toLowerCase();
+    final aliases = _bankAliases.entries
+        .firstWhere(
+          (e) => lower.contains(e.key),
+          orElse: () => MapEntry(lower, [lower]),
+        )
+        .value;
+    final index = _accounts.indexWhere(
+      (a) => aliases.any(a.bankName.toLowerCase().contains),
+    );
+    if (index != -1 || !lower.contains('mbank')) return index;
+
+    final byId = _accounts.indexWhere((a) => a.id == 'acc_mbank');
+    if (byId != -1) return byId;
+    return _accounts.indexWhere((a) => a.type == AccountType.card);
+  }
+
+  /// The balance named by the bank itself is authoritative.
+  void _applyBankBalance(String bankName, double? balance) {
+    if (balance == null || balance < 0) return;
+    final index = _findBankAccountIndex(bankName);
+    if (index == -1) return;
+    _accounts[index] = _accounts[index].copyWith(balance: balance);
+    invalidateCapybaraHealthCache();
+    _saveToStorage();
+    notifyListeners();
+  }
+
+  static final RegExp _wordRegex = RegExp(r'[a-zа-яё0-9]{4,}');
+  static const Set<String> _genericTitleWords = {
+    'mbank', 'банк', 'оплата', 'покупка', 'перевод', 'платеж', 'расход',
+    'экран', 'пополнение', 'счета', 'входящий',
+  };
+
+  static Set<String> _titleWords(String title) => _wordRegex
+      .allMatches(title.toLowerCase())
+      .map((m) => m.group(0)!)
+      .where((w) => !_genericTitleWords.contains(w))
+      .toSet();
+
+  /// Fallback for events without an id: the same amount at the same merchant
+  /// within 15 minutes. Different merchants are different purchases.
+  bool _hasSimilarRecentTransaction(
+    String title,
+    double amount,
+    TransactionType type,
+    DateTime date,
+  ) {
+    final words = _titleWords(title);
+    return _transactions.any((tx) {
+      if (tx.type != type || (tx.amount - amount).abs() >= 0.01) return false;
+      if (date.difference(tx.date).abs() > const Duration(minutes: 15)) {
+        return false;
+      }
+      return tx.title.toLowerCase().trim() == title.toLowerCase().trim() ||
+          _titleWords(tx.title).intersection(words).isNotEmpty;
+    });
+  }
+
+  /// Records a bank transaction. Returns false when nothing new was recorded.
   bool addMBankAutoTransaction({
     required String title,
     required double amount,
@@ -1456,160 +1737,110 @@ class FinanceController extends ChangeNotifier {
     String? note,
     double? balanceAfter,
     bool isBalanceOnly = false,
+    DateTime? date,
+    String? eventId,
+    String bankName = 'MBank',
   }) {
-    // Find MBank account or first card account
-    final mbankIndex = _accounts.indexWhere(
-      (a) => a.bankName.toLowerCase().contains('mbank') || a.id == 'acc_mbank',
-    );
-    final String targetAccountId = mbankIndex != -1
-        ? _accounts[mbankIndex].id
+    if (isBalanceOnly || amount <= 0) {
+      _applyBankBalance(bankName, balanceAfter);
+      return false;
+    }
+
+    final txDate = date ?? DateTime.now();
+    final isDuplicate = eventId != null
+        ? _isBankEventRecorded(eventId)
+        : _hasSimilarRecentTransaction(title, amount, type, txDate);
+    if (isDuplicate) {
+      debugPrint('[FinanceController] Ignored duplicate bank transaction');
+      if (eventId == null) _applyBankBalance(bankName, balanceAfter);
+      return false;
+    }
+
+    var accountIndex = _findBankAccountIndex(bankName);
+    if (accountIndex == -1) accountIndex = _findBankAccountIndex('MBank');
+    final accountId = accountIndex != -1
+        ? _accounts[accountIndex].id
         : (_accounts.isNotEmpty ? _accounts.first.id : 'acc_mbank');
 
-    // Если это информационный пуш/экран только с балансом (без операции)
-    if (isBalanceOnly) {
-      if (balanceAfter != null && balanceAfter > 0 && mbankIndex != -1) {
-        final currentBal = _accounts[mbankIndex].balance;
-        if ((currentBal - balanceAfter).abs() > 0.01) {
-          _accounts[mbankIndex] = _accounts[mbankIndex].copyWith(balance: balanceAfter);
-          invalidateCapybaraHealthCache();
-          _saveToStorage();
-          notifyListeners();
-          debugPrint('[FinanceController] Balance-only update: $balanceAfter сом (было $currentBal)');
-        }
-      }
-      return false;
-    }
-
-    // Игнорируем нулевые или ошибочные суммы из истории/экрана
-    if (amount <= 0 || amount == 350000.0 || amount == 50000000.0 || amount == 480.0) {
-      debugPrint('[FinanceController] Skipped invalid amount bank notification: $title ($amount сом)');
-      if (balanceAfter != null && balanceAfter > 0 && mbankIndex != -1) {
-        _accounts[mbankIndex] = _accounts[mbankIndex].copyWith(balance: balanceAfter);
-        _saveToStorage();
-        notifyListeners();
-      }
-      return false;
-    }
-
-    // Защита от дубликатов (например экран чека + пуш)
-    final now = DateTime.now();
-    final hasRecentDuplicate = _transactions.any((tx) {
-      final isSameAmount = (tx.amount - amount).abs() < 0.01;
-      final isSameType = tx.type == type;
-      if (!isSameAmount || !isSameType) return false;
-
-      if (now.difference(tx.date).inSeconds.abs() < 3600) {
-        return true;
-      }
-
-      final isSameDay = tx.date.year == now.year &&
-          tx.date.month == now.month &&
-          tx.date.day == now.day;
-      if (isSameDay) {
-        final t1 = tx.title.toLowerCase().trim();
-        final t2 = title.toLowerCase().trim();
-        if (t1 == t2 ||
-            t1.contains(t2) ||
-            t2.contains(t1) ||
-            (tx.note?.contains('MBank') == true && (note?.contains('MBank') == true))) {
-          return true;
-        }
-      }
-      return false;
-    });
-
-    if (hasRecentDuplicate) {
-      debugPrint('[FinanceController] Deduplication: ignored duplicate bank transaction: $title ($amount сом)');
-      if (balanceAfter != null && balanceAfter > 0 && mbankIndex != -1) {
-        _accounts[mbankIndex] = _accounts[mbankIndex].copyWith(balance: balanceAfter);
-        _saveToStorage();
-        notifyListeners();
-      }
-      return false;
-    }
-
-    final catId = categoryId ??
-        (type == TransactionType.income ? 'cat_salary' : 'cat_other');
-
     addTransaction(
+      id: eventId == null ? null : _bankTxId(eventId),
       title: title,
       amount: amount,
-      date: DateTime.now(),
+      date: txDate,
       type: type,
-      categoryId: catId,
-      accountId: targetAccountId,
-      note: note ?? 'Автоматически из уведомления MBank',
+      categoryId:
+          categoryId ??
+          (type == TransactionType.income
+              ? 'cat_other_income'
+              : 'cat_other_expense'),
+      accountId: accountId,
+      note: note ?? 'Автоматически из уведомления $bankName',
       isAutoBank: true,
     );
-
-    // Если банк четко указал остаток на счете, он является источником правды
-    if (balanceAfter != null && balanceAfter > 0) {
-      final targetIdx = mbankIndex != -1 ? mbankIndex : (_accounts.isNotEmpty ? 0 : -1);
-      if (targetIdx != -1) {
-        _accounts[targetIdx] = _accounts[targetIdx].copyWith(balance: balanceAfter);
-        invalidateCapybaraHealthCache();
-        _saveToStorage();
-        notifyListeners();
-      }
-    }
-    return true;
-  }
-  bool updateScrapedBankBalance(String bankName, double newBalance) {
-    if (!_isStorageLoaded) return false;
-    if (newBalance <= 0) return false;
-    // Safety guard against card ending numbers mistakenly passed as balance
-    if (newBalance == 2845.0 || newBalance == 6672.0 || newBalance == 9303.0 ||
-        newBalance == 350000.0 || newBalance == 50000000.0 || newBalance == 480.0) return false;
-    final lower = bankName.toLowerCase();
-    int idx = _accounts.indexWhere((a) => a.bankName.toLowerCase().contains(lower));
-    if (idx == -1 && lower.contains('mbank')) {
-      idx = _accounts.indexWhere((a) => a.id == 'acc_mbank');
-    }
-    // Fallback: If bank is MBank/primary card and user renamed account, use primary card account
-    if (idx == -1 && _accounts.isNotEmpty) {
-      final cardIdx = _accounts.indexWhere((a) => a.type == AccountType.card);
-      idx = cardIdx != -1 ? cardIdx : 0;
-    }
-    if (idx == -1) return false;
-
-    // Update account balance directly with authoritative balance from bank screen
-    _accounts[idx] = _accounts[idx].copyWith(balance: newBalance);
-    _saveToStorage();
-    WidgetLaunchService.syncBalanceToWidget(
-      totalBalance,
-      streak: _noSpendStreak,
-      isWinterChecked: isWinterCheckedToday,
-      accountName: activeAccountLabel,
-      todaySpent: todaySpentLabel,
-      quickButtons: quickButtonsForWidget,
-    );
-    notifyListeners();
+    _applyBankBalance(bankName, balanceAfter);
     return true;
   }
 
-  Future<void> saveToStorage() async {
-    _saveToStorage();
+  double? _suspiciousBalance;
+  DateTime? _suspiciousBalanceTime;
+
+  /// A sudden drop of more than 90% is usually a price or a promo banner read
+  /// from the bank screen. It is accepted only when the same value is still
+  /// there 10 minutes later.
+  bool _isSuspiciousDrop(double current, double next) {
+    if (current - next < 1000 || next >= current * 0.1) {
+      _suspiciousBalance = null;
+      return false;
+    }
+    final now = DateTime.now();
+    if (_suspiciousBalance != next) {
+      _suspiciousBalance = next;
+      _suspiciousBalanceTime = now;
+      return true;
+    }
+    return now.difference(_suspiciousBalanceTime!) < const Duration(minutes: 10);
   }
+
+  /// Updates the balance read from the bank app screen, or, when [isTrusted],
+  /// from a message of the bank itself.
+  bool updateScrapedBankBalance(
+    String bankName,
+    double newBalance, {
+    bool isTrusted = false,
+  }) {
+    if (!_isStorageLoaded || newBalance <= 0) return false;
+    final index = _findBankAccountIndex(bankName);
+    if (index == -1) return false;
+    if (!isTrusted && _isSuspiciousDrop(_accounts[index].balance, newBalance)) {
+      debugPrint('[FinanceController] Rejected a suspicious scraped balance');
+      return false;
+    }
+    _applyBankBalance(bankName, newBalance);
+    return true;
+  }
+
+  /// Writes the pending changes right away, e.g. when the app is minimised.
+  Future<void> saveToStorage() => _saveToStorage(immediate: true);
 
   Timer? _saveDebounceTimer;
 
-  void _saveToStorage({bool immediate = false}) {
+  Future<void> _saveToStorage({bool immediate = false}) async {
     if (!_isStorageLoaded) {
       debugPrint('[FinanceController] Skipping saveToStorage: storage not loaded yet');
       return;
     }
 
-    void executeSave() {
+    Future<void> executeSave() async {
       try {
-        StorageService.saveAll(
-          accounts: _accounts,
-          transactions: _transactions,
-          archivedTransactions: _archivedTransactions,
-          categories: _categories,
-          budgets: _budgets,
-          savingsGoals: _savingsGoals,
-          recurringPayments: _recurringPayments,
-          shortcuts: _quickShortcuts,
+        final saved = StorageService.saveAll(
+          accounts: List.of(_accounts),
+          transactions: List.of(_transactions),
+          archivedTransactions: List.of(_archivedTransactions),
+          categories: List.of(_categories),
+          budgets: List.of(_budgets),
+          savingsGoals: List.of(_savingsGoals),
+          recurringPayments: List.of(_recurringPayments),
+          shortcuts: List.of(_quickShortcuts),
           noSpendStreak: _noSpendStreak,
           lastWinterCheckInDate: _lastWinterCheckInDate,
           winterShields: _winterShields,
@@ -1630,7 +1861,7 @@ class FinanceController extends ChangeNotifier {
             : 120000.0;
         WidgetLaunchService.syncCapybaraFilterConfig(
           enabled: _capybaraFilterEnabled,
-          threshold: 50.0,
+          threshold: capybaraFilterThreshold,
           dreamGoal: dreamGoal,
           remainingGoal: remaining,
         );
@@ -1639,21 +1870,31 @@ class FinanceController extends ChangeNotifier {
         );
 
         final hasActivePenalty = _activeWorkoutPenalty != null && !_activeWorkoutPenalty!.isCompleted;
-        WidgetLaunchService.syncSocialBlockerConfig(
-          enabled: true,
-          isBlocked: hasActivePenalty,
+        WidgetLaunchService.syncSocialBlocker(
+          hasPenalty: hasActivePenalty,
           dreamGoal: dreamGoal,
           pullupsRequired: 20,
         );
 
-        SharedPreferences.getInstance().then((prefs) {
-          prefs.setBool('arc_smart_round_up_enabled', _smartRoundUpEnabled);
-          prefs.setBool('rounding_enabled', _smartRoundUpEnabled);
-          prefs.setInt('arc_smart_round_up_step', _smartRoundUpStep);
-          prefs.setBool('arc_capybara_filter_enabled', _capybaraFilterEnabled);
-          prefs.setBool('arc_floating_capy_enabled', _floatingCapyEnabled);
-          prefs.setBool('arc_capybara_widget_enabled', _capybaraWidgetEnabled);
-        }).catchError((_) {});
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('arc_smart_round_up_enabled', _smartRoundUpEnabled);
+        await prefs.setBool('rounding_enabled', _smartRoundUpEnabled);
+        await prefs.setInt('arc_smart_round_up_step', _smartRoundUpStep);
+        await prefs.setBool('arc_capybara_filter_enabled', _capybaraFilterEnabled);
+        await prefs.setBool('arc_floating_capy_enabled', _floatingCapyEnabled);
+        await prefs.setBool('arc_capybara_widget_enabled', _capybaraWidgetEnabled);
+        await prefs.setInt(_disciplineStepsKey, _dailyDisciplineSteps);
+        await prefs.setString(
+          _disciplineDateKey,
+          _dailyDisciplineDate?.toIso8601String() ?? '',
+        );
+        final penalty = _activeWorkoutPenalty;
+        if (penalty == null) {
+          await prefs.remove(_penaltyKey);
+        } else {
+          await prefs.setString(_penaltyKey, jsonEncode(penalty.toMap()));
+        }
+        await saved;
       } catch (e) {
         debugPrint('[FinanceController] Error saving to storage: $e');
       }
@@ -1661,7 +1902,7 @@ class FinanceController extends ChangeNotifier {
 
     if (immediate) {
       _saveDebounceTimer?.cancel();
-      executeSave();
+      await executeSave();
     } else {
       _saveDebounceTimer?.cancel();
       // 90ms micro-debounce frees the current UI animation frame completely!

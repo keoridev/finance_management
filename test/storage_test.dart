@@ -124,6 +124,7 @@ void main() {
   test('FinanceController rejects suspicious shadow scraped balance drops', () async {
     SharedPreferences.setMockInitialValues({});
     final controller = FinanceController();
+    addTearDown(controller.dispose); // a late save would leak into the next test
     await controller.loadFromStorage();
     controller.updateAccountBalance('acc_mbank', 50000.0);
 
@@ -143,6 +144,7 @@ void main() {
     await prefs.clear();
     await DatabaseService.instance.clearAll();
     final controller = FinanceController();
+    addTearDown(controller.dispose); // a late save would leak into the next test
     await controller.loadFromStorage();
     final initialTxCount = controller.transactions.length;
 
@@ -172,6 +174,7 @@ void main() {
     await DatabaseService.instance.clearAll();
 
     final controller = FinanceController();
+    addTearDown(controller.dispose); // a late save would leak into the next test
     await controller.loadFromStorage();
     controller.updateAccountBalance('acc_mbank', 10000.0);
 

@@ -34,6 +34,15 @@ class BootReceiver : BroadcastReceiver() {
             for (appWidgetId in appWidgetManager.getAppWidgetIds(miniComponent)) {
                 ArcMiniWidgetProvider.updateAppWidget(context, appWidgetManager, appWidgetId)
             }
+
+            // 5. ArcQuickWidgetProvider
+            val quickComponent = ComponentName(context, ArcQuickWidgetProvider::class.java)
+            for (appWidgetId in appWidgetManager.getAppWidgetIds(quickComponent)) {
+                ArcQuickWidgetProvider.updateAppWidget(context, appWidgetManager, appWidgetId)
+            }
+
+            // Alarms do not survive a reboot
+            ReminderScheduler.rescheduleAll(context)
         }
     }
 }

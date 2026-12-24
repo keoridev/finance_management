@@ -104,51 +104,9 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
     HapticFeedback.heavyImpact();
 
     int count = 0;
-    for (final notif in _pendingNotifications) {
-      final title = notif['title'] as String? ?? '';
-      final body = notif['body'] as String? ?? '';
-      final source = notif['source'] as String? ?? 'notification';
-      final text = '$title $body'.trim();
-
-      var parsed = MBankParserService.parse(text);
-      if (parsed == null) {
-        final fallbackAmount = (notif['amount'] as num?)?.toDouble() ?? 0.0;
-        if (fallbackAmount > 0) {
-          final targetId = notif['targetIdentifier'] as String? ?? 'UNKNOWN';
-          final isIncome = text.toLowerCase().contains('пополнен') ||
-              text.toLowerCase().contains('зачислен') ||
-              text.toLowerCase().contains('перевели');
-          parsed = ParsedMBankNotification(
-            amount: fallbackAmount,
-            type: isIncome ? TransactionType.income : TransactionType.expense,
-            title: targetId != 'UNKNOWN' ? targetId : (title.isNotEmpty ? title : 'MBank'),
-            categoryId: isIncome ? 'cat_other_income' : 'cat_other_expense',
-            rawText: text,
-            timestamp: DateTime.now(),
-          );
-        }
-      }
-
-      if (parsed != null) {
-        if (parsed.isBalanceOnly) {
-          if (parsed.balanceAfter != null && parsed.balanceAfter! > 0) {
-            widget.controller.updateScrapedBankBalance('MBank', parsed.balanceAfter!);
-          }
-          continue;
-        }
-
-        final origin = source == 'accessibility_screen' ? 'Экран MBank' : 'Push MBank';
-        widget.controller.addMBankAutoTransaction(
-          title: parsed.title,
-          amount: parsed.amount,
-          type: parsed.type,
-          categoryId: parsed.categoryId,
-          note: '$origin: $text',
-          balanceAfter: parsed.balanceAfter,
-          isBalanceOnly: parsed.isBalanceOnly,
-        );
-        count++;
-      }
+    for (final event in _pendingNotifications) {
+      final result = widget.controller.importBankEvent(event);
+      if (result.outcome == BankEventOutcome.added) count++;
     }
 
     await WidgetLaunchService.clearPendingBankNotifications();
@@ -186,7 +144,11 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
 
     if (_parsedTestResult!.isBalanceOnly) {
       if (_parsedTestResult!.balanceAfter != null && _parsedTestResult!.balanceAfter! > 0) {
-        widget.controller.updateScrapedBankBalance('MBank', _parsedTestResult!.balanceAfter!);
+        widget.controller.updateScrapedBankBalance(
+          'MBank',
+          _parsedTestResult!.balanceAfter!,
+          isTrusted: true,
+        );
       }
     } else {
       widget.controller.addMBankAutoTransaction(

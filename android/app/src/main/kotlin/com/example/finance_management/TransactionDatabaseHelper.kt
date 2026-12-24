@@ -104,11 +104,12 @@ class TransactionDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
     }
 
-    fun markVerifiedByPush(id: Long, rawPushText: String) {
+    fun markVerifiedByPush(id: Long, packageName: String, rawPushText: String) {
         val db = writableDatabase
         val values = ContentValues().apply {
             put(COLUMN_IS_VERIFIED, 1)
             put(COLUMN_STATUS, "VERIFIED_BY_PUSH")
+            put(COLUMN_PACKAGE_NAME, packageName)
             if (rawPushText.isNotEmpty()) {
                 put(COLUMN_RAW_TEXT, rawPushText)
             }
@@ -126,21 +127,22 @@ class TransactionDatabaseHelper(context: Context) : SQLiteOpenHelper(
     }
 
     /**
-     * Query active records within the sliding TTL window (default 15 minutes).
+     * Records of the same amount and a compatible recipient within the sliding
+     * TTL window (default 15 minutes), newest first.
      */
-    fun findMatchingRecentTransaction(
+    fun findMatchingRecentTransactions(
         amount: Double,
-        currency: String,
         targetIdentifier: String,
         windowStartTime: Long
-    ): StoredTransaction? {
+    ): List<StoredTransaction> {
+        val matches = mutableListOf<StoredTransaction>()
         val db = readableDatabase
         val query = """
             SELECT * FROM $TABLE_TRANSACTIONS
             WHERE $COLUMN_CREATED_AT >= ?
             AND ABS($COLUMN_AMOUNT - ?) < 0.01
             ORDER BY $COLUMN_CREATED_AT DESC
-            LIMIT 5
+            LIMIT 20
         """.trimIndent()
 
         val cursor = db.rawQuery(
@@ -162,7 +164,7 @@ class TransactionDatabaseHelper(context: Context) : SQLiteOpenHelper(
                     val rawBody = c.getString(c.getColumnIndexOrThrow(COLUMN_RAW_TEXT)) ?: ""
                     val isIncome = BankPatternConfig.isIncomeTransaction("$rawTitle $rawBody")
 
-                    return StoredTransaction(
+                    matches.add(StoredTransaction(
                         id = c.getLong(c.getColumnIndexOrThrow(COLUMN_ID)),
                         fingerprint = c.getString(c.getColumnIndexOrThrow(COLUMN_FINGERPRINT)),
                         amount = c.getDouble(c.getColumnIndexOrThrow(COLUMN_AMOUNT)),
@@ -176,11 +178,11 @@ class TransactionDatabaseHelper(context: Context) : SQLiteOpenHelper(
                         rawText = rawBody,
                         createdAt = c.getLong(c.getColumnIndexOrThrow(COLUMN_CREATED_AT)),
                         isIncome = isIncome
-                    )
+                    ))
                 }
             }
         }
-        return null
+        return matches
     }
 }
 
@@ -198,4 +200,7 @@ data class StoredTransaction(
     val rawText: String,
     val createdAt: Long,
     val isIncome: Boolean = false
-)
+) {
+    /** Lets Flutter recognise the same event in the broadcast and in the queue. */
+    val eventId: String get() = "${createdAt}_$id"
+}

@@ -24,6 +24,7 @@ class TransactionDeduplicationManager private constructor(private val context: C
         const val PREFS_KEY_PENDING_TXS = "arc_pending_bank_notifications"
         const val ACTION_TRANSACTION_EVENT = "com.example.finance_management.BANK_NOTIFICATION_RECEIVED"
         private const val NOTIFICATION_CHANNEL_ID = "arc_finance_channel"
+        private const val REPOST_WINDOW_MS = 60_000L
 
         @Volatile
         private var instance: TransactionDeduplicationManager? = null
@@ -77,12 +78,11 @@ class TransactionDeduplicationManager private constructor(private val context: C
     ): StoredTransaction? {
         val windowStart = timestamp - BankPatternConfig.DEFAULT_TTL_MS
 
-        val existing = dbHelper.findMatchingRecentTransaction(
+        val existing = dbHelper.findMatchingRecentTransactions(
             amount = amount,
-            currency = currency,
             targetIdentifier = targetIdentifier,
             windowStartTime = windowStart
-        )
+        ).firstOrNull()
 
         if (existing != null) {
             Log.d(TAG, "UI duplicate detected for fingerprint [${existing.fingerprint}] within TTL. Ignoring.")
@@ -150,20 +150,35 @@ class TransactionDeduplicationManager private constructor(private val context: C
         body: String = "",
         timestamp: Long = System.currentTimeMillis(),
         isIncome: Boolean = false
-    ): StoredTransaction {
+    ): StoredTransaction? {
         val windowStart = timestamp - BankPatternConfig.DEFAULT_TTL_MS
         val rawText = "$title: $body".trim()
 
-        val matchingUiTx = dbHelper.findMatchingRecentTransaction(
+        val matches = dbHelper.findMatchingRecentTransactions(
             amount = amount,
-            currency = currency,
             targetIdentifier = targetIdentifier,
             windowStartTime = windowStart
         )
 
+        // A second push about a recorded payment is a duplicate only when it is the same
+        // message posted again, or the same payment reported by another app (push + SMS).
+        // Otherwise it is a new payment of the same amount.
+        val isRepeatedPush = matches.any {
+            val hasPush = it.sourceType == "PUSH" || it.isVerified
+            hasPush && (it.packageName != packageName ||
+                    (it.rawText == rawText && timestamp - it.createdAt < REPOST_WINDOW_MS))
+        }
+        if (isRepeatedPush) {
+            Log.d(TAG, "Repeated push about a recorded payment. Ignoring.")
+            return null
+        }
+
+        // The oldest unconfirmed screen capture is the one this push belongs to.
+        val matchingUiTx = matches.lastOrNull { it.sourceType == "UI" && !it.isVerified }
+
         if (matchingUiTx != null) {
             // Already captured by UI screen! Upgrade to VERIFIED_BY_PUSH
-            dbHelper.markVerifiedByPush(matchingUiTx.id, rawText)
+            dbHelper.markVerifiedByPush(matchingUiTx.id, packageName, rawText)
             val updatedTx = matchingUiTx.copy(
                 status = "VERIFIED_BY_PUSH",
                 isVerified = true,
@@ -291,7 +306,7 @@ class TransactionDeduplicationManager private constructor(private val context: C
             var updatedExisting = false
             for (i in 0 until jsonArray.length()) {
                 val item = jsonArray.getJSONObject(i)
-                if (item.optLong("id") == tx.id || item.optString("fingerprint") == tx.fingerprint) {
+                if (item.optString("eventId") == tx.eventId) {
                     item.put("status", tx.status)
                     item.put("isVerified", tx.isVerified)
                     item.put("rawText", tx.rawText)
@@ -305,6 +320,7 @@ class TransactionDeduplicationManager private constructor(private val context: C
 
             if (!updatedExisting) {
                 val obj = JSONObject().apply {
+                    put("eventId", tx.eventId)
                     put("id", tx.id)
                     put("fingerprint", tx.fingerprint)
                     put("amount", tx.amount)
@@ -339,6 +355,7 @@ class TransactionDeduplicationManager private constructor(private val context: C
 
     private fun broadcastTransactionEvent(tx: StoredTransaction) {
         val intent = Intent(ACTION_TRANSACTION_EVENT).apply {
+            putExtra("eventId", tx.eventId)
             putExtra("id", tx.id)
             putExtra("fingerprint", tx.fingerprint)
             putExtra("amount", tx.amount)

@@ -244,21 +244,9 @@ class WidgetLaunchService {
   /// Check if Android Notification Listener Service permission is granted for MBank push parsing
   static Future<bool> isNotificationListenerEnabled() async {
     try {
-      final res = await _channel.invokeMethod<bool>('isNotificationListenerEnabled');
-      if (res == true) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool('arc_listener_confirmed_enabled', true);
-        return true;
-      }
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool('arc_listener_confirmed_enabled') ?? false;
+      return await _channel.invokeMethod<bool>('isNotificationListenerEnabled') ?? false;
     } catch (_) {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        return prefs.getBool('arc_listener_confirmed_enabled') ?? false;
-      } catch (_) {
-        return false;
-      }
+      return false;
     }
   }
 
@@ -281,21 +269,9 @@ class WidgetLaunchService {
   /// Check if Android Accessibility Service is enabled for direct screen-level receipt reading
   static Future<bool> isAccessibilityServiceEnabled() async {
     try {
-      final res = await _channel.invokeMethod<bool>('isAccessibilityServiceEnabled');
-      if (res == true) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool('arc_accessibility_confirmed_enabled', true);
-        return true;
-      }
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool('arc_accessibility_confirmed_enabled') ?? false;
+      return await _channel.invokeMethod<bool>('isAccessibilityServiceEnabled') ?? false;
     } catch (_) {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        return prefs.getBool('arc_accessibility_confirmed_enabled') ?? false;
-      } catch (_) {
-        return false;
-      }
+      return false;
     }
   }
 
@@ -385,21 +361,47 @@ class WidgetLaunchService {
     } catch (_) {}
   }
 
-  /// Synchronize Hardcore Social Media Blocker state to Android SharedPreferences
-  static Future<void> syncSocialBlockerConfig({
-    required bool enabled,
-    required bool isBlocked,
+  /// Pushes the social media blocker state to the Android service.
+  ///
+  /// The switch in settings (`always` / `off`) wins. While the user has not
+  /// touched it, the blocker is only active during a workout penalty.
+  static Future<void> syncSocialBlocker({
+    required bool hasPenalty,
     String? dreamGoal,
     int pullupsRequired = 20,
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('arc_social_blocker_enabled', enabled);
-      await prefs.setBool('arc_social_blocker_active', isBlocked);
+      // The overlay can switch the blocker off from the Android side.
+      await prefs.reload();
+      final mode = prefs.getString('arc_social_blocker_mode');
+      final isActive = mode == 'always' || (mode != 'off' && hasPenalty);
+      await prefs.setBool('arc_social_blocker_enabled', isActive);
+      await prefs.setBool('arc_social_blocker_active', isActive);
       await prefs.setInt('arc_blocker_pullups_required', pullupsRequired);
       if (dreamGoal != null) {
         await prefs.setString('arc_blocker_dream_goal', dreamGoal);
       }
+    } catch (_) {}
+  }
+
+  /// Schedules a reminder that repeats and survives app restarts and reboots:
+  /// every hour in the daytime, or daily at [hour]:00.
+  static Future<void> scheduleRepeatingReminder({
+    required int id,
+    required String title,
+    required String body,
+    int? hour,
+    bool skipIfWinterChecked = false,
+  }) async {
+    try {
+      await _channel.invokeMethod('scheduleRepeatingReminder', {
+        'id': id,
+        'title': title,
+        'body': body,
+        'hour': hour,
+        'skipIfWinterChecked': skipIfWinterChecked,
+      });
     } catch (_) {}
   }
 
