@@ -51,6 +51,13 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         private const val FLUTTER_DOUBLE_PREFIX = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu"
 
         private const val SCAN_DELAY_MS = 250L
+
+        /** The sums often arrive from the bank after the screen has opened. */
+        private const val SETTLED_DELAY_MS = 1500L
+
+        /** Views of modern apps are nested much deeper than classic ones. */
+        private const val MAX_DEPTH = 120
+        private const val MAX_NODES = 3000
         private const val PENDING_TRANSFER_MS = 60_000L
 
         /** A receipt left open on the screen is read many times but recorded once. */
@@ -81,6 +88,8 @@ class MBankScreenAccessibilityService : AccessibilityService() {
     }
 
     private var scheduledScan: Runnable? = null
+    private var settledScan: Runnable? = null
+    private var visitedNodes = 0
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activeOverlayView: View? = null
     private var floatingBubbleView: View? = null
@@ -100,13 +109,6 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         isServiceRunning = true
         instance = this
         Log.i(TAG, "MBankScreenAccessibilityService connected and ready")
-        try {
-            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            prefs.edit()
-                .putBoolean("flutter.arc_accessibility_confirmed_enabled", true)
-                .putBoolean("arc_accessibility_confirmed_enabled", true)
-                .apply()
-        } catch (_: Exception) {}
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -174,29 +176,43 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 scheduledScan = scan
                 mainHandler.postDelayed(scan, SCAN_DELAY_MS)
             }
+            settledScan?.let { mainHandler.removeCallbacks(it) }
+            settledScan = Runnable { scanScreen(packageNameStr) }.also {
+                mainHandler.postDelayed(it, SETTLED_DELAY_MS)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error in onAccessibilityEvent: ${e.message}", e)
         }
     }
 
     private fun readScreen(pkg: String, source: AccessibilityNodeInfo? = null): List<String> {
-        val root = rootInActiveWindow ?: source ?: return emptyList()
-        // The person may have left the bank before the delayed reading.
-        if (root.packageName?.toString()?.lowercase(Locale.ROOT) != pkg) return emptyList()
+        return readWindow(pkg, source) ?: emptyList()
+    }
+
+    /** Null when the bank is no longer on the screen. */
+    private fun readWindow(pkg: String, source: AccessibilityNodeInfo? = null): List<String>? {
+        fun isBank(node: AccessibilityNodeInfo?) = node?.packageName?.toString()?.lowercase(Locale.ROOT) == pkg
+        // The active window may be the keyboard, the shade or another overlay.
+        val root = rootInActiveWindow?.takeIf(::isBank)
+            ?: windows.firstNotNullOfOrNull { window -> window.root?.takeIf(::isBank) }
+            ?: source?.takeIf(::isBank)
+            ?: return null
+        visitedNodes = 0
         return mutableListOf<String>().also { extractVisibleTexts(root, it, 0, 400) }
     }
 
     private fun scanScreen(pkg: String) {
         try {
-            onScreenRead(pkg, readScreen(pkg))
+            readWindow(pkg)?.let { onScreenRead(pkg, it) }
         } catch (e: Exception) {
             Log.e(TAG, "Error reading the screen: ${e.message}", e)
         }
     }
 
     internal fun onScreenRead(pkg: String, texts: List<String>) {
-        if (texts.isEmpty()) return
         val screen = BankScreenParser.screenOf(texts)
+        logScreen(pkg, texts, screen)
+        if (texts.isEmpty()) return
 
         // Shops are read only for the pause before a payment.
         if (!isTargetBankingApp(pkg)) {
@@ -213,6 +229,19 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             BankScreen.ERROR -> clearPendingTransfer()
             BankScreen.OTHER -> Unit
         }
+    }
+
+    private fun logScreen(pkg: String, texts: List<String>, screen: BankScreen) {
+        val bank = BankPatternConfig.bankByPackage(pkg)?.name ?: return
+        val result = when {
+            texts.isEmpty() -> "empty"
+            screen == BankScreen.RECEIPT -> "receipt"
+            screen != BankScreen.ACCOUNTS -> "other"
+            BankScreenParser.accounts(texts).isNotEmpty() -> "balance"
+            BankScreenParser.isBalanceHidden(texts) -> "hidden"
+            else -> "no_balance"
+        }
+        ScreenReadLog.add(this, bank, pkg, texts, result)
     }
 
     private fun clearPendingTransfer() {
@@ -258,6 +287,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
         val rootNode = rootInActiveWindow ?: event.source ?: return
         val texts = mutableListOf<String>()
+        visitedNodes = 0
         extractVisibleTexts(rootNode, texts, 0, 40)
         if (texts.isEmpty()) return
 
@@ -344,20 +374,17 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         depth: Int,
         maxNodes: Int
     ) {
-        if (node == null || node.isPassword || result.size >= maxNodes || depth > 28) return
+        if (node == null || node.isPassword || result.size >= maxNodes || depth > MAX_DEPTH) return
+        if (++visitedNodes > MAX_NODES) return
 
-        val text = node.text?.toString()?.trim()
+        val text = BankScreenParser.linesOf(node.text)
         // Pages of a pager that are not on the screen stay in the tree.
         val isVisible = node.isVisibleToUser
         // «с» and «₽» are often separate one-letter views.
-        if (!text.isNullOrEmpty() && isVisible) {
-            result.add(text)
-        }
+        if (isVisible) result.addAll(text)
 
-        val contentDesc = node.contentDescription?.toString()?.trim()
-        if (!contentDesc.isNullOrEmpty() && contentDesc.length > 1 && contentDesc != text && isVisible) {
-            result.add(contentDesc)
-        }
+        val description = BankScreenParser.linesOf(node.contentDescription)
+        if (isVisible && description != text) result.addAll(description.filter { it.length > 1 })
 
         for (i in 0 until node.childCount) {
             if (result.size >= maxNodes) break
@@ -1551,7 +1578,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         Log.i(TAG, "MBankScreenAccessibilityService destroyed")
-        pendingTransferConfirmRunnable?.let { mainHandler.removeCallbacks(it) }
+        mainHandler.removeCallbacksAndMessages(null)
         activePendingTransfer = null
         isServiceRunning = false
         instance = null

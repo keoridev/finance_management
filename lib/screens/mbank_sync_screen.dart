@@ -7,6 +7,7 @@ import '../services/widget_launch_service.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import '../widgets/bank_reading_check.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/surface_list.dart';
 
@@ -20,7 +21,8 @@ class MBankSyncScreen extends StatefulWidget {
 }
 
 class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingObserver {
-  bool _isAccessibilityEnabled = false;
+  String _accessibilityState = 'off';
+  List<Map<String, dynamic>> _screenLog = const [];
   bool _isListenerEnabled = false;
   bool _canDrawOverlays = false;
   List<Map<String, dynamic>> _pendingNotifications = [];
@@ -68,7 +70,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   }
 
   Future<void> _checkPermissionAndPending() async {
-    final accessibilityEnabled = await WidgetLaunchService.isAccessibilityServiceEnabled();
+    final accessibilityState = await WidgetLaunchService.getAccessibilityState();
+    final screenLog = await WidgetLaunchService.getBankScreenLog();
     final listenerEnabled = await WidgetLaunchService.isNotificationListenerEnabled();
     final canDrawOverlays = await WidgetLaunchService.canDrawOverlays();
     final rawPending = await WidgetLaunchService.getPendingBankNotifications();
@@ -83,7 +86,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
 
     if (mounted) {
       setState(() {
-        _isAccessibilityEnabled = accessibilityEnabled;
+        _accessibilityState = accessibilityState;
+        _screenLog = screenLog;
         _isListenerEnabled = listenerEnabled;
         _canDrawOverlays = canDrawOverlays;
         _pendingNotifications = pendingList;
@@ -212,7 +216,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         backgroundColor: AppColors.background,
         elevation: 0,
         title: const Text(
-          'Синхронизация MBank',
+          'Чтение банков',
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: Colors.white),
@@ -233,6 +237,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             children: [
               _buildPermissions(),
+              const SizedBox(height: 16),
+              BankReadingCheck(state: _accessibilityState, log: _screenLog),
               const SizedBox(height: 16),
 
               // 3. Pending Queue Card
@@ -281,7 +287,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   'Когда MBank, Simbank, Bakai, Optima или другой банк '
                   'показывает чек или остаток, операция и баланс записываются '
                   'на счёт этого банка',
-              isGranted: _isAccessibilityEnabled,
+              isGranted: _accessibilityState == 'on',
               onTap: WidgetLaunchService.openAccessibilitySettings,
             ),
             _buildPermission(

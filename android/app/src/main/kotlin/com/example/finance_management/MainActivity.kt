@@ -224,7 +224,13 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "isAccessibilityServiceEnabled" -> {
-                    result.success(isAccessibilityServiceEnabled())
+                    result.success(accessibilityState() == "on")
+                }
+                "getAccessibilityState" -> {
+                    result.success(accessibilityState())
+                }
+                "getBankScreenLog" -> {
+                    result.success(ScreenReadLog.read(this))
                 }
                 "openAccessibilitySettings" -> {
                     openAccessibilitySettings()
@@ -472,59 +478,20 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun isAccessibilityServiceEnabled(): Boolean {
-        if (MBankScreenAccessibilityService.isServiceRunning) {
-            return true
-        }
-
-        try {
-            val am = getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
-            if (am != null) {
-                val enabledServices = am.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-                if (enabledServices != null) {
-                    for (service in enabledServices) {
-                        val sInfo = service.resolveInfo?.serviceInfo
-                        if (sInfo != null && (sInfo.packageName == packageName ||
-                            sInfo.name.contains("MBankScreenAccessibilityService", ignoreCase = true))) {
-                            return true
-                        }
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-
-        try {
-            val expectedServiceName = "${packageName}/${MBankScreenAccessibilityService::class.java.canonicalName}"
-            val enabledServices = Settings.Secure.getString(
-                contentResolver,
-                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-            )
-            if (!enabledServices.isNullOrEmpty()) {
-                val colonSplitter = android.text.TextUtils.SimpleStringSplitter(':')
-                colonSplitter.setString(enabledServices)
-                while (colonSplitter.hasNext()) {
-                    val componentName = colonSplitter.next()
-                    if (componentName.equals(expectedServiceName, ignoreCase = true) ||
-                        componentName.contains("MBankScreenAccessibilityService", ignoreCase = true) ||
-                        componentName.contains(packageName, ignoreCase = true)
-                    ) {
-                        return true
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-
-        try {
-            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            return prefs.getBoolean("flutter.arc_accessibility_confirmed_enabled", false) ||
-                    prefs.getBoolean("arc_accessibility_confirmed_enabled", false)
+    /**
+     * "on", "off", or "stuck": switched on in the settings, but Android has not
+     * started the service. That happens after an update or a forced stop.
+     */
+    private fun accessibilityState(): String {
+        if (MBankScreenAccessibilityService.isServiceRunning) return "on"
+        val enabled = try {
+            Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
         } catch (_: Exception) {
-            return false
+            null
         }
+        val service = ComponentName(this, MBankScreenAccessibilityService::class.java)
+        val isOn = enabled.orEmpty().split(':').any { ComponentName.unflattenFromString(it) == service }
+        return if (isOn) "stuck" else "off"
     }
 
     private fun openAccessibilitySettings() {

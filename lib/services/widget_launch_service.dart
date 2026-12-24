@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/quick_payment_shortcut.dart';
@@ -250,6 +251,27 @@ class WidgetLaunchService {
       return await _channel.invokeMethod<bool>('isAccessibilityServiceEnabled') ?? false;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// "on", "off", or "stuck" when it is switched on but Android did not start it.
+  static Future<String> getAccessibilityState() async {
+    try {
+      return await _channel.invokeMethod<String>('getAccessibilityState') ?? 'off';
+    } catch (_) {
+      return 'off';
+    }
+  }
+
+  /// The last bank screens and what was read from them, newest first. All
+  /// digits in the texts are replaced with zeros.
+  static Future<List<Map<String, dynamic>>> getBankScreenLog() async {
+    try {
+      final raw = await _channel.invokeMethod<String>('getBankScreenLog');
+      final list = jsonDecode(raw ?? '[]') as List;
+      return [for (final e in list.whereType<Map>()) Map<String, dynamic>.from(e)];
+    } catch (_) {
+      return const [];
     }
   }
 

@@ -1949,6 +1949,10 @@ class FinanceController extends ChangeNotifier {
     return now.difference(_suspiciousBalanceTime!) < const Duration(minutes: 1);
   }
 
+  /// Whether [balance] was just refused as a sudden drop. The person can then
+  /// confirm it.
+  bool isRefusedAsDrop(double balance) => _suspiciousBalance == balance;
+
   /// Updates the balance read from the bank app screen, or, when [isTrusted],
   /// from a message of the bank itself. A balance under a card number needs no
   /// check: prices and adverts have none.
@@ -1972,6 +1976,7 @@ class FinanceController extends ChangeNotifier {
       debugPrint('[FinanceController] Rejected a suspicious scraped balance');
       return false;
     }
+    _suspiciousBalance = null;
     _setBalance(index, newBalance);
     return true;
   }

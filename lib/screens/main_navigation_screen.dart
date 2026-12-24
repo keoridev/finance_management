@@ -177,6 +177,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       );
     }
 
+    _wasStorageLoaded = widget.controller.isStorageLoaded;
     widget.controller.addListener(_onControllerChanged);
     GeoshameService.init();
 
@@ -378,8 +379,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     super.dispose();
   }
 
+  bool _wasStorageLoaded = false;
+
   void _onControllerChanged() {
     if (!mounted) return;
+    if (!_wasStorageLoaded && widget.controller.isStorageLoaded) {
+      _wasStorageLoaded = true;
+      _checkAndImportPendingBankNotifications();
+      _checkAndImportPendingScrapedBalances();
+    }
 
     // Check if a Streetlifting Workout Penalty was triggered
     final penalty = widget.controller.activeWorkoutPenalty;
@@ -449,6 +457,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     required String body,
     String actionLabel = 'К операциям',
     int tab = 1,
+    VoidCallback? onAction,
   }) {
     _notificationController.showNotification(
       AppNotification(
@@ -459,6 +468,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         actionLabel: actionLabel,
         onAction: () {
           _notificationController.dismissActiveNotification();
+          onAction?.call();
           _switchTab(tab);
         },
       ),
@@ -642,6 +652,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   }
 
   Future<void> _checkAndImportPendingBankNotifications() async {
+    // Loading the storage would erase what is recorded before it.
+    if (!widget.controller.isStorageLoaded) return;
     final rawPending = await WidgetLaunchService.getPendingBankNotifications();
     if (rawPending.isEmpty || rawPending == '[]') return;
     await WidgetLaunchService.clearPendingBankNotifications();
@@ -697,10 +709,26 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         actionLabel: 'Смотреть',
         tab: 0,
       );
+    } else if (mounted && widget.controller.isRefusedAsDrop(balance)) {
+      // Much less than before: a spent salary or a price read by mistake.
+      _showBankBanner(
+        title: 'В $bank сейчас ${CurrencyFormatter.formatExact(balance)}?',
+        body: 'Это намного меньше, чем записано в приложении',
+        actionLabel: 'Да, обновить',
+        tab: 0,
+        onAction: () => widget.controller.updateScrapedBankBalance(
+          bank,
+          balance,
+          digits: digits,
+          isTrusted: true,
+        ),
+      );
     }
   }
 
   Future<void> _checkAndImportPendingScrapedBalances() async {
+    // Read again as soon as the accounts are loaded.
+    if (!widget.controller.isStorageLoaded) return;
     final rawJson = await WidgetLaunchService.getPendingScrapedBalances();
     if (rawJson.isEmpty || rawJson == '{}') return;
     await WidgetLaunchService.clearPendingScrapedBalances();

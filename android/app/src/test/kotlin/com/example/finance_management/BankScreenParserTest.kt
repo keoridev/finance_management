@@ -155,4 +155,31 @@ class BankScreenParserTest {
         assertTrue(BankPatternConfig.isIncome("Пополнение карты на 5 000 сом"))
         assertTrue(BankPatternConfig.isIncome("Возврат покупки 700 сом"))
     }
+
+    @Test
+    fun `main screen is known by described tabs and by its balance`() {
+        val balance = listOf(ScreenAccount(null, 43315.2))
+        val described = listOf("Главная\nВкладка 1 из 4", "Баланс\n43 315,20 с\u0332", "Платежи\nВкладка 2 из 4").flatMap(BankScreenParser::linesOf)
+        assertEquals(BankScreen.ACCOUNTS, BankScreenParser.screenOf(described))
+        assertEquals(balance, BankScreenParser.accounts(described))
+
+        assertEquals(BankScreen.ACCOUNTS, screenOf("Главная, вкладка 1 из 4", "43 315,20 с", "Платежи, вкладка 2 из 4"))
+        val pictures = screen("Добрый день, Айбек", "Доступно", "43 315,20", "Пополнить")
+        assertEquals(BankScreen.ACCOUNTS, BankScreenParser.screenOf(pictures))
+        assertEquals(balance, BankScreenParser.accounts(pictures))
+    }
+
+    @Test
+    fun `lone sum on the main screen is the balance, prices are not`() {
+        val balance = listOf(ScreenAccount(null, 43315.2))
+        assertEquals(balance, BankScreenParser.accounts(screen("Айбек", "43 315,20 с", "Последние операции", "Globus", "−500 с", "Главная", "Платежи")))
+        assertEquals(balance, BankScreenParser.accounts(screen("43 315,20 с", "История", "Такси", "200 с", "Главная", "Платежи")))
+        assertTrue(BankScreenParser.accounts(screen("Маркет", "Чехол", "500 с", "Телефон", "9 000 с", "Главная", "Платежи")).isEmpty())
+    }
+
+    @Test
+    fun `hidden sums are told from missing ones`() {
+        assertTrue(BankScreenParser.isBalanceHidden(screen("Главная", "Баланс", "•••• с", "Платежи")))
+        assertFalse(BankScreenParser.isBalanceHidden(screen("Главная", "Visa", "•• 1234", "Платежи")))
+    }
 }

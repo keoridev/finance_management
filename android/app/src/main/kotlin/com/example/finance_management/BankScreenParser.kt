@@ -26,6 +26,16 @@ enum class BankScreen { ACCOUNTS, RECEIPT, PAYMENT_FORM, ERROR, OTHER }
  */
 object BankScreenParser {
 
+    // --- Texts of the views -------------------------------------------------
+
+    /** Zero-width characters, text direction marks and the line under «с». */
+    private val INVISIBLE = Regex("[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF\\u0332\\u0331\\u00AD]")
+
+    /** Some apps describe a whole card or tab in one text of several lines. */
+    fun linesOf(text: CharSequence?): List<String> =
+        if (text == null) emptyList()
+        else INVISIBLE.replace(text, "").split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+
     // --- What kind of screen this is ----------------------------------------
 
     private val SUCCESS = Regex(
@@ -43,6 +53,13 @@ object BankScreenParser {
         "главная", "главный", "башкы", "башкы бет", "платежи", "переводы", "история", "сервисы", "карты", "профиль",
         "меню", "ещё", "еще", "чат", "маркет", "mmarket", "витрина", "продукты", "банк", "төлөмдөр", "которуулар"
     )
+    /** «Главная, вкладка 1 из 5» is the tab «Главная». */
+    private val TAB_SUFFIX = Regex("[,.]?\\s*(?:\\(?(?:вкладка|tab|выбрано|selected).*|\\d+ из \\d+.*)$")
+    private fun isTab(line: String) = line in TABS || line.replace(TAB_SUFFIX, "").trimEnd(',', ' ') in TABS
+
+    /** Words that stand only next to the money on an account. */
+    private val BALANCE_WORD = Regex("баланс|доступно|остаток|калдык")
+
     private val FORM = Regex(
         "введите сумму|сумма перевода|сумма плат|сумма к |к оплате|подтвердит|подтверждение|перевести|оплатить|оформить заказ"
     )
@@ -57,7 +74,7 @@ object BankScreenParser {
     fun screenOf(texts: List<String>): BankScreen {
         val lines = texts.map { it.trim().lowercase(Locale.ROOT) }
         val all = lines.joinToString(" ")
-        val tabs = lines.filter { it in TABS }.distinct().size
+        val tabs = lines.filter(::isTab).distinct().size
         val isHistory = lines.any { HISTORY_TITLE.matches(it) } && moneyIn(texts).size > 2
 
         // Some banks keep the tab bar under the receipt. The main screen with its
@@ -72,6 +89,8 @@ object BankScreenParser {
             SUM_FIELD.containsMatchIn(all) || "сумма" in lines && FORM.containsMatchIn(all) -> BankScreen.PAYMENT_FORM
             tabs >= 2 || ACCOUNTS_TITLE.containsMatchIn(all) && !FORM.containsMatchIn(all) -> BankScreen.ACCOUNTS
             FORM.containsMatchIn(all) -> BankScreen.PAYMENT_FORM
+            // The tabs may be pictures without names.
+            !isHistory && fields == 0 && BALANCE_WORD.containsMatchIn(all) && accounts(texts).isNotEmpty() -> BankScreen.ACCOUNTS
             else -> BankScreen.OTHER
         }
     }
@@ -91,14 +110,31 @@ object BankScreenParser {
     )
     private val TOTAL = Regex("общий|всего|итого|все счета|все карты|жалпы")
     private val ACCOUNT_LABEL = Regex("баланс|доступно|остаток|сч[её]т|карт|кошел|калдык|эсеп")
+    private val HIDDEN_SUM = Regex("^[•*·●∙]{2,}\\s*(?:сом|kgs|⃀|[сc])?$|показать баланс")
     private const val MAX_DISTANCE = 5
 
     private class Line(val text: String, val money: Money?, val mask: String?) {
         val lower = text.lowercase(Locale.ROOT)
     }
 
+    /** The person has hidden the sums in the bank itself. */
+    fun isBalanceHidden(texts: List<String>): Boolean =
+        texts.any { HIDDEN_SUM.containsMatchIn(it.trim().lowercase(Locale.ROOT)) }
+
     fun accounts(texts: List<String>): List<ScreenAccount> {
-        val lines = joinSplitSums(texts).map { Line(it, Money.findAll(it).firstOrNull(), maskOf(it)) }
+        val joined = joinSplitSums(texts)
+        val named = accountsIn(joined.map { Line(it, Money.findAll(it).firstOrNull(), maskOf(it)) })
+        if (named.isNotEmpty()) return named
+        // The sign of the som may be a picture: «43 315,20» alone.
+        return accountsIn(joined.map { Line(it, Money.findAll(it).firstOrNull() ?: bareSum(it), maskOf(it)) })
+    }
+
+    private val BARE_SUM = Regex("^(?:\\d{1,3}(?:[ ,]\\d{3})+(?:[.,]\\d{1,2})?|\\d+[.,]\\d{2})$")
+
+    private fun bareSum(text: String): Money? =
+        if (!BARE_SUM.matches(text)) null else Money.plainNumber(text)?.let { Money(it, "KGS", 0, 0, text.length) }
+
+    private fun accountsIn(lines: List<Line>): List<ScreenAccount> {
         val sums = lines.indices.filter { lines[it].money != null && !isForeignToAccounts(lines, it) }
         val masks = lines.indices.filter { lines[it].mask != null }
 
@@ -118,8 +154,22 @@ object BankScreenParser {
         val som = sums.filter { lines[it].money!!.currency == "KGS" && lines[it].money!!.sign >= 0 }
         val labelled = som.filter { ACCOUNT_LABEL.containsMatchIn(contextOf(lines, it)) }
         val own = labelled.firstOrNull { !TOTAL.containsMatchIn(contextOf(lines, it)) } ?: labelled.firstOrNull()
+            // The main screen often shows the sum alone, in large print. Below
+            // the first line of the operations a sum is no longer the balance,
+            // and several such sums are prices of a shop.
+            ?: lines.indices.firstOrNull { HISTORY_TITLE.matches(lines[it].lower) && !isBottomTab(lines, it) }.let { end ->
+                som.filter { i ->
+                    val money = lines[i].money!!
+                    money.sign == 0 && (end == null || i < end) &&
+                        lines[i].text.length - (money.end - money.start) <= 1
+                }.singleOrNull()
+            }
         return listOfNotNull(own?.let { ScreenAccount(null, lines[it].money!!.amount) })
     }
+
+    /** «История» is also the name of a tab, next to other tabs. */
+    private fun isBottomTab(lines: List<Line>, i: Int): Boolean =
+        listOf(i - 1, i + 1).any { n -> lines.getOrNull(n)?.let { isTab(it.lower) } == true }
 
     /** The text of the line before the sum and the line above it. */
     private fun contextOf(lines: List<Line>, i: Int): String {
