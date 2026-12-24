@@ -61,6 +61,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     },
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
+                      alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
                         color: isSelected
