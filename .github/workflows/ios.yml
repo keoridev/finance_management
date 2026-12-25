@@ -4,11 +4,15 @@ on:
   push:
     paths: ['ios/**', '.github/workflows/ios.yml']
   workflow_dispatch:
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    # The queue for the arm64 machines can take longer than GitHub waits.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

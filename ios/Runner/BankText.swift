@@ -141,7 +141,11 @@ enum BankText {
       .intersection(tabs).count
     let isDone = has(success, text) && !has(failure, text)
 
-    if isDone && tabCount < 2 {
+    // Some banks keep the tab bar under a receipt. The main screen has no such fields.
+    let fields = ["получатель|кому|отправитель", "комисси", "номер (?:операции|квитанции|чека)|квитанция", "списано с|откуда|со сч[её]та"]
+      .filter { field in lines.contains { has("^(?:\(field))", $0.text) } }.count
+
+    if isDone && (tabCount < 2 || fields >= 2) {
       guard let sum = mainSum(lines, except: notPaid) else { return reading }
       reading.kind = .payment
       reading.sum = sum
@@ -165,7 +169,7 @@ enum BankText {
     let parts = message.components(separatedBy: CharacterSet(charactersIn: "\n;"))
       .flatMap { $0.replacingOccurrences(of: ". ", with: "\n").components(separatedBy: "\n") }
     var reading = read(parts.map { TextLine(text: $0) })
-    let isPayment = has("оплат|покупк|списан|перевод|снят|пополн|зачисл|oplata|pokupka|төлөм", message)
+    let isPayment = has("оплат|покупк|списан|перев[ео]|снят|пополн|зачисл|oplata|pokupka|төлөм", message)
     if reading.kind != .payment, isPayment, !has(failure, message),
       let sum = mainSum(parts.map { TextLine(text: $0) }, except: notPaid)
     {

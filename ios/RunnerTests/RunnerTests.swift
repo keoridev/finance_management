@@ -35,6 +35,18 @@ final class BankTextTests: XCTestCase {
     XCTAssertNil(reading.bank)
   }
 
+  func testAReceiptOverTheTabsIsNotABalance() {
+    let reading = BankText.read(
+      lines([
+        ("Перевод отправлен", 0.02), ("−500 с", 0.05), ("Кому", 0.015), ("Айбек А.", 0.015),
+        ("Комиссия", 0.015), ("0 с", 0.015), ("Главная", 0.01), ("Платежи", 0.01),
+      ]))
+    XCTAssertEqual(reading.kind, .payment)
+    XCTAssertEqual(reading.sum?.amount, 500)
+    XCTAssertEqual(reading.merchant, "Айбек А.")
+    XCTAssertFalse(reading.isIncome)
+  }
+
   func testAFormAndAFailureAreNotRecorded() {
     for word in ["Подтвердить", "Ошибка, перевод не выполнен"] {
       let reading = BankText.read(lines([("Перевод", 0.02), ("500 сом", 0.05), (word, 0.02)]))
