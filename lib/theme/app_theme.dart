@@ -32,6 +32,7 @@ class AppTheme {
         secondary: AppColors.warning,
         secondaryContainer: AppColors.surfaceElevated,
         onSecondaryContainer: AppColors.textPrimary,
+        outline: AppColors.surfaceElevated,
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
         error: AppColors.expense,
@@ -76,6 +77,23 @@ class AppTheme {
             fontFamily: 'GolosText',
             fontSize: 14,
             fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.primary,
+        checkmarkColor: AppColors.onHoney,
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        labelStyle: TextStyle(
+          fontFamily: 'GolosText',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? AppColors.onHoney
+                : AppColors.textPrimary,
           ),
         ),
       ),

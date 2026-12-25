@@ -69,7 +69,12 @@ class BalanceCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        FeltOrnament(color: AppColors.primary),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0, end: 1),
+          duration: const Duration(milliseconds: 1100),
+          curve: Curves.easeOutCubic,
+          builder: (context, drawn, _) => FeltOrnament(color: AppColors.primary, progress: drawn),
+        ),
         const SizedBox(height: 14),
         Text(
           periodLabel,

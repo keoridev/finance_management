@@ -1,4 +1,5 @@
-﻿import 'dart:convert';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/bank.dart';
@@ -10,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/add_bank_account_modal.dart';
 import '../widgets/bank_reading_check.dart';
+import '../widgets/iphone_reading_guide.dart';
 import '../widgets/edit_account_modal.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/surface_list.dart';
@@ -212,6 +214,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
     );
   }
 
+  bool get _isIphone => defaultTargetPlatform == TargetPlatform.iOS;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -240,9 +244,9 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             children: [
-              _buildPermissions(),
+              if (_isIphone) const IphoneReadingGuide() else _buildPermissions(),
               const SizedBox(height: 16),
-              BankReadingCheck(
+              if (!_isIphone) BankReadingCheck(
                 state: _accessibilityState,
                 log: _screenLog,
                 taughtBanks: _taughtBanks,
@@ -616,10 +620,12 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
                             parsed.type == TransactionType.income

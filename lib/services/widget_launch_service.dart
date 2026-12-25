@@ -34,6 +34,29 @@ class WidgetLaunchService {
     return false;
   }
 
+  /// Something was shared into the app while it was open.
+  static VoidCallback? onShared;
+
+  /// The app «Команды» of an iPhone.
+  static Future<void> openShortcuts() async {
+    try {
+      await _channel.invokeMethod('openShortcuts');
+    } catch (_) {}
+  }
+
+  static Future<bool> hasShared() async {
+    try {
+      return await _channel.invokeMethod<bool>('hasShared') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Reads what was shared. Null when there is nothing; throws when the file
+  /// cannot be read.
+  static Future<Map<String, dynamic>?> readShared() async =>
+      _channel.invokeMapMethod<String, dynamic>('readShared');
+
   /// Initialize channel listener for home screen widget clicks and bank notifications
   static Future<void> initialize({
     required QuickActionCallback onAddTransaction,
@@ -53,7 +76,9 @@ class WidgetLaunchService {
     onQuickShortcut = onQuickShortcutAction;
 
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'onQuickAction') {
+      if (call.method == 'onShared') {
+        onShared?.call();
+      } else if (call.method == 'onQuickAction') {
         final action = call.arguments as String?;
         _dispatchAction(action);
       } else if (call.method == 'onBankNotificationReceived') {

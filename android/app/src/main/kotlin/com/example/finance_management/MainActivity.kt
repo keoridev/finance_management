@@ -32,6 +32,8 @@ class MainActivity : FlutterActivity() {
     private val PERMISSION_REQUEST_CODE = 1001
 
     private var pendingQuickAction: String? = null
+    private var sharedFile: String? = null
+    private var sharedText: String? = null
     private var methodChannel: MethodChannel? = null
     private var isDartReady: Boolean = false
     private var bankReceiver: BroadcastReceiver? = null
@@ -40,7 +42,8 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         sanitizeFlutterSharedPreferences()
         createNotificationChannel()
-        handleIntent(intent)
+        // A recreated activity gets the same intent again.
+        if (savedInstanceState == null) handleIntent(intent)
         preloadWidgetFromCache()
     }
 
@@ -107,6 +110,40 @@ class MainActivity : FlutterActivity() {
         if (action != null) {
             pendingQuickAction = action
         }
+        // Only the file our own ShareActivity has copied is read.
+        val file = intent?.getStringExtra(ShareActivity.EXTRA_FILE)
+            ?.takeIf { java.io.File(it).canonicalPath.startsWith(java.io.File(cacheDir, "shared").canonicalPath) }
+        val text = intent?.getStringExtra(ShareActivity.EXTRA_TEXT)
+        if (file != null || text != null) {
+            sharedFile = file
+            sharedText = text
+            if (isDartReady) methodChannel?.invokeMethod("onShared", null)
+        }
+    }
+
+    /** Recognition takes seconds, so it runs away from the screen. */
+    private fun readShared(result: MethodChannel.Result) {
+        val path = sharedFile
+        val text = sharedText
+        sharedFile = null
+        sharedText = null
+        if (path == null && text == null) return result.success(null)
+        val context = applicationContext
+        Thread {
+            var reading: Map<String, Any?>? = null
+            var error: String? = null
+            try {
+                reading = ShareReading.describe(text ?: TextReader.read(context, java.io.File(path!!)))
+            } catch (e: Throwable) {
+                // A missing library and a lack of memory are errors, not exceptions.
+                error = e.message ?: e.javaClass.simpleName
+            } finally {
+                path?.let { java.io.File(it).delete() }
+            }
+            runOnUiThread {
+                if (error == null) result.success(reading) else result.error("read_failed", error, null)
+            }
+        }.start()
     }
 
     private fun createNotificationChannel() {
@@ -135,6 +172,12 @@ class MainActivity : FlutterActivity() {
                     isDartReady = true
                     sendPendingQuickAction()
                     result.success(true)
+                }
+                "hasShared" -> {
+                    result.success(sharedFile != null || sharedText != null)
+                }
+                "readShared" -> {
+                    readShared(result)
                 }
                 "getInitialQuickAction" -> {
                     val action = pendingQuickAction

@@ -1,0 +1,26 @@
+# The iPhone version can only be built on a Mac.
+name: iOS
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.2
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug
+      - name: Tests of the bank parser
+        run: |
+          set -o pipefail
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'Pro' in x['name'] and 'iPhone' in x['name']][-1])")
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$ID" CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*(Runner|ArcLive|Shared)/|Test Case|failed|passed|\*\*"
+      - run: flutter build ios --release --no-codesign

@@ -51,6 +51,9 @@ class _SplashScreenState extends State<SplashScreen>
     WidgetLaunchService.hasPendingWidgetAction().then((hasAction) {
       if (hasAction) _navigateToMain();
     });
+    WidgetLaunchService.hasShared().then((hasShared) {
+      if (hasShared) _navigateToMain();
+    });
   }
 
   @override

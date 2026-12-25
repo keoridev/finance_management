@@ -1,5 +1,6 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +16,7 @@ import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import '../widgets/shared_reading_sheet.dart';
 import '../widgets/add_transaction_modal.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/ios_push_banner.dart';
@@ -103,6 +105,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       widget.controller.depositToDreamGoal(100);
     };
 
+    WidgetLaunchService.onShared = _openShared;
+
     // Initialize Home Screen Widget handler for Android launcher and MBank push receiver
     WidgetLaunchService.initialize(
       onAddTransaction: (type) {
@@ -185,6 +189,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkAndImportPendingBankNotifications();
       _checkAndImportPendingScrapedBalances();
+      _openShared();
       _clipboardTimer = Timer(const Duration(milliseconds: 150), () {
         if (mounted) _checkClipboardForExpense();
       });
@@ -194,8 +199,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     });
   }
 
+  /// Shows what was found in a receipt or a screenshot shared into the app.
+  Future<void> _openShared() async {
+    try {
+      if (!await WidgetLaunchService.hasShared() || !mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Читаю чек…'), duration: Duration(seconds: 30)),
+      );
+      try {
+        final reading = await WidgetLaunchService.readShared();
+        messenger.hideCurrentSnackBar();
+        if (reading != null && mounted) {
+          SharedReadingSheet.show(context, widget.controller, reading);
+        }
+      } catch (_) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Не получилось прочитать. Попробуйте скриншот чека.')),
+        );
+      }
+    } catch (_) {}
+  }
+
   Future<void> _checkNotificationListenerOnStartup() async {
-    if (!mounted) return;
+    // An iPhone has no such access.
+    if (!mounted || defaultTargetPlatform == TargetPlatform.iOS) return;
 
     try {
       final isGranted =
@@ -443,6 +472,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (state == AppLifecycleState.resumed) {
       _checkAndImportPendingBankNotifications();
       _checkAndImportPendingScrapedBalances();
+      // Android tells about it itself.
+      if (defaultTargetPlatform == TargetPlatform.iOS) _openShared();
       _checkClipboardForExpense();
     } else if (state == AppLifecycleState.paused) {
       widget.controller.saveToStorage();

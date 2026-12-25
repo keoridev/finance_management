@@ -24,6 +24,13 @@ class AccountCard extends StatelessWidget {
     this.onEdit,
   });
 
+  static String _typeName(AccountType type) => switch (type) {
+    AccountType.card => 'Карта',
+    AccountType.cash => 'Наличные',
+    AccountType.savings => 'Накопления',
+    AccountType.investment => 'Вложения',
+  };
+
   @override
   Widget build(BuildContext context) {
     final color = account.color;
@@ -56,12 +63,9 @@ class AccountCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: FeltOrnament(color: ornament, height: 34),
-                  ),
+                  ExcludeSemantics(child: CustomPaint(painter: _ShyrdakPainter(ornament, ink))),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 8, 8, 46),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 8, 14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -91,14 +95,18 @@ class AccountCard extends StatelessWidget {
                           ],
                         ),
                         const Spacer(),
-                        Text(
-                          [if (hasOwnName) account.name, ?digits].join(', '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14, color: ink),
-                        ),
+                        if (account.type == AccountType.card) ...[
+                          Row(
+                            children: [
+                              const ExcludeSemantics(child: CustomPaint(size: Size(34, 25), painter: _ChipPainter())),
+                              const SizedBox(width: 8),
+                              Icon(Icons.contactless_outlined, size: 22, color: ink),
+                            ],
+                          ),
+                          const Spacer(),
+                        ],
                         Padding(
-                          padding: const EdgeInsets.only(right: 10),
+                          padding: const EdgeInsets.only(right: 12),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
@@ -106,13 +114,24 @@ class AccountCard extends StatelessWidget {
                               amount: account.balance,
                               currency: account.currency,
                               style: TextStyle(
-                                fontSize: 27,
+                                fontSize: 28,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.6,
                                 color: ink,
                               ),
                             ),
                           ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            if (hasOwnName) account.name,
+                            if (digits != null) '**** $digits',
+                            if (!hasOwnName && digits == null) _typeName(account.type),
+                          ].join('  '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14, letterSpacing: 0.6, color: ink),
                         ),
                       ],
                     ),
@@ -125,4 +144,79 @@ class AccountCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ram's horns sewn on the card the way they are on a shyrdak rug: a shape in
+/// a darker felt with a light stitch along it.
+class _ShyrdakPainter extends CustomPainter {
+  final Color felt;
+  final Color stitch;
+
+  const _ShyrdakPainter(this.felt, this.stitch);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = size.height;
+    final base = Offset(size.width - h * 0.20, h * 1.04);
+    final radius = h * 0.24;
+    final center = Offset(h * 0.27, -h * 0.60);
+    final horn = spiralPath(
+      center: center,
+      radius: radius,
+      turns: 1.4,
+      from: Path()
+        ..moveTo(0, 0)
+        ..quadraticBezierTo(0, -h * 0.42, center.dx - radius, center.dy),
+    );
+    final wide = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = felt
+      ..strokeWidth = h * 0.085;
+    final thin = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..color = stitch.withValues(alpha: 0.28)
+      ..strokeWidth = 1.2;
+    for (final side in const [-1.0, 1.0]) {
+      canvas.save();
+      canvas.translate(base.dx, base.dy);
+      canvas.scale(side, 1);
+      canvas.drawPath(horn, wide);
+      canvas.drawPath(horn, thin);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ShyrdakPainter old) => old.felt != felt || old.stitch != stitch;
+}
+
+/// The contact chip of a bank card.
+class _ChipPainter extends CustomPainter {
+  const _ChipPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final body = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(5));
+    canvas.drawRRect(body, Paint()..color = const Color(0xFFE8C15A));
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFF8A6B1F);
+    final w = size.width, h = size.height;
+    canvas.drawRRect(body, line);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.34, h * 0.22, w * 0.32, h * 0.56), const Radius.circular(3)),
+      line,
+    );
+    for (final y in [h * 0.36, h * 0.64]) {
+      canvas.drawLine(Offset(0, y), Offset(w * 0.34, y), line);
+      canvas.drawLine(Offset(w * 0.66, y), Offset(w, y), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ChipPainter old) => false;
 }

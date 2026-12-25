@@ -49,7 +49,15 @@ class _AccountCarouselState extends State<AccountCarousel> {
     final selected = widget.controller.selectedAccountId;
 
     return LayoutBuilder(
-      builder: (context, constraints) => SizedBox(
+      builder: (context, constraints) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0, end: 1),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (context, shown, child) => Opacity(
+          opacity: shown,
+          child: Transform.translate(offset: Offset((1 - shown) * 90, 0), child: child),
+        ),
+        child: SizedBox(
         // Larger letters need a taller card.
         height:
             ((constraints.maxWidth * _share - _gap) / 1.65).clamp(178, 230) +
@@ -100,6 +108,7 @@ class _AccountCarouselState extends State<AccountCarousel> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

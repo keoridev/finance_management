@@ -1,7 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import 'felt_ornament.dart';
 
 class TransactionSuccessOverlay {
   TransactionSuccessOverlay._();
@@ -53,150 +55,126 @@ class _CelebrationBanner extends StatefulWidget {
 
 class _CelebrationBannerState extends State<_CelebrationBanner>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _slideAnimation;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+    reverseDuration: const Duration(milliseconds: 260),
+  );
+
+  /// The card drops in, then the check is drawn and the horns grow.
+  late final _enter = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0, 0.35, curve: Curves.easeOutBack),
+  );
+  late final _check = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.2, 0.6, curve: Curves.easeOutCubic),
+  );
+  late final _horns = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.25, 1, curve: Curves.easeOutCubic),
+  );
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 320),
-      reverseDuration: const Duration(milliseconds: 260),
-    );
-
-    _slideAnimation = Tween<double>(begin: -50, end: 0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
-    _fadeAnimation = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _scaleAnimation = Tween<double>(begin: 0.88, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
-
     _controller.forward();
-
-    // Auto dismiss after 2.0 seconds
-    Future.delayed(const Duration(milliseconds: 2000), () {
-      if (mounted) {
-        _controller.reverse().then((_) {
-          if (mounted) {
-            widget.onDismiss();
-          }
-        });
-      }
+    _timer = Timer(const Duration(milliseconds: 2600), () async {
+      await _controller.reverse();
+      if (mounted) widget.onDismiss();
     });
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final topPadding = MediaQuery.of(context).padding.top;
-    final accentColor =
-        widget.isIncome ? AppColors.income : AppColors.primary;
+    final color = widget.isIncome ? AppColors.income : AppColors.primary;
+    final where = [
+      widget.isIncome ? 'Доход записан' : 'Расход записан',
+      ?widget.bankName,
+    ].join(', ');
 
     return Positioned(
-      top: topPadding + 10,
+      top: MediaQuery.paddingOf(context).top + 10,
       left: 16,
       right: 16,
-      child: RepaintBoundary(
-        child: Material(
-          color: Colors.transparent,
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) {
-              return Transform.translate(
-                offset: Offset(0, _slideAnimation.value),
-                child: Opacity(
-                  opacity: _fadeAnimation.value,
-                  child: Transform.scale(
-                    scale: _scaleAnimation.value,
-                    child: child,
-                  ),
+      child: Material(
+        color: Colors.transparent,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => Transform.translate(
+            offset: Offset(0, (1 - _enter.value) * -90),
+            child: Opacity(
+              opacity: (_controller.value * 4).clamp(0.0, 1.0),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.surfaceElevated,
                 ),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                color: AppColors.surfaceElevated,
-
-              ),
-              child: Row(
-                children: [
-                  // Animated Success Check / Coin
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.22),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Icon(
-                        widget.isIncome
-                            ? Icons.arrow_downward_rounded
-                            : Icons.check_rounded,
-                        color: accentColor,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-
-                  // Details
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
                       children: [
-                        Text(
-                          widget.title,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                            letterSpacing: -0.2,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        CustomPaint(
+                          size: const Size(42, 42),
+                          painter: _CheckPainter(color, _check.value),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.bankName != null
-                              ? (widget.isIncome
-                                  ? 'Пополнение, ${widget.bankName}'
-                                  : 'Списано, ${widget.bankName}')
-                              : (widget.isIncome
-                                  ? 'Пополнение баланса'
-                                  : 'Расход записан'),
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (widget.amount != 0)
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    CurrencyFormatter.format(
+                                      widget.isIncome ? widget.amount.abs() : -widget.amount.abs(),
+                                      showSign: true,
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.6,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              Text(
+                                widget.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                where,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  ),
-
-                  // Amount
-                  if (widget.amount != 0) Text(
-                    CurrencyFormatter.format(widget.amount, showSign: true),
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: accentColor,
-                    ),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    FeltOrnament(color: color, height: 22, progress: _horns.value),
+                  ],
+                ),
               ),
             ),
           ),
@@ -204,4 +182,37 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
       ),
     );
   }
+}
+
+/// A filled circle that grows, with the check drawn over it.
+class _CheckPainter extends CustomPainter {
+  final Color color;
+  final double progress;
+
+  const _CheckPainter(this.color, this.progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    canvas.drawCircle(center, size.width / 2 * (0.6 + 0.4 * progress), Paint()..color = color);
+    if (progress <= 0) return;
+    final w = size.width;
+    final check = Path()
+      ..moveTo(w * 0.28, w * 0.52)
+      ..lineTo(w * 0.44, w * 0.67)
+      ..lineTo(w * 0.73, w * 0.36);
+    final metric = check.computeMetrics().first;
+    canvas.drawPath(
+      metric.extractPath(0, metric.length * progress),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.09
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color.computeLuminance() > 0.3 ? AppColors.onHoney : Colors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CheckPainter old) => old.color != color || old.progress != progress;
 }

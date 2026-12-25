@@ -362,6 +362,15 @@ class FinanceController extends ChangeNotifier {
     );
   }
 
+  /// Whether a payment of this sum was written down lately, so that a shared
+  /// receipt of an already imported push is not counted twice.
+  bool looksRecorded(double amount, TransactionType type) {
+    final since = DateTime.now().subtract(const Duration(days: 1));
+    return _transactions.any(
+      (t) => t.type == type && t.date.isAfter(since) && (t.amount - amount).abs() < 0.005,
+    );
+  }
+
   double get periodCashFlow => periodIncome - periodExpense;
 
   TransactionCategory? getCategoryById(String id) {
