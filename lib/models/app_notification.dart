@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 enum NotificationType {
@@ -48,17 +49,17 @@ class AppNotification {
   Color get color {
     switch (type) {
       case NotificationType.hourlyExpense:
-        return const Color(0xFF0A84FF); // iOS Blue
+        return AppColors.iosBlue; // iOS Blue
       case NotificationType.winterArc:
-        return const Color(0xFFFF9F0A); // iOS Orange
+        return AppColors.iosOrange; // iOS Orange
       case NotificationType.dreamSavings:
-        return const Color(0xFF30D158); // iOS Green
+        return AppColors.iosGreen; // iOS Green
       case NotificationType.capybaraZen:
         return const Color(0xFFE09F3E); // Capybara Warm Caramel Amber
       case NotificationType.systemInfo:
-        return const Color(0xFFBF5AF2); // iOS Purple
+        return AppColors.iosPurple; // iOS Purple
       case NotificationType.mbankAutoSync:
-        return const Color(0xFF30D158); // Green
+        return AppColors.iosGreen; // Green
     }
   }
 }

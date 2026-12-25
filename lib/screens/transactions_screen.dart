@@ -55,7 +55,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 children: [
                   IconButton(
                     tooltip: 'Архив операций',
-                    icon: const Icon(Icons.inventory_2_outlined, color: Colors.white, size: 21),
+                    icon: Icon(Icons.inventory_2_outlined, color: AppColors.textPrimary, size: 21),
                     onPressed: () {
                       HapticFeedback.lightImpact();
                       Navigator.of(context).push(
@@ -103,16 +103,16 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               borderRadius: BorderRadius.circular(16),
               child: TextField(
                 controller: _searchController,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
                 decoration: InputDecoration(
                   hintText: 'Поиск по названию или категории...',
                   hintStyle: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.4),
+                    color: AppColors.textMuted,
                     fontSize: 13,
                   ),
                   prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: Colors.white.withValues(alpha: 0.5),
+                    color: AppColors.textMuted,
                     size: 20,
                   ),
                   suffixIcon: _searchController.text.isNotEmpty
@@ -120,7 +120,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           icon: Icon(
                             Icons.close_rounded,
                             size: 18,
-                            color: Colors.white.withValues(alpha: 0.5),
+                            color: AppColors.textMuted,
                           ),
                           onPressed: () {
                             HapticFeedback.selectionClick();
@@ -193,8 +193,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                               ? FontWeight.w800
                               : FontWeight.w500,
                           color: isSelected
-                              ? const Color(0xFF0E2429)
-                              : Colors.white.withValues(alpha: 0.85),
+                              ? AppColors.onHoney
+                              : AppColors.textPrimary.withValues(alpha: 0.85),
                         ),
                       ),
                     ),
@@ -260,8 +260,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
             color: isSelected
-                ? const Color(0xFF0E2429)
-                : Colors.white.withValues(alpha: 0.85),
+                ? AppColors.onHoney
+                : AppColors.textPrimary.withValues(alpha: 0.85),
           ),
         ),
       ),

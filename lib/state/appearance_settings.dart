@@ -21,6 +21,7 @@ class AppearanceSettings extends ChangeNotifier {
   AppearanceSettings._();
   static final AppearanceSettings instance = AppearanceSettings._();
 
+  static const _groundKey = 'arc_ground';
   static const _accentKey = 'arc_accent';
   static const _tyiynKey = 'arc_show_tyiyn';
   static const _orderKey = 'arc_home_order';
@@ -31,11 +32,13 @@ class AppearanceSettings extends ChangeNotifier {
     HomeBlock.subscriptions,
   };
 
+  AppGround _ground = AppGround.system;
   AppAccent _accent = AppAccent.honey;
   bool _showTyiyn = true;
   List<HomeBlock> _order = HomeBlock.values;
   Set<HomeBlock> _hidden = _hiddenByDefault;
 
+  AppGround get ground => _ground;
   AppAccent get accent => _accent;
   bool get showTyiyn => _showTyiyn;
 
@@ -45,6 +48,7 @@ class AppearanceSettings extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    _ground = AppGround.values.asNameMap()[prefs.getString(_groundKey)] ?? AppGround.system;
     _accent = AppAccent.values.asNameMap()[prefs.getString(_accentKey)] ?? AppAccent.honey;
     _showTyiyn = prefs.getBool(_tyiynKey) ?? true;
     final byName = HomeBlock.values.asNameMap();
@@ -54,6 +58,16 @@ class AppearanceSettings extends ChangeNotifier {
     final hidden = prefs.getStringList(_hiddenKey);
     _hidden = hidden == null ? _hiddenByDefault : {for (final name in hidden) ?byName[name]};
     _apply();
+  }
+
+  void setGround(AppGround value) {
+    _ground = value;
+    _changed();
+  }
+
+  /// The phone went from light to dark or back.
+  void phoneBrightnessChanged() {
+    if (_ground == AppGround.system) _apply();
   }
 
   void setAccent(AppAccent value) {
@@ -80,6 +94,12 @@ class AppearanceSettings extends ChangeNotifier {
   }
 
   void _apply() {
+    AppColors.isDark = switch (_ground) {
+      AppGround.light => false,
+      AppGround.dark => true,
+      AppGround.system =>
+        WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark,
+    };
     AppColors.accent = _accent;
     CurrencyFormatter.showTyiyn = _showTyiyn;
     notifyListeners();
@@ -88,6 +108,7 @@ class AppearanceSettings extends ChangeNotifier {
   Future<void> _changed() async {
     _apply();
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_groundKey, _ground.name);
     await prefs.setString(_accentKey, _accent.name);
     await prefs.setBool(_tyiynKey, _showTyiyn);
     await prefs.setStringList(_orderKey, [for (final b in _order) b.name]);

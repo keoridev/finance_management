@@ -29,6 +29,27 @@ class AppearanceScreen extends StatelessWidget {
               periodLabel: 'Пример',
             ),
             const SizedBox(height: 24),
+            _header('Фон'),
+            const SizedBox(height: 10),
+            SegmentedButton<AppGround>(
+              showSelectedIcon: false,
+              segments: [
+                for (final ground in AppGround.values)
+                  ButtonSegment(
+                    value: ground,
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(ground.title)),
+                  ),
+              ],
+              selected: {settings.ground},
+              onSelectionChanged: (value) => settings.setGround(value.single),
+              style: SegmentedButton.styleFrom(
+                foregroundColor: AppColors.textPrimary,
+                selectedForegroundColor: AppColors.onHoney,
+                selectedBackgroundColor: AppColors.primary,
+                side: BorderSide(color: AppColors.surfaceElevated),
+              ),
+            ),
+            const SizedBox(height: 24),
             _header('Цвет'),
             const SizedBox(height: 12),
             Wrap(
@@ -65,7 +86,7 @@ class AppearanceScreen extends StatelessWidget {
             const SizedBox(height: 24),
             _header('Главный экран'),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Включите нужное и перетащите за полоски справа.',
               style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
@@ -79,12 +100,11 @@ class AppearanceScreen extends StatelessWidget {
                 for (final (i, block) in settings.order.indexed)
                   Padding(
                     key: ValueKey(block),
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: EdgeInsets.zero,
                     child: Material(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
+                      color: AppColors.background,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
                           children: [
                             Switch.adaptive(
@@ -101,7 +121,7 @@ class AppearanceScreen extends StatelessWidget {
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: settings.isVisible(block)
-                                      ? Colors.white
+                                      ? AppColors.textPrimary
                                       : AppColors.textSecondary,
                                 ),
                               ),
@@ -132,7 +152,7 @@ class AppearanceScreen extends StatelessWidget {
 
   Widget _header(String text) => Text(
     text,
-    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white),
+    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
   );
 }
 
@@ -157,11 +177,11 @@ class _Swatch extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              width: 52,
-              height: 52,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: accent.color,
-                borderRadius: BorderRadius.circular(16),
+                shape: BoxShape.circle,
               ),
               child: isSelected ? const Icon(Icons.check_rounded, color: AppColors.onHoney) : null,
             ),
@@ -170,7 +190,7 @@ class _Swatch extends StatelessWidget {
               accent.title,
               style: TextStyle(
                 fontSize: 13,
-                color: isSelected ? Colors.white : AppColors.textSecondary,
+                color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
               ),
             ),
           ],

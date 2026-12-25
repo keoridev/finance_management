@@ -26,24 +26,25 @@ class BudgetLimitsSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Лимиты на месяц',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
             TextButton(
+              style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 8)),
               onPressed: () => _LimitSheet.show(context, controller),
               child: const Text('Добавить'),
             ),
           ],
         ),
         if (limits.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
               'Задайте, сколько можно тратить в категории за месяц. '
@@ -159,10 +160,10 @@ class _LimitSheetState extends State<_LimitSheet> {
           children: [
             Text(
               isNew ? 'Новый лимит' : widget.category!.name,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -173,9 +174,9 @@ class _LimitSheetState extends State<_LimitSheet> {
                 children: [
                   for (final c in _available)
                     ChoiceChip(
-                      avatar: Icon(c.icon, size: 18, color: c.color),
+                      avatar: Icon(c.icon, size: 18, color: AppColors.ink(c.color)),
                       label: Text(c.name),
-                      labelStyle: const TextStyle(fontSize: 14, color: Colors.white),
+                      labelStyle: TextStyle(fontSize: 14, color: AppColors.textPrimary),
                       selected: _category?.id == c.id,
                       showCheckmark: false,
                       selectedColor: c.color.withValues(alpha: 0.28),
@@ -202,7 +203,7 @@ class _LimitSheetState extends State<_LimitSheet> {
                 LengthLimitingTextInputFormatter(9),
               ],
               onSubmitted: (_) => _save(),
-              style: const TextStyle(fontSize: 18, color: Colors.white),
+              style: TextStyle(fontSize: 18, color: AppColors.textPrimary),
               decoration: InputDecoration(
                 labelText: 'Лимит на месяц',
                 suffixText: CurrencyFormatter.defaultCurrency,
@@ -218,7 +219,7 @@ class _LimitSheetState extends State<_LimitSheet> {
             if (!isNew)
               TextButton(
                 onPressed: _remove,
-                child: const Text(
+                child: Text(
                   'Убрать лимит',
                   style: TextStyle(color: AppColors.expense),
                 ),

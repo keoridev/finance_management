@@ -50,13 +50,13 @@ class _CurrencyRatesCardState extends State<CurrencyRatesCard> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Курсы НБКР',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -104,7 +104,7 @@ class _CurrencyRatesCardState extends State<CurrencyRatesCard> {
 
   Widget _buildNote(String text) => Text(
     text,
-    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+    style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
   );
 
   Widget _buildRate(CurrencyRate rate) {
@@ -125,7 +125,7 @@ class _CurrencyRatesCardState extends State<CurrencyRatesCard> {
               children: [
                 Text(
                   '${rate.symbol} ${rate.code}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),
@@ -133,10 +133,10 @@ class _CurrencyRatesCardState extends State<CurrencyRatesCard> {
                 const SizedBox(height: 4),
                 Text(
                   rate.label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ],
@@ -193,7 +193,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF17353C).withValues(alpha: 0.98),
+        color: AppColors.surfaceSubtle,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
@@ -211,7 +211,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.25),
+                color: AppColors.textPrimary.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -221,17 +221,17 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Конвертер в сомы',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
               IconButton(
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close, color: AppColors.textSecondary, size: 20),
+                icon: Icon(Icons.close, color: AppColors.textSecondary, size: 20),
               ),
             ],
           ),
@@ -252,7 +252,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primary : Colors.white.withValues(alpha: 0.06),
+                      color: isSelected ? AppColors.primary : AppColors.textPrimary.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -279,7 +279,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
           GlassContainer(
             padding: const EdgeInsets.all(14),
             borderRadius: BorderRadius.circular(14),
-            surfaceColor: Colors.white.withValues(alpha: 0.04),
+            surfaceColor: AppColors.textPrimary.withValues(alpha: 0.04),
             child: Row(
               children: [
                 Expanded(
@@ -287,12 +287,12 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                     controller: _amountController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     onChanged: (_) => setState(() {}),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       border: InputBorder.none,
                       hintText: '0',
                       hintStyle: TextStyle(color: AppColors.textMuted),
@@ -304,7 +304,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: AppColors.accentText,
                   ),
                 ),
               ],
@@ -318,10 +318,10 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
               icon: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: AppColors.textPrimary.withValues(alpha: 0.08),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.swap_vert_rounded, color: AppColors.primary, size: 20),
+                child: Icon(Icons.swap_vert_rounded, color: AppColors.accentText, size: 20),
               ),
             ),
           ),
@@ -330,7 +330,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
           GlassContainer(
             padding: const EdgeInsets.all(16),
             borderRadius: BorderRadius.circular(14),
-            surfaceColor: Colors.white.withValues(alpha: 0.06),
+            surfaceColor: AppColors.textPrimary.withValues(alpha: 0.06),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -339,17 +339,17 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   children: [
                     Text(
                       _toKgs ? 'В сомах:' : 'В ${_selectedRate.code}:',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _toKgs
                           ? CurrencyFormatter.format(_result, currency: 'сом', withDecimals: true)
                           : '${_result.toStringAsFixed(2)} ${_selectedRate.code}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
@@ -358,7 +358,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   '1 ${_selectedRate.code} = ${_selectedRate.label}\n'
                   'на ${AppDateFormatter.formatFullDate(_selectedRate.date)}',
                   textAlign: TextAlign.end,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),

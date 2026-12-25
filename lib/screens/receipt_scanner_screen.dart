@@ -64,18 +64,18 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF17353C),
+          backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFF7FC4CE), width: 1.2),
+            side: BorderSide(color: AppColors.iosBlue, width: 1.2),
           ),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.vpn_key_rounded, color: Color(0xFF7FC4CE), size: 22),
+              Icon(Icons.vpn_key_rounded, color: AppColors.iosBlue, size: 22),
               SizedBox(width: 10),
               Text(
                 'Google Vision / Gemini API',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -83,19 +83,19 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Чек распознаёт Gemini. Вставьте ключ из Google AI Studio: он хранится только на этом телефоне.',
-                style: TextStyle(color: Color(0xFF9DB7BA), fontSize: 13, height: 1.3),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.3),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: textController,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                 decoration: InputDecoration(
                   hintText: 'AIzaSy...',
-                  hintStyle: const TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: AppColors.textMuted),
                   filled: true,
-                  fillColor: const Color(0xFF21454D),
+                  fillColor: AppColors.surfaceElevated,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -118,7 +118,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
               ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Отмена', style: TextStyle(color: Colors.white60)),
+              child: Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -198,20 +198,19 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: const Color(0xFF17353C),
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFF8BD3A0), width: 1.2),
+                side: BorderSide(color: AppColors.iosGreen, width: 1.2),
               ),
-              content: const Row(
+              content: Row(
                 children: [
-                  Icon(Icons.check_circle_rounded, color: Color(0xFF8BD3A0), size: 20),
+                  Icon(Icons.check_circle_rounded, color: AppColors.iosGreen, size: 20),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Чек распознан',
-                      style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -235,13 +234,12 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
   void _showRecognitionError() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFF17353C),
         behavior: SnackBarBehavior.floating,
         content: Text(
           _hasApiKey
               ? 'Не удалось распознать чек. Проверьте интернет и API-ключ или введите расход вручную.'
               : 'Чтобы распознавать фото чеков, введите API-ключ.',
-          style: const TextStyle(color: Colors.white, fontSize: 13),
+          style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
         ),
       ),
     );
@@ -280,20 +278,19 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFF17353C),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFF7FC4CE), width: 1.2),
+          side: BorderSide(color: AppColors.iosBlue, width: 1.2),
         ),
         content: Row(
           children: [
-            const Icon(Icons.document_scanner_rounded, color: Color(0xFF7FC4CE), size: 20),
+            Icon(Icons.document_scanner_rounded, color: AppColors.iosBlue, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Чек ${_currentReceipt!.merchant} на ${CurrencyFormatter.format(_currentReceipt!.totalAmount)} записан',
-                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -319,7 +316,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0E2429),
+      backgroundColor: AppColors.background,
       body: Stack(
         children: [
           // 1. Camera Viewfinder Simulated / Image Background
@@ -336,7 +333,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                           Text(
                             'Наведите камеру на чек или меню',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.6),
+                              color: AppColors.textMuted,
                               fontSize: 14,
                             ),
                           ),
@@ -360,7 +357,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         CircleAvatar(
                           backgroundColor: AppColors.surface,
                           child: IconButton(
-                            icon: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+                            icon: Icon(Icons.close_rounded, color: AppColors.textPrimary, size: 20),
                             onPressed: () => Navigator.of(context).pop(),
                           ),
                         ),
@@ -378,14 +375,14 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               children: [
                                 Icon(
                                   _hasApiKey ? Icons.check_circle_rounded : Icons.vpn_key_rounded,
-                                  color: _hasApiKey ? const Color(0xFF8BD3A0) : AppColors.primary,
+                                  color: _hasApiKey ? AppColors.iosGreen : AppColors.accentText,
                                   size: 13,
                                 ),
                                 const SizedBox(width: 5),
                                 Text(
                                   _hasApiKey ? 'Ключ добавлен' : 'Ввести ключ',
                                   style: TextStyle(
-                                    color: _hasApiKey ? const Color(0xFF8BD3A0) : AppColors.primary,
+                                    color: _hasApiKey ? AppColors.iosGreen : AppColors.accentText,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -399,7 +396,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                             CircleAvatar(
                               backgroundColor: AppColors.surface,
                               child: IconButton(
-                                icon: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 19),
+                                icon: Icon(Icons.camera_alt_rounded, color: AppColors.textPrimary, size: 19),
                                 tooltip: 'Снять фото',
                                 onPressed: () => _capturePhoto(ImageSource.camera),
                               ),
@@ -408,7 +405,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                             CircleAvatar(
                               backgroundColor: AppColors.surface,
                               child: IconButton(
-                                icon: const Icon(Icons.photo_library_rounded, color: Colors.white, size: 19),
+                                icon: Icon(Icons.photo_library_rounded, color: AppColors.textPrimary, size: 19),
                                 tooltip: 'Из галереи',
                                 onPressed: () => _capturePhoto(ImageSource.gallery),
                               ),
@@ -433,7 +430,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                             selected: isSelected,
                             selectedColor: AppColors.primary,
                             labelStyle: TextStyle(
-                              color: isSelected ? Colors.black : Colors.white,
+                              color: isSelected ? Colors.black : AppColors.textPrimary,
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,
                             ),
@@ -461,22 +458,22 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         Positioned(
                           top: 8,
                           left: 8,
-                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF7FC4CE), width: 3), left: BorderSide(color: Color(0xFF7FC4CE), width: 3)))),
+                          child: Container(width: 16, height: 16, decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.iosBlue, width: 3), left: BorderSide(color: AppColors.iosBlue, width: 3)))),
                         ),
                         Positioned(
                           top: 8,
                           right: 8,
-                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF7FC4CE), width: 3), right: BorderSide(color: Color(0xFF7FC4CE), width: 3)))),
+                          child: Container(width: 16, height: 16, decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.iosBlue, width: 3), right: BorderSide(color: AppColors.iosBlue, width: 3)))),
                         ),
                         Positioned(
                           bottom: 8,
                           left: 8,
-                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF7FC4CE), width: 3), left: BorderSide(color: Color(0xFF7FC4CE), width: 3)))),
+                          child: Container(width: 16, height: 16, decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.iosBlue, width: 3), left: BorderSide(color: AppColors.iosBlue, width: 3)))),
                         ),
                         Positioned(
                           bottom: 8,
                           right: 8,
-                          child: Container(width: 16, height: 16, decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF7FC4CE), width: 3), right: BorderSide(color: Color(0xFF7FC4CE), width: 3)))),
+                          child: Container(width: 16, height: 16, decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.iosBlue, width: 3), right: BorderSide(color: AppColors.iosBlue, width: 3)))),
                         ),
 
                         // Moving Laser Line
@@ -490,7 +487,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               child: Container(
                                 height: 2,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF7FC4CE),
+                                  color: AppColors.iosBlue,
 
                                 ),
                               ),
@@ -499,8 +496,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         ),
 
                         // Center reticle
-                        const Center(
-                          child: Icon(Icons.filter_center_focus_rounded, color: Colors.white24, size: 36),
+                        Center(
+                          child: Icon(Icons.filter_center_focus_rounded, color: AppColors.surfaceElevated, size: 36),
                         ),
                       ],
                     ),
@@ -514,7 +511,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                       margin: const EdgeInsets.symmetric(horizontal: 22),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xE617353C),
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(16),
 
                       ),
@@ -526,17 +523,17 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               color: Color(0x33FF453A),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.bolt_rounded, color: Color(0xFFEC7A68), size: 18),
+                            child: Icon(Icons.bolt_rounded, color: AppColors.iosRed, size: 18),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Можно было не брать',
                                   style: TextStyle(
-                                    color: Color(0xFFEC7A68),
+                                    color: AppColors.iosRed,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -544,8 +541,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                                 const SizedBox(height: 2),
                                 Text(
                                   impulseItem.capybaraComment!,
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary,
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -565,7 +562,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                     margin: const EdgeInsets.all(14),
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: const Color(0xF217353C),
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(22),
                     ),
                     child: Column(
@@ -578,8 +575,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                           children: [
                             Text(
                               receipt?.merchant ?? 'Сфотографируйте чек',
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -588,8 +585,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               receipt == null
                                   ? ''
                                   : '${receipt.items.length} ${plural(receipt.items.length, 'позиция', 'позиции', 'позиций')}',
-                              style: const TextStyle(
-                                color: Color(0xFF9DB7BA),
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
                                 fontSize: 12,
                               ),
                             ),
@@ -607,13 +604,13 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               return Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: isJunk ? const Color(0x26EC7A68) : const Color(0xFF21454D),
+                                  color: isJunk ? const Color(0x26EC7A68) : AppColors.surfaceElevated,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   '${item.name}, ${item.price.toInt()} сом',
                                   style: TextStyle(
-                                    color: isJunk ? const Color(0xFFEC7A68) : Colors.white70,
+                                    color: isJunk ? AppColors.iosRed : AppColors.textSecondary,
                                     fontSize: 11,
                                     fontWeight: isJunk ? FontWeight.bold : FontWeight.normal,
                                   ),
@@ -631,14 +628,14 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Итого по чеку',
-                                  style: TextStyle(color: Color(0xFF9DB7BA), fontSize: 10, fontWeight: FontWeight.bold),
+                                  style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   CurrencyFormatter.format(total),
-                                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                                  style: TextStyle(color: AppColors.textPrimary, fontSize: 20, fontWeight: FontWeight.w900),
                                 ),
                               ],
                             ),

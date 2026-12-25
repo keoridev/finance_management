@@ -99,7 +99,7 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
     final accentColor =
-        widget.isIncome ? AppColors.income : AppColors.capybaraAmber;
+        widget.isIncome ? AppColors.income : AppColors.primary;
 
     return Positioned(
       top: topPadding + 10,
@@ -159,10 +159,10 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                       children: [
                         Text(
                           widget.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             letterSpacing: -0.2,
                           ),
                           maxLines: 1,
@@ -177,7 +177,7 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                               : (widget.isIncome
                                   ? 'Пополнение баланса'
                                   : 'Расход записан'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,
                           ),

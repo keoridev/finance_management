@@ -1,39 +1,53 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 class AppTheme {
   AppTheme._();
 
-  /// Display face for balances and screen titles only.
+  /// The wide face of the logo. Everything else is set in Golos.
   static const String displayFont = 'Unbounded';
 
-  static ThemeData get darkGlassTheme {
+  static SystemUiOverlayStyle get systemBars {
+    final icons = AppColors.isDark ? Brightness.light : Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: icons,
+      statusBarBrightness: AppColors.isDark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: icons,
+      systemNavigationBarDividerColor: Colors.transparent,
+    );
+  }
+
+  static ThemeData get current {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: AppColors.isDark ? Brightness.dark : Brightness.light,
       fontFamily: 'GolosText',
       scaffoldBackgroundColor: AppColors.background,
-      colorScheme: ColorScheme.dark(
+      colorScheme: (AppColors.isDark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(
         primary: AppColors.primary,
         onPrimary: AppColors.onHoney,
-        secondary: AppColors.capybaraGold,
+        secondary: AppColors.warning,
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
         error: AppColors.expense,
-        onError: Colors.white,
+        onError: AppColors.onTone,
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        systemOverlayStyle: systemBars,
         titleTextStyle: TextStyle(
           color: AppColors.textPrimary,
-          fontFamily: displayFont,
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.4,
+          fontFamily: 'GolosText',
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -43,7 +57,7 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
             fontFamily: 'GolosText',
@@ -54,7 +68,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: AppColors.accentText,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           textStyle: const TextStyle(
             fontFamily: 'GolosText',
@@ -65,42 +79,53 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.06),
+        fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: AppColors.primary, width: 1.5),
         ),
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
-        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
+        labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surfaceElevated,
         behavior: SnackBarBehavior.floating,
-        actionTextColor: AppColors.primary,
-        contentTextStyle: const TextStyle(
+        actionTextColor: AppColors.accentText,
+        contentTextStyle: TextStyle(
           fontFamily: 'GolosText',
           fontSize: 14,
-          color: Colors.white,
+          color: AppColors.textPrimary,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      switchTheme: SwitchThemeData(
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? Colors.transparent : AppColors.textMuted,
+        ),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? AppColors.onHoney : AppColors.textMuted,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? AppColors.primary : AppColors.surface,
+        ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: Colors.transparent,
       ),
       dividerTheme: DividerThemeData(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: AppColors.textPrimary.withValues(alpha: 0.08),
         thickness: 1,
         space: 1,
       ),

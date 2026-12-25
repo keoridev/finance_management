@@ -51,12 +51,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify MainNavigationScreen is loaded with Kyrgyz Som and iOS elements
-    expect(find.text('Финансы'), findsOneWidget);
-    expect(find.text('Обзор'), findsOneWidget);
+    expect(find.text('Счета'), findsOneWidget);
+    expect(find.text('Главная'), findsOneWidget);
     expect(find.text('Операции'), findsOneWidget);
     expect(find.text('Аналитика'), findsOneWidget);
     expect(find.text('Профиль'), findsWidgets);
-    expect(find.text('Мои банки и счета'), findsOneWidget);
+    expect(find.text('Счета'), findsOneWidget);
     expect(find.text('Последние операции'), findsOneWidget);
   });
 
@@ -75,7 +75,7 @@ void main() {
 
     expect(find.byIcon(Icons.add_rounded), findsWidgets);
     expect(find.text('Общий баланс'), findsOneWidget);
-    expect(find.text('Мои банки и счета'), findsOneWidget);
+    expect(find.text('Счета'), findsOneWidget);
     expect(find.text('Последние операции'), findsOneWidget);
   });
 
@@ -192,9 +192,9 @@ void main() {
     await tester.tap(find.text('Open Modal'));
     await tester.pumpAndSettle();
 
-    // Verify header "Готово" button and clean labels
-    expect(find.text('Готово'), findsOneWidget);
-    expect(find.text('Новый платеж'), findsOneWidget);
+    // One button saves, and it stays in sight
+    expect(find.text('Записать расход').hitTestable(), findsOneWidget);
+    expect(find.text('Записать расход'), findsOneWidget);
     expect(find.text('Добавить банк'), findsOneWidget);
     expect(find.text('Создать категорию'), findsOneWidget);
     expect(find.textContaining('+ +'), findsNothing);
@@ -400,7 +400,7 @@ void main() {
 
     // 1. Core overview blocks are present
     expect(find.byType(BalanceCard), findsOneWidget);
-    expect(find.text('Мои банки и счета'), findsOneWidget);
+    expect(find.text('Счета'), findsOneWidget);
     expect(find.text('Последние операции'), findsOneWidget);
 
     // 2. All clutter, interactive widgets, subscriptions, and mascot alerts are REMOVED from Overview

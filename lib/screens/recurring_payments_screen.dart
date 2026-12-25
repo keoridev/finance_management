@@ -30,7 +30,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
         builder: (context, setState) {
           return Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF132D33),
+              color: AppColors.surfaceSubtle,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
@@ -51,18 +51,18 @@ class RecurringPaymentsScreen extends StatelessWidget {
                       width: 42,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.25),
+                        color: AppColors.textPrimary.withValues(alpha: 0.25),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Новый регулярный платеж',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -70,20 +70,20 @@ class RecurringPaymentsScreen extends StatelessWidget {
                   // Title input
                   TextField(
                     controller: titleCtrl,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: AppColors.textPrimary),
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.06),
+                      fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
                       labelText: 'Название подписки / платежа',
                       hintText: 'Например: Аренда, Netflix, Акнет, Фитнес',
-                      hintStyle: const TextStyle(color: AppColors.textMuted),
+                      hintStyle: TextStyle(color: AppColors.textMuted),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide(
-                          color: AppColors.capybaraAmber,
+                          color: AppColors.primary,
                           width: 1.5,
                         ),
                       ),
@@ -102,18 +102,18 @@ class RecurringPaymentsScreen extends StatelessWidget {
                         RegExp(r'^\d+[\.,]?\d{0,2}'),
                       ),
                     ],
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.06),
+                      fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
                       labelText: 'Сумма (сом)',
                       suffixText: 'сом',
                       suffixStyle: TextStyle(
-                        color: AppColors.capybaraAmber,
+                        color: AppColors.accentText,
                         fontWeight: FontWeight.w700,
                       ),
                       border: OutlineInputBorder(
@@ -122,7 +122,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide(
-                          color: AppColors.capybaraAmber,
+                          color: AppColors.primary,
                           width: 1.5,
                         ),
                       ),
@@ -131,7 +131,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                   const SizedBox(height: 14),
 
                   // Frequency Selector
-                  const Text(
+                  Text(
                     'Периодичность',
                     style: TextStyle(
                       fontSize: 12,
@@ -146,8 +146,8 @@ class RecurringPaymentsScreen extends StatelessWidget {
                       return ChoiceChip(
                         selected: isSelected,
                         label: Text(f.label),
-                        selectedColor: AppColors.capybaraAmber,
-                        backgroundColor: Colors.white.withValues(alpha: 0.06),
+                        selectedColor: AppColors.primary,
+                        backgroundColor: AppColors.textPrimary.withValues(alpha: 0.06),
                         labelStyle: TextStyle(
                           color: isSelected
                               ? Colors.black
@@ -164,7 +164,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                   const SizedBox(height: 14),
 
                   // Account Selector
-                  const Text(
+                  Text(
                     'Счет для списания',
                     style: TextStyle(
                       fontSize: 12,
@@ -184,8 +184,8 @@ class RecurringPaymentsScreen extends StatelessWidget {
                         return ChoiceChip(
                           selected: isSelected,
                           label: Text(acc.name),
-                          selectedColor: AppColors.capybaraAmber,
-                          backgroundColor: Colors.white.withValues(alpha: 0.06),
+                          selectedColor: AppColors.primary,
+                          backgroundColor: AppColors.textPrimary.withValues(alpha: 0.06),
                           labelStyle: TextStyle(
                             color: isSelected
                                 ? Colors.black
@@ -206,7 +206,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                   // Submit Button
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.capybaraAmber,
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.black,
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(
@@ -254,9 +254,9 @@ class RecurringPaymentsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0E2429),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0E2429),
+        backgroundColor: AppColors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
@@ -267,7 +267,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
             tooltip: 'Добавить платеж',
             icon: Icon(
               Icons.add_circle_rounded,
-              color: AppColors.capybaraAmber,
+              color: AppColors.accentText,
               size: 26,
             ),
             onPressed: () => _showAddRecurringDialog(context),
@@ -287,19 +287,19 @@ class RecurringPaymentsScreen extends StatelessWidget {
               GlassContainer(
                 padding: const EdgeInsets.all(20),
                 borderRadius: BorderRadius.circular(22),
-                surfaceColor: const Color(0xFF132D33),
+                surfaceColor: AppColors.surfaceSubtle,
                 borderWidth: 1.1,
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.capybaraAmber.withValues(alpha: 0.15),
+                        color: AppColors.primary.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Icon(
                         Icons.autorenew_rounded,
-                        color: AppColors.capybaraAmber,
+                        color: AppColors.accentText,
                         size: 28,
                       ),
                     ),
@@ -308,7 +308,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Обязательства в месяц',
                             style: TextStyle(
                               fontSize: 12,
@@ -319,16 +319,16 @@ class RecurringPaymentsScreen extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             CurrencyFormatter.format(totalMonthly),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'Активных: ${list.where((r) => r.isActive).length}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               color: AppColors.textMuted,
                             ),
@@ -344,17 +344,17 @@ class RecurringPaymentsScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Ваши регулярные списания',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   Text(
                     '${list.length} всего',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
@@ -367,8 +367,8 @@ class RecurringPaymentsScreen extends StatelessWidget {
                 GlassContainer(
                   padding: const EdgeInsets.all(32),
                   borderRadius: BorderRadius.circular(20),
-                  surfaceColor: const Color(0xFF132D33),
-                  child: const Center(
+                  surfaceColor: AppColors.surfaceSubtle,
+                  child: Center(
                     child: Text(
                       'Нет запланированных регулярных платежей',
                       style: TextStyle(color: AppColors.textSecondary),
@@ -394,7 +394,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                     return GlassContainer(
                       padding: const EdgeInsets.all(16),
                       borderRadius: BorderRadius.circular(20),
-                      surfaceColor: const Color(0xFF132D33),
+                      surfaceColor: AppColors.surfaceSubtle,
                       child: Column(
                         children: [
                           Row(
@@ -402,14 +402,14 @@ class RecurringPaymentsScreen extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: AppColors.capybaraAmber.withValues(
+                                  color: AppColors.primary.withValues(
                                     alpha: 0.14,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Icon(
                                   category?.icon ?? Icons.repeat,
-                                  color: AppColors.capybaraAmber,
+                                  color: AppColors.accentText,
                                   size: 20,
                                 ),
                               ),
@@ -420,16 +420,16 @@ class RecurringPaymentsScreen extends StatelessWidget {
                                   children: [
                                     Text(
                                       item.title,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
-                                        color: Colors.white,
+                                        color: AppColors.textPrimary,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       '${item.frequency.label}, ${account?.name ?? 'счёт удалён'}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         color: AppColors.textSecondary,
                                       ),
@@ -442,10 +442,10 @@ class RecurringPaymentsScreen extends StatelessWidget {
                                 children: [
                                   Text(
                                     CurrencyFormatter.format(item.amount),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w800,
-                                      color: Colors.white,
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -456,10 +456,10 @@ class RecurringPaymentsScreen extends StatelessWidget {
                                     ),
                                     decoration: BoxDecoration(
                                       color: item.isDueSoon
-                                          ? AppColors.capybaraAmber.withValues(
+                                          ? AppColors.primary.withValues(
                                               alpha: 0.2,
                                             )
-                                          : Colors.white.withValues(
+                                          : AppColors.textPrimary.withValues(
                                               alpha: 0.08,
                                             ),
                                       borderRadius: BorderRadius.circular(6),
@@ -470,7 +470,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         color: item.isDueSoon
-                                            ? AppColors.capybaraAmber
+                                            ? AppColors.primary
                                             : AppColors.textSecondary,
                                       ),
                                     ),
@@ -491,8 +491,8 @@ class RecurringPaymentsScreen extends StatelessWidget {
                                     scale: 0.8,
                                     child: Switch(
                                       value: item.isActive,
-                                      activeThumbColor: AppColors.capybaraAmber,
-                                      activeTrackColor: AppColors.capybaraAmber
+                                      activeThumbColor: AppColors.primary,
+                                      activeTrackColor: AppColors.primary
                                           .withValues(alpha: 0.35),
                                       onChanged: (_) => controller
                                           .toggleRecurringPayment(item.id),
@@ -512,7 +512,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                               Row(
                                 children: [
                                   IconButton(
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.delete_outline,
                                       size: 18,
                                       color: AppColors.textMuted,
@@ -539,19 +539,19 @@ class RecurringPaymentsScreen extends StatelessWidget {
                                     icon: Icon(
                                       Icons.check_circle_rounded,
                                       size: 14,
-                                      color: AppColors.capybaraAmber,
+                                      color: AppColors.accentText,
                                     ),
                                     label: Text(
                                       'Оплатить',
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.capybaraAmber,
+                                        color: AppColors.accentText,
                                       ),
                                     ),
                                     style: OutlinedButton.styleFrom(
                                       side: BorderSide(
-                                        color: AppColors.capybaraAmber
+                                        color: AppColors.primary
                                             .withValues(alpha: 0.35),
                                       ),
                                       padding: const EdgeInsets.symmetric(

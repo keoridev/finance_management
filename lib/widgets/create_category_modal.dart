@@ -26,7 +26,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
   final _nameController = TextEditingController();
   TransactionType _selectedType = TransactionType.expense;
   IconData _selectedIcon = Icons.category_rounded;
-  Color _selectedColor = AppColors.iosBlue;
+  Color _selectedColor = AppColors.catTransport;
 
   static const List<IconData> _availableIcons = [
     Icons.shopping_bag_rounded,
@@ -59,17 +59,17 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
     Icons.trending_up_rounded,
   ];
 
-  static const List<Color> _availableColors = [
-    AppColors.iosBlue,
-    AppColors.iosGreen,
-    AppColors.iosIndigo,
-    AppColors.iosPurple,
-    AppColors.iosOrange,
-    AppColors.iosRed,
-    AppColors.iosTeal,
-    AppColors.iosYellow,
+  static final List<Color> _availableColors = [
+    AppColors.catTransport,
+    AppColors.catGroceries,
+    AppColors.catHousing,
+    AppColors.catShopping,
+    AppColors.catRestaurants,
+    AppColors.catEntertainment,
+    AppColors.catTransport,
+    AppColors.accountYellow,
     Color(0xFFEC7A68), // Pink
-    AppColors.iosGray,
+    AppColors.catOther,
   ];
 
   @override
@@ -107,7 +107,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF17353C).withValues(alpha: 0.95),
+        color: AppColors.surfaceSubtle,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
@@ -127,7 +127,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.25),
+                  color: AppColors.textPrimary.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -138,18 +138,18 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Новая категория',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: AppColors.textPrimary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -173,18 +173,18 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
                     color: _selectedColor.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Icon(_selectedIcon, color: _selectedColor, size: 26),
+                  child: Icon(_selectedIcon, color: AppColors.ink(_selectedColor), size: 26),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: TextField(
                     controller: _nameController,
-                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w600),
                     decoration: InputDecoration(
                       hintText: 'Название категории',
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 15),
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 15),
                       filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.06),
+                      fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -198,7 +198,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
             const SizedBox(height: 20),
 
             // Color Selector
-            const Text(
+            Text(
               'Цвет категории',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
@@ -220,10 +220,10 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
                       decoration: BoxDecoration(
                         color: color,
                         shape: BoxShape.circle,
-                        border: isSelected ? Border.all(color: Colors.white, width: 2.5) : null,
+                        border: isSelected ? Border.all(color: AppColors.textPrimary, width: 2.5) : null,
                       ),
                       child: isSelected
-                          ? const Icon(Icons.check, size: 18, color: Colors.white)
+                          ? Icon(Icons.check, size: 18, color: AppColors.textPrimary)
                           : null,
                     ),
                   );
@@ -233,7 +233,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
             const SizedBox(height: 20),
 
             // Icon Selector Grid
-            const Text(
+            Text(
               'Иконка категории',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
@@ -256,7 +256,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? _selectedColor.withValues(alpha: 0.3)
-                            : Colors.white.withValues(alpha: 0.05),
+                            : AppColors.textPrimary.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(10),
                         border: isSelected
                             ? Border.all(color: _selectedColor, width: 1.5)
@@ -264,7 +264,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
                       ),
                       child: Icon(
                         icon,
-                        color: isSelected ? Colors.white : AppColors.textLight,
+                        color: isSelected ? AppColors.textPrimary : AppColors.textLight,
                         size: 20,
                       ),
                     ),
@@ -280,13 +280,13 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
               borderRadius: BorderRadius.circular(14),
               surfaceColor: AppColors.iosBlue,
               onTap: _save,
-              child: const Center(
+              child: Center(
                 child: Text(
                   'Создать категорию',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -312,7 +312,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? Colors.white : AppColors.textSecondary,
+            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
           ),
         ),
       ),

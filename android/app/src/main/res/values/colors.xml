@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Same palette as lib/theme/app_colors.dart -->
+    <!-- The first window: the same ground as in the app -->
+    <color name="arc_launch">#FFFFFF</color>
     <color name="arc_ground">#0E2429</color>
     <color name="arc_surface">#17353C</color>
     <color name="arc_surface_raised">#21454D</color>

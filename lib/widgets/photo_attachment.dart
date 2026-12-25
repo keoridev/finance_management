@@ -90,7 +90,7 @@ class PhotoAttachment extends StatelessWidget {
             if (photo != null)
               TextButton(
                 onPressed: onRemoved,
-                child: const Text(
+                child: Text(
                   'Убрать фото',
                   style: TextStyle(color: AppColors.expense),
                 ),
@@ -110,7 +110,12 @@ class _PhotoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
-    appBar: AppBar(backgroundColor: Colors.black, title: const Text('Фото')),
+    appBar: AppBar(
+      backgroundColor: Colors.black,
+      foregroundColor: Colors.white,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      title: const Text('Фото', style: TextStyle(color: Colors.white)),
+    ),
     body: SafeArea(
       child: InteractiveViewer(
         maxScale: 5,

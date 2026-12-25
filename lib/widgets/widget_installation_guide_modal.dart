@@ -66,17 +66,17 @@ class _WidgetInstallationGuideModalState
                       fontSize: 17,
                       height: 1.3,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: AppColors.accentText,
                     ),
                   ),
                 ),
                 Expanded(
                   child: Text(
                     step,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.45,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ),
@@ -84,7 +84,7 @@ class _WidgetInstallationGuideModalState
             ),
           ),
         if (_isIos)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 16),
             child: Text(
               'Виджеты с балансом есть только на Android.',

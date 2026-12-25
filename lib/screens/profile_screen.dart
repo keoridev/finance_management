@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/capybara.dart';
 import '../widgets/felt_ornament.dart';
@@ -159,7 +158,6 @@ class _MoodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final health = controller.capybaraHealth;
     final face = switch (controller.capybaraMood) {
       CapybaraMoodState.zenHappy => CapybaraFace.happy,
       CapybaraMoodState.chillNormal => CapybaraFace.calm,
@@ -183,7 +181,7 @@ class _MoodCard extends StatelessWidget {
           ),
           RotatedBox(
             quarterTurns: 2,
-            child: FeltOrnament(color: AppColors.capybaraCopper, height: 22),
+            child: FeltOrnament(color: AppColors.primaryShade, height: 22),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -192,54 +190,23 @@ class _MoodCard extends StatelessWidget {
               children: [
                 Text(
                   controller.capybaraMoodTitle,
-                  style: const TextStyle(
-                    fontFamily: AppTheme.displayFont,
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.4,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   controller.capybaraMoodComment,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     height: 1.4,
                     color: AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Финансовое здоровье',
-                        style: TextStyle(fontSize: 13, color: Colors.white),
-                      ),
-                    ),
-                    Text(
-                      '$health из 100',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: health / 100,
-                    minHeight: 8,
-                    backgroundColor: AppColors.surfaceElevated,
-                    valueColor: AlwaysStoppedAnimation(
-                      health >= 50 ? AppColors.income : AppColors.expense,
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 18),
                 SizedBox(
                   width: double.infinity,

@@ -24,6 +24,15 @@ enum _HomeWidget {
   const _HomeWidget(this.type, this.title, this.size, this.isWide);
 }
 
+// The widgets on the home screen have their own colours: res/values/colors.xml.
+const _surface = Color(0xFF17353C);
+const _raised = Color(0xFF21454D);
+const _muted = Color(0xFF9DB7BA);
+const _honey = Color(0xFFF0B04A);
+const _copper = Color(0xFFD98F2B);
+const _onHoney = Color(0xFF0E2429);
+const _green = Color(0xFF8BD3A0);
+
 /// Shows the Android home screen widgets with the person's own numbers and
 /// puts them on the home screen.
 class IosHomeWidgetPreview extends StatefulWidget {
@@ -115,7 +124,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: isSelected ? AppColors.onHoney : Colors.white,
+                color: isSelected ? AppColors.onHoney : AppColors.textPrimary,
               ),
             ),
           ),
@@ -127,7 +136,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
   Widget _buildBalance({required bool isWide}) {
     final controller = widget.controller;
     return ColoredBox(
-      color: AppColors.primary,
+      color: _honey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -138,29 +147,29 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _text(controller.activeAccountLabel, 13, AppColors.onHoney),
+                  _text(controller.activeAccountLabel, 13, _onHoney),
                   _text(
                     CurrencyFormatter.format(controller.totalBalance),
                     isWide ? 28 : 22,
-                    AppColors.onHoney,
+                    _onHoney,
                     isBold: true,
                   ),
-                  _text(controller.todaySpentLabel, 12, AppColors.onHoney),
+                  _text(controller.todaySpentLabel, 12, _onHoney),
                 ],
               ),
             ),
           ),
-          FeltOrnament(color: AppColors.capybaraCopper, height: 16),
+          FeltOrnament(color: _copper, height: 16),
           Container(
-            color: AppColors.capybaraCopper,
+            color: _copper,
             padding: const EdgeInsets.all(10),
             child: Row(
               children: [
                 Expanded(
                   child: _button(
                     isWide ? 'Расход' : 'Добавить расход',
-                    AppColors.onHoney,
-                    AppColors.primary,
+                    _onHoney,
+                    _honey,
                   ),
                 ),
                 if (isWide) ...[
@@ -168,8 +177,8 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                   Expanded(
                     child: _button(
                       'Доход',
-                      AppColors.primary,
-                      AppColors.onHoney,
+                      _honey,
+                      _onHoney,
                     ),
                   ),
                 ],
@@ -197,16 +206,16 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
 
     Color cell(int index) {
       final daysAgo = 7 + today - index;
-      if (daysAgo == 0) return isChecked ? AppColors.primary : Colors.black12;
+      if (daysAgo == 0) return isChecked ? _honey : Colors.black12;
       final isDone =
           sinceLast != null &&
           daysAgo >= sinceLast &&
           daysAgo < sinceLast + streak;
-      return isDone ? AppColors.income : AppColors.surfaceElevated;
+      return isDone ? _green : _raised;
     }
 
     return ColoredBox(
-      color: AppColors.surface,
+      color: _surface,
       child: Padding(
         padding: const EdgeInsets.all(13),
         child: Column(
@@ -226,8 +235,8 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                       style: TextStyle(
                         fontSize: 11,
                         color: i == today
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
+                            ? _honey
+                            : _muted,
                       ),
                     ),
                   ),
@@ -248,7 +257,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                             borderRadius: BorderRadius.circular(6),
                             border: row == 1 && day == today && !isChecked
                                 ? Border.all(
-                                    color: AppColors.primary,
+                                    color: _honey,
                                     width: 1.5,
                                   )
                                 : null,
@@ -262,13 +271,13 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
             isChecked
                 ? _button(
                     'День отмечен',
-                    AppColors.surfaceElevated,
-                    AppColors.textSecondary,
+                    _raised,
+                    _muted,
                   )
                 : _button(
                     'Отметить день',
-                    AppColors.primary,
-                    AppColors.onHoney,
+                    _honey,
+                    _onHoney,
                   ),
           ],
         ),
@@ -279,13 +288,13 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
   Widget _buildQuick() {
     final buttons = widget.controller.quickButtonsForWidget.take(4).toList();
     return ColoredBox(
-      color: AppColors.surface,
+      color: _surface,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _text('Записать в один тап', 13, AppColors.textSecondary),
+            _text('Записать в один тап', 13, _muted),
             _text(
               CurrencyFormatter.format(widget.controller.totalBalance),
               20,
@@ -303,13 +312,13 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceElevated,
+                          color: _raised,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            _text(button.title, 12, AppColors.textSecondary),
+                            _text(button.title, 12, _muted),
                             const SizedBox(height: 2),
                             _text(
                               CurrencyFormatter.format(button.amount),
@@ -333,7 +342,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
 
   Widget _buildCapybara() {
     return ColoredBox(
-      color: AppColors.surface,
+      color: _surface,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -361,8 +370,8 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                     onTap: () => setState(() => _tipTaps++),
                     child: _button(
                       'Ещё',
-                      AppColors.surfaceElevated,
-                      AppColors.primary,
+                      _raised,
+                      _honey,
                     ),
                   ),
                 ),

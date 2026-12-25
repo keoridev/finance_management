@@ -100,7 +100,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Без них приложение не узнает, что открыта соцсеть, и не сможет '
             'показать паузу.',
             style: TextStyle(
@@ -113,14 +113,14 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
           SurfaceList(
             children: [
               if (!_isScreenReadingEnabled)
-                const SurfaceRow(
+                SurfaceRow(
                   icon: Icons.accessibility_new_rounded,
                   title: 'Специальные возможности',
                   subtitle: 'Чтобы заметить запуск соцсети',
                   onTap: WidgetLaunchService.openAccessibilitySettings,
                 ),
               if (!_canDrawOverlays)
-                const SurfaceRow(
+                SurfaceRow(
                   icon: Icons.layers_outlined,
                   title: 'Показ поверх других приложений',
                   subtitle: 'Чтобы показать окно с паузой',
@@ -147,7 +147,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
             children: [
-              const SectionTitle('Во время покупок'),
+              SectionTitle('Во время покупок'),
               if (!_canShowOverlay)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -155,7 +155,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                     children: [
                       SurfaceRow(
                         icon: Icons.layers_outlined,
-                        iconColor: AppColors.primary,
+                        iconColor: AppColors.accentText,
                         title: 'Разрешите показ поверх приложений',
                         subtitle:
                             'Нужно для кнопки поверх банка и паузы перед переводом',
@@ -221,7 +221,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                   ),
                 ],
               ),
-              const SectionTitle('Дисциплина'),
+              SectionTitle('Дисциплина'),
               SurfaceList(
                 children: [
                   SurfaceRow.toggle(
@@ -234,7 +234,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                     value: _socialBlockerEnabled,
                     onChanged: _toggleSocialBlocker,
                   ),
-                  const SurfaceRow(
+                  SurfaceRow(
                     icon: Icons.fitness_center_rounded,
                     title: 'Подтягивания за перерасход',
                     subtitle:

@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'glass_container.dart';
@@ -30,11 +31,11 @@ class EmptyStateView extends StatelessWidget {
             GlassContainer(
               padding: const EdgeInsets.all(22),
               borderRadius: BorderRadius.circular(32),
-              surfaceColor: Colors.white.withValues(alpha: 0.05),
+              surfaceColor: AppColors.textPrimary.withValues(alpha: 0.05),
               child: Icon(
                 icon,
                 size: 40,
-                color: Colors.white.withValues(alpha: 0.65),
+                color: AppColors.textMuted,
               ),
             ),
             const SizedBox(height: 18),
@@ -43,10 +44,10 @@ class EmptyStateView extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 letterSpacing: -0.3,
                 height: 1.3,
               ),
@@ -60,7 +61,7 @@ class EmptyStateView extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
-                color: Colors.white.withValues(alpha: 0.45),
+                color: AppColors.textMuted,
                 height: 1.4,
               ),
             ),
@@ -76,7 +77,7 @@ class EmptyStateView extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(

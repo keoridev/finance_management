@@ -24,15 +24,15 @@ class EditAccountForm extends StatefulWidget {
 }
 
 class _EditAccountFormState extends State<EditAccountForm> {
-  static const List<Color> _colors = [
-    AppColors.iosBlue,
-    AppColors.iosGreen,
-    AppColors.iosPurple,
-    AppColors.iosOrange,
-    AppColors.iosIndigo,
+  static final List<Color> _colors = [
+    AppColors.catTransport,
+    AppColors.catGroceries,
+    AppColors.catShopping,
+    AppColors.catRestaurants,
+    AppColors.catHousing,
     AppColors.catHealth,
-    AppColors.iosRed,
-    AppColors.iosGray,
+    AppColors.catEntertainment,
+    AppColors.catOther,
   ];
 
   late final _name = TextEditingController(text: widget.account.name);
@@ -135,7 +135,7 @@ class _EditAccountFormState extends State<EditAccountForm> {
       ),
       if (_error case final error?) ...[
         const SizedBox(height: 12),
-        Text(error, style: const TextStyle(fontSize: 14, color: AppColors.expense)),
+        Text(error, style: TextStyle(fontSize: 14, color: AppColors.expense)),
       ],
       const SizedBox(height: 18),
       ElevatedButton(onPressed: _save, child: const Text('Сохранить')),

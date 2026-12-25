@@ -49,7 +49,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
                 '${penalty.reps} ${penalty.exercise} или вдвое больше '
                 'отжиманий.'
                 '${earnsShield ? ' За это добавится один щит.' : ''}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   height: 1.45,
                   color: AppColors.textLight,

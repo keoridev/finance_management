@@ -33,9 +33,9 @@ class BudgetProgressCard extends StatelessWidget {
 
     return GlassContainer(
       onTap: onTap,
-      padding: const EdgeInsets.all(16),
-      borderRadius: BorderRadius.circular(18),
-      surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      borderRadius: BorderRadius.circular(12),
+      surfaceColor: Colors.transparent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -47,16 +47,16 @@ class BudgetProgressCard extends StatelessWidget {
                   color: category.color.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(category.icon, color: category.color, size: 18),
+                child: Icon(category.icon, color: AppColors.ink(category.color), size: 18),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   category.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -68,14 +68,14 @@ class BudgetProgressCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: isExceeded ? AppColors.expense : Colors.white,
+                      color: isExceeded ? AppColors.expense : AppColors.textPrimary,
                     ),
                   ),
                   Text(
                     'из ${CurrencyFormatter.format(budget.monthlyLimit)}',
                     style: TextStyle(
                       fontSize: 11,
-                      color: Colors.white.withValues(alpha: 0.5),
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ],
@@ -89,7 +89,7 @@ class BudgetProgressCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              backgroundColor: AppColors.textPrimary.withValues(alpha: 0.08),
               valueColor: AlwaysStoppedAnimation<Color>(progressColor),
             ),
           ),
@@ -107,7 +107,7 @@ class BudgetProgressCard extends StatelessWidget {
                       ? AppColors.expense
                       : (isWarning
                             ? AppColors.iosOrange
-                            : Colors.white.withValues(alpha: 0.45)),
+                            : AppColors.textPrimary.withValues(alpha: 0.45)),
                 ),
               ),
               Text(

@@ -177,7 +177,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 mainHandler.postDelayed(scan, SCAN_DELAY_MS)
             }
             settledScan?.let { mainHandler.removeCallbacks(it) }
-            settledScan = Runnable { scanScreen(packageNameStr) }.also {
+            settledScan = Runnable { scanScreen(packageNameStr, isSettled = true) }.also {
                 mainHandler.postDelayed(it, SETTLED_DELAY_MS)
             }
         } catch (e: Exception) {
@@ -201,9 +201,15 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         return mutableListOf<String>().also { extractVisibleTexts(root, it, 0, 400) }
     }
 
-    private fun scanScreen(pkg: String) {
+    private fun scanScreen(pkg: String, isSettled: Boolean = false) {
         try {
-            readWindow(pkg)?.let { onScreenRead(pkg, it) }
+            val texts = readWindow(pkg)
+            if (texts != null) {
+                onScreenRead(pkg, texts)
+            } else if (isSettled && rootInActiveWindow == null) {
+                // The bank is open, but Android gives nothing of its window.
+                logScreen(pkg, emptyList(), BankScreen.OTHER, isTaught = false)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error reading the screen: ${e.message}", e)
         }
@@ -249,7 +255,8 @@ class MBankScreenAccessibilityService : AccessibilityService() {
     private fun logScreen(pkg: String, texts: List<String>, screen: BankScreen, isTaught: Boolean) {
         val bank = BankPatternConfig.bankByPackage(pkg)?.name ?: return
         val result = when {
-            texts.isEmpty() -> "empty"
+            // A bank may close its texts from other apps and leave a stray label.
+            texts.size < 3 && texts.none { it.any(Char::isDigit) } -> "empty"
             isTaught -> "balance"
             screen == BankScreen.RECEIPT -> "receipt"
             screen != BankScreen.ACCOUNTS -> "other"

@@ -6,6 +6,6 @@
     </style>
 
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">@color/arc_ground</item>
+        <item name="android:windowBackground">@color/arc_launch</item>
     </style>
 </resources>

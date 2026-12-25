@@ -17,7 +17,7 @@ class TransactionCategory {
     required this.type,
   });
 
-  static const List<TransactionCategory> defaultCategories = [
+  static List<TransactionCategory> defaultCategories = [
     // Расходы
     TransactionCategory(
       id: 'cat_groceries',
@@ -72,7 +72,7 @@ class TransactionCategory {
       id: 'cat_savings',
       name: 'Накопления',
       icon: Icons.savings_rounded,
-      color: AppColors.income,
+      color: AppColors.catSalary,
       type: TransactionType.expense,
     ),
     TransactionCategory(
@@ -88,7 +88,7 @@ class TransactionCategory {
       id: 'cat_salary',
       name: 'Заработная плата',
       icon: Icons.payments_outlined,
-      color: AppColors.income,
+      color: AppColors.catSalary,
       type: TransactionType.income,
     ),
     TransactionCategory(

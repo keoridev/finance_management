@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import '../services/ai_roast_service.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_theme.dart';
 import '../widgets/capybara.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/surface_list.dart';
@@ -68,7 +67,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'С ключом разбор пишет Gemini: туда уйдут баланс, цель и до 15 '
             'операций за неделю. Без ключа приложение составит его само, '
             'ничего не отправляя.',
@@ -130,7 +129,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
               ),
               const SizedBox(height: 8),
               if (_isLoading || roast == null)
-                const Text(
+                Text(
                   'Считаю траты за неделю…',
                   style: TextStyle(
                     fontSize: 16,
@@ -141,21 +140,20 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                 Text(
                   roast.verdict,
                   style: TextStyle(
-                    fontFamily: AppTheme.displayFont,
                     fontSize: 24,
                     height: 1.2,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.8,
-                    color: AppColors.primary,
+                    color: AppColors.accentText,
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   roast.roastText,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     height: 1.5,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -163,7 +161,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                   roast.isFromApi
                       ? 'Написал Gemini по операциям за неделю'
                       : 'Составлено на телефоне по операциям за неделю',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),

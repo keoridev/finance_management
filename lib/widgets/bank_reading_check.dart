@@ -21,6 +21,9 @@ class BankReadingCheck extends StatelessWidget {
   final Set<String> taughtBanks;
   final VoidCallback? onChanged;
 
+  /// Opens the account of the bank to enter its balance by hand.
+  final void Function(String bank)? onEnterBalance;
+
   const BankReadingCheck({
     super.key,
     required this.state,
@@ -28,6 +31,7 @@ class BankReadingCheck extends StatelessWidget {
     this.ownBanks = const {},
     this.taughtBanks = const {},
     this.onChanged,
+    this.onEnterBalance,
   });
 
   /// Why nothing is read at all, or null when the reading is on.
@@ -55,8 +59,8 @@ class BankReadingCheck extends StatelessWidget {
       'receipt' => 'Прочитан чек. Для баланса откройте главный экран банка.',
       'hidden' => 'Суммы скрыты. Покажите баланс в самом банке, обычно это значок глаза.',
       'empty' =>
-        'Банк не отдаёт текст экрана другим приложениям. Баланс можно получать '
-            'из уведомлений или вписать в «Банки и счета».',
+        'Банк закрыл этот экран от других приложений, прочитать его нельзя. '
+            'Впишите баланс один раз: дальше его меняют уведомления банка и ваши записи.',
       'no_balance' => 'Экран прочитан, но где на нём баланс, непонятно. Покажите сами.',
       _ => 'Экран прочитан, но это не похоже на главный. Если это был он, покажите, где баланс.',
     };
@@ -85,7 +89,7 @@ class BankReadingCheck extends StatelessWidget {
         builder: (sheet) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Это суммы с последнего экрана банка по порядку, сверху вниз. Вместо цифр '
               'нули: сами суммы приложение здесь не хранит. Нажмите ту, что стоит на '
               'месте баланса.',
@@ -109,10 +113,10 @@ class BankReadingCheck extends StatelessWidget {
                           if (place.$1.isNotEmpty) _neighbour(place.$1),
                           Text(
                             place.$2,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           if (place.$3.isNotEmpty) _neighbour(place.$3),
@@ -145,7 +149,7 @@ class BankReadingCheck extends StatelessWidget {
     text,
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
-    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+    style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
   );
 
   static String report(String state, List<Map<String, dynamic>> log) => [
@@ -167,7 +171,7 @@ class BankReadingCheck extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Все цифры заменены нулями. Имена и названия остались: проверьте текст, '
                 'прежде чем отправлять.',
                 style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
@@ -208,15 +212,15 @@ class BankReadingCheck extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Что прочитано',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
           ),
           if (problem != null) ...[
             const SizedBox(height: 8),
             Text(
               problem,
-              style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.expense),
+              style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.expense),
             ),
           ],
           for (final bank in banks)
@@ -261,14 +265,14 @@ class BankReadingCheck extends StatelessWidget {
               if (at != null)
                 Text(
                   '${AppDateFormatter.formatShortDate(at)}, ${AppDateFormatter.formatTime(at)}',
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                 ),
             ],
           ),
           const SizedBox(height: 2),
           Text(
             explainBank(screens),
-            style: const TextStyle(fontSize: 14, height: 1.4, color: Colors.white),
+            style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textPrimary),
           ),
           Wrap(
             spacing: 12,
@@ -278,6 +282,12 @@ class BankReadingCheck extends StatelessWidget {
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),
                   onPressed: () => _teach(context, bank, screens),
                   child: Text(isRead ? 'Баланс неверный' : 'Показать, где баланс'),
+                ),
+              if (!isRead && onEnterBalance != null)
+                TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () => onEnterBalance!(bank),
+                  child: const Text('Вписать баланс'),
                 ),
               if (isTaught)
                 TextButton(

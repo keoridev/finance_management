@@ -5,7 +5,6 @@ import '../models/transaction.dart';
 import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'photo_attachment.dart';
 
@@ -165,8 +164,8 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: Container(
         constraints: BoxConstraints(maxHeight: media.size.height * 0.88),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceSubtle,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
@@ -181,7 +180,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                     width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white24,
+                      color: AppColors.surfaceElevated,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -191,10 +190,10 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                   _transaction.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 SizedBox(height: _isEditing ? 16 : 6),
@@ -267,12 +266,12 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           maxLines: 4,
           maxLength: 300,
           textCapitalization: TextCapitalization.sentences,
-          style: const TextStyle(fontSize: 15, color: Colors.white),
+          style: TextStyle(fontSize: 15, color: AppColors.textPrimary),
           decoration: InputDecoration(
             labelText: 'Комментарий',
             suffixIcon: IconButton(
               tooltip: 'Сохранить комментарий',
-              icon: Icon(Icons.check_rounded, color: AppColors.primary),
+              icon: Icon(Icons.check_rounded, color: AppColors.accentText),
               onPressed: _saveComment,
             ),
           ),
@@ -289,7 +288,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
             const SizedBox(width: 10),
             Text(
               comment == null ? 'Написать' : 'Исправить',
-              style: TextStyle(fontSize: 14, color: AppColors.primary),
+              style: TextStyle(fontSize: 14, color: AppColors.accentText),
             ),
           ],
         ),
@@ -325,14 +324,14 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                 Expanded(child: row),
                 Text(
                   _isChoosingCategory ? 'Скрыть' : 'Изменить',
-                  style: TextStyle(fontSize: 14, color: AppColors.primary),
+                  style: TextStyle(fontSize: 14, color: AppColors.accentText),
                 ),
               ],
             ),
           ),
         ),
         if (_isChoosingCategory) ...[
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 4, bottom: 10),
             child: Text(
               'Следующие операции с этим названием попадут туда же',
@@ -345,9 +344,9 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
             children: [
               for (final category in widget.categories)
                 ActionChip(
-                  avatar: Icon(category.icon, size: 18, color: category.color),
+                  avatar: Icon(category.icon, size: 18, color: AppColors.ink(category.color)),
                   label: Text(category.name),
-                  labelStyle: const TextStyle(fontSize: 14, color: Colors.white),
+                  labelStyle: TextStyle(fontSize: 14, color: AppColors.textPrimary),
                   backgroundColor: category.id == _category?.id
                       ? category.color.withValues(alpha: 0.28)
                       : AppColors.surfaceElevated,
@@ -372,11 +371,10 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
       child: Text(
         _signedAmount,
         style: TextStyle(
-          fontFamily: AppTheme.displayFont,
           fontSize: 32,
           fontWeight: FontWeight.w700,
           letterSpacing: -1.4,
-          color: _isIncome ? AppColors.income : Colors.white,
+          color: _isIncome ? AppColors.income : AppColors.textPrimary,
         ),
       ),
     );
@@ -395,12 +393,11 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
         if (_error != null) setState(() => _error = null);
       },
       onSubmitted: (_) => _saveAmount(),
-      style: const TextStyle(
-        fontFamily: AppTheme.displayFont,
+      style: TextStyle(
         fontSize: 26,
         fontWeight: FontWeight.w700,
         letterSpacing: -1,
-        color: Colors.white,
+        color: AppColors.textPrimary,
       ),
       decoration: InputDecoration(
         labelText: 'Новая сумма',
@@ -412,9 +409,9 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
 
   Widget _buildActions() {
     final outlined = OutlinedButton.styleFrom(
-      foregroundColor: Colors.white,
+      foregroundColor: AppColors.textPrimary,
       minimumSize: const Size.fromHeight(50),
-      side: const BorderSide(color: Colors.white24),
+      side: BorderSide(color: AppColors.surfaceElevated),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     );
     final filled = ElevatedButton.styleFrom(
@@ -461,7 +458,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
             width: 104,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 color: AppColors.textSecondary,
               ),
@@ -472,7 +469,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
               value,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, color: Colors.white),
+              style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
             ),
           ),
         ],

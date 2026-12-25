@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_theme.dart';
-import 'glass_container.dart';
 
-/// Rows on one shared surface, separated by a hairline under the text.
+/// Plain rows on the ground, separated by a hairline under the text.
 class SurfaceList extends StatelessWidget {
   final List<Widget> children;
 
@@ -12,12 +10,12 @@ class SurfaceList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(20),
+    return Material(
+      type: MaterialType.transparency,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(indent: 52),
+            if (i > 0) const Divider(indent: 36),
             children[i],
           ],
         ],
@@ -29,7 +27,7 @@ class SurfaceList extends StatelessWidget {
 /// One row: an icon, a title, a line of explanation. [action] goes below it.
 class SurfaceRow extends StatelessWidget {
   final IconData icon;
-  final Color iconColor;
+  final Color? iconColor;
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
@@ -39,7 +37,7 @@ class SurfaceRow extends StatelessWidget {
   const SurfaceRow({
     super.key,
     required this.icon,
-    this.iconColor = AppColors.textSecondary,
+    this.iconColor,
     required this.title,
     this.subtitle,
     this.onTap,
@@ -85,13 +83,13 @@ class SurfaceRow extends StatelessWidget {
               onTap!();
             },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           crossAxisAlignment: action == null
               ? CrossAxisAlignment.center
               : CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 22, color: iconColor),
+            Icon(icon, size: 22, color: iconColor ?? AppColors.textSecondary),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -99,17 +97,17 @@ class SurfaceRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         height: 1.35,
                         color: AppColors.textSecondary,
@@ -124,10 +122,10 @@ class SurfaceRow extends StatelessWidget {
             trailing ??
                 (onTap == null
                     ? const SizedBox.shrink()
-                    : const Icon(
+                    : Icon(
                         Icons.chevron_right_rounded,
                         size: 20,
-                        color: Colors.white30,
+                        color: AppColors.textMuted,
                       )),
           ],
         ),
@@ -164,13 +162,13 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 26, 4, 10),
+      padding: const EdgeInsets.fromLTRB(0, 30, 0, 6),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: AppColors.textPrimary,
         ),
       ),
     );
@@ -203,7 +201,7 @@ class SheetFrame extends StatelessWidget {
     final media = MediaQuery.of(context);
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surfaceSubtle,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -223,7 +221,7 @@ class SheetFrame extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: AppColors.surfaceElevated,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -231,12 +229,11 @@ class SheetFrame extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               title,
-              style: const TextStyle(
-                fontFamily: AppTheme.displayFont,
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.4,
-                color: Colors.white,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 16),

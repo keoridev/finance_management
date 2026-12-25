@@ -8,7 +8,6 @@ import '../utils/formatters.dart';
 import 'add_bank_account_modal.dart';
 import 'create_category_modal.dart';
 import 'photo_attachment.dart';
-import 'glass_container.dart';
 import 'transaction_success_overlay.dart';
 
 class AddTransactionModal extends StatefulWidget {
@@ -118,9 +117,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
 
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Пожалуйста, введите сумму'),
-          backgroundColor: AppColors.iosRed,
         ),
       );
       return;
@@ -131,7 +129,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
     if (title.isEmpty) {
       title =
           category?.name ??
-          (_selectedType == TransactionType.expense ? 'Расход' : 'Доход');
+          ('Новая запись');
     }
 
     final id = FinanceController.newTransactionId();
@@ -182,7 +180,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
         maxHeight: MediaQuery.of(context).size.height * 0.90,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF17353C).withValues(alpha: 0.98),
+        color: AppColors.surfaceSubtle,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.only(
@@ -191,8 +189,12 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
         right: 20,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+      Flexible(
+        child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,23 +204,23 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 width: 40,
                 height: 4.5,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.25),
+                  color: AppColors.textPrimary.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
             ),
             const SizedBox(height: 16),
 
-            // Header & Type Switcher + Top 'Готово' Action
+            // Header and type
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Новый платеж',
+                Text(
+                  'Новая запись',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     letterSpacing: -0.4,
                   ),
                 ),
@@ -227,7 +229,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                     Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: AppColors.textPrimary.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -245,34 +247,6 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      onTap: () {
-                        HapticFeedback.mediumImpact();
-                        _submit();
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _selectedType == TransactionType.expense
-                              ? AppColors.iosRed
-                              : AppColors.iosGreen,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Text(
-                          'Готово',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.onHoney,
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ],
@@ -285,19 +259,12 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Частые траты',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textSecondary,
-                    ),
-                  ),
-                  Text(
-                    'Нажмите, чтобы заполнить',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: Colors.white.withValues(alpha: 0.45),
                     ),
                   ),
                 ],
@@ -332,20 +299,20 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceElevated,
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(s.icon, size: 14, color: s.color),
+                            Icon(s.icon, size: 14, color: AppColors.ink(s.color)),
                             const SizedBox(width: 6),
                             Text(
                               '${s.title} ${CurrencyFormatter.format(s.amount)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white.withValues(alpha: 0.9),
+                                color: AppColors.textPrimary.withValues(alpha: 0.9),
                               ),
                             ),
                           ],
@@ -362,7 +329,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFF132D33),
+                color: AppColors.surfaceSubtle,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
@@ -395,15 +362,16 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                               RegExp(r'^\d+[\.,]?\d{0,2}'),
                             ),
                           ],
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 34,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             letterSpacing: -1,
                           ),
-                          cursorColor: Colors.white,
+                          cursorColor: AppColors.textPrimary,
                           decoration: InputDecoration(
                             isDense: true,
+                            filled: false,
                             border: InputBorder.none,
                             focusedBorder: InputBorder.none,
                             enabledBorder: InputBorder.none,
@@ -411,7 +379,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             disabledBorder: InputBorder.none,
                             hintText: '0',
                             hintStyle: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.22),
+                              color: AppColors.textPrimary.withValues(alpha: 0.22),
                               fontSize: 34,
                               fontWeight: FontWeight.w700,
                             ),
@@ -419,7 +387,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             suffixStyle: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white.withValues(alpha: 0.65),
+                              color: AppColors.textMuted,
                             ),
                             contentPadding: EdgeInsets.zero,
                           ),
@@ -436,13 +404,13 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                           child: Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.12),
+                              color: AppColors.textPrimary.withValues(alpha: 0.12),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.close_rounded,
                               size: 14,
-                              color: Colors.white70,
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         ),
@@ -466,15 +434,15 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceElevated,
+                            color: AppColors.surface,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             '+$val',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: AppColors.accentText,
                             ),
                           ),
                         ),
@@ -489,15 +457,15 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             // Title / Comment with concise placeholder
             TextField(
               controller: _titleController,
-              style: const TextStyle(fontSize: 14, color: Colors.white),
+              style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceElevated,
+                fillColor: AppColors.surface,
                 hintText: _selectedType == TransactionType.income
                     ? 'Название: зарплата, перевод'
                     : 'Название: обед, такси, кофе',
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 13,
                 ),
@@ -518,12 +486,12 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               maxLines: 3,
               inputFormatters: [LengthLimitingTextInputFormatter(300)],
               textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(fontSize: 14, color: Colors.white),
+              style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceElevated,
+                fillColor: AppColors.surface,
                 hintText: 'Комментарий, если нужен',
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 13,
                 ),
@@ -555,8 +523,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                   _selectedType == TransactionType.expense
                       ? 'Списать со счёта'
                       : 'Зачислить на счёт',
-                  style: const TextStyle(
-                    fontSize: 12,
+                  style: TextStyle(
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
                   ),
@@ -572,15 +540,15 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       Icon(
                         Icons.add_rounded,
                         size: 14,
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: AppColors.textPrimary.withValues(alpha: 0.8),
                       ),
                       const SizedBox(width: 3),
                       Text(
                         'Добавить банк',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white.withValues(alpha: 0.8),
+                          color: AppColors.textPrimary.withValues(alpha: 0.8),
                         ),
                       ),
                     ],
@@ -613,7 +581,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                     decoration: BoxDecoration(
                       color: isSelected
                           ? acc.color.withValues(alpha: 0.42)
-                          : AppColors.surfaceElevated,
+                          : AppColors.surface,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -622,18 +590,18 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                         Icon(
                           accIcon,
                           size: 14,
-                          color: isSelected ? Colors.white : acc.color,
+                          color: isSelected ? AppColors.textPrimary : AppColors.ink(acc.color),
                         ),
                         const SizedBox(width: 6),
                         Text(
                           acc.bankName,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: isSelected
                                 ? FontWeight.w700
                                 : FontWeight.w500,
                             color: isSelected
-                                ? Colors.white
+                                ? AppColors.textPrimary
                                 : AppColors.textLight,
                           ),
                         ),
@@ -649,10 +617,10 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Категория',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
                   ),
@@ -668,15 +636,15 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       Icon(
                         Icons.add_rounded,
                         size: 14,
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: AppColors.textPrimary.withValues(alpha: 0.8),
                       ),
                       const SizedBox(width: 3),
                       Text(
                         'Создать категорию',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white.withValues(alpha: 0.8),
+                          color: AppColors.textPrimary.withValues(alpha: 0.8),
                         ),
                       ),
                     ],
@@ -701,7 +669,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                     decoration: BoxDecoration(
                       color: isSelected
                           ? cat.color.withValues(alpha: 0.42)
-                          : AppColors.surfaceElevated,
+                          : AppColors.surface,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -710,18 +678,18 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                         Icon(
                           cat.icon,
                           size: 14,
-                          color: isSelected ? Colors.white : cat.color,
+                          color: isSelected ? AppColors.textPrimary : AppColors.ink(cat.color),
                         ),
                         const SizedBox(width: 6),
                         Text(
                           cat.name,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: isSelected
                                 ? FontWeight.w600
                                 : FontWeight.w400,
                             color: isSelected
-                                ? Colors.white
+                                ? AppColors.textPrimary
                                 : AppColors.textLight,
                           ),
                         ),
@@ -732,44 +700,21 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               }).toList(),
             ),
 
-            // Persistent Save Button (Always visible with clear tactile feedback)
-            const SizedBox(height: 22),
-            GlassContainer(
-              height: 52,
-              borderRadius: BorderRadius.circular(16),
-              surfaceColor: _selectedType == TransactionType.expense
-                  ? AppColors.iosRed
-                  : AppColors.income,
-              onTap: _submit,
-              child: Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      _selectedType == TransactionType.expense
-                          ? Icons.remove_circle_outline_rounded
-                          : Icons.add_circle_outline_rounded,
-                      color: AppColors.onHoney,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _selectedType == TransactionType.expense
-                          ? 'Записать расход'
-                          : 'Записать доход',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.onHoney,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
+        ),
+      ),
+          const SizedBox(height: 12),
+          ElevatedButton(
+            onPressed: () {
+              HapticFeedback.mediumImpact();
+              _submit();
+            },
+            child: Text(
+              _selectedType == TransactionType.expense ? 'Записать расход' : 'Записать доход',
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -793,9 +738,9 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 14,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? Colors.white : AppColors.textSecondary,
+            color: isSelected ? AppColors.onTone : AppColors.textSecondary,
           ),
         ),
       ),

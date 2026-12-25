@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -71,7 +72,7 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF17353C).withValues(alpha: 0.88),
+                  color: AppColors.surface.withValues(alpha: 0.88),
                   borderRadius: BorderRadius.circular(22),
 
                 ),
@@ -98,13 +99,13 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           'ARC FINANCE',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.8,
-                            color: Colors.white70,
+                            color: AppColors.textSecondary,
                           ),
                         ),
                         const Spacer(),
@@ -112,7 +113,7 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                           'сейчас',
                           style: TextStyle(
                             fontSize: 10,
-                            color: Colors.white.withValues(alpha: 0.45),
+                            color: AppColors.textMuted,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -121,7 +122,7 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                           child: Icon(
                             Icons.close_rounded,
                             size: 14,
-                            color: Colors.white.withValues(alpha: 0.4),
+                            color: AppColors.textMuted,
                           ),
                         ),
                       ],
@@ -131,10 +132,10 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                     // Notification Title
                     Text(
                       notification.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -145,7 +146,7 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                       notification.body,
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: AppColors.textPrimary.withValues(alpha: 0.8),
                         height: 1.3,
                       ),
                     ),
@@ -170,10 +171,10 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                               ),
                               child: Text(
                                 notification.actionLabel!,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
                             ),

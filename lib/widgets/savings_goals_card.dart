@@ -59,7 +59,7 @@ class SavingsGoalsCard extends StatelessWidget {
               physics: const ClampingScrollPhysics(),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF17353C).withValues(alpha: 0.98),
+                  color: AppColors.surfaceSubtle,
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                 ),
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
@@ -72,7 +72,7 @@ class SavingsGoalsCard extends StatelessWidget {
                         width: 36,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.25),
+                          color: AppColors.textPrimary.withValues(alpha: 0.25),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -80,10 +80,10 @@ class SavingsGoalsCard extends StatelessWidget {
                     const SizedBox(height: 16),
                     Text(
                       'Пополнить: ${goal.title}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -92,13 +92,13 @@ class SavingsGoalsCard extends StatelessWidget {
                       'Накоплено: ${CurrencyFormatter.format(goal.currentAmount)} из ${CurrencyFormatter.format(goal.targetAmount)}',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.white.withValues(alpha: 0.5),
+                        color: AppColors.textMuted,
                       ),
                     ),
                     const SizedBox(height: 16),
 
                     // Account Selector
-                    const Text(
+                    Text(
                       'Списать со счета',
                       style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                     ),
@@ -122,8 +122,8 @@ class SavingsGoalsCard extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? Colors.white
-                                    : Colors.white.withValues(alpha: 0.06),
+                                    ? AppColors.textPrimary
+                                    : AppColors.textPrimary.withValues(alpha: 0.06),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Row(
@@ -139,7 +139,7 @@ class SavingsGoalsCard extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                      color: isSelected ? Colors.black : Colors.white,
+                                      color: isSelected ? Colors.black : AppColors.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(width: 5),
@@ -148,7 +148,7 @@ class SavingsGoalsCard extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                                      color: isSelected ? Colors.black54 : Colors.white54,
+                                      color: isSelected ? Colors.black54 : AppColors.textMuted,
                                     ),
                                   ),
                                 ],
@@ -164,7 +164,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     GlassContainer(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       borderRadius: BorderRadius.circular(14),
-                      surfaceColor: Colors.white.withValues(alpha: 0.05),
+                      surfaceColor: AppColors.textPrimary.withValues(alpha: 0.05),
                       child: Row(
                         children: [
                           Expanded(
@@ -172,10 +172,10 @@ class SavingsGoalsCard extends StatelessWidget {
                               controller: amountCtrl,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               autofocus: true,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                               decoration: const InputDecoration(
                                 border: InputBorder.none,
@@ -184,7 +184,7 @@ class SavingsGoalsCard extends StatelessWidget {
                               onChanged: (_) => setState(() {}),
                             ),
                           ),
-                          const Text(
+                          Text(
                             'сом',
                             style: TextStyle(
                               fontSize: 16,
@@ -206,14 +206,14 @@ class SavingsGoalsCard extends StatelessWidget {
                             'На счете: ${CurrencyFormatter.format(account.balance)}',
                             style: TextStyle(
                               fontSize: 13,
-                              color: isShort ? AppColors.expense : Colors.white.withValues(alpha: 0.5),
+                              color: isShort ? AppColors.expense : AppColors.textMuted,
                               fontWeight: isShort ? FontWeight.w600 : FontWeight.normal,
                             ),
                           ),
                           if (isShort)
                             Text(
                               'Не хватает: ${CurrencyFormatter.format(currentInputAmt - account.balance)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 color: AppColors.expense,
                                 fontWeight: FontWeight.w700,
@@ -227,7 +227,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     GlassContainer(
                       height: 52,
                       borderRadius: BorderRadius.circular(16),
-                      surfaceColor: isShort ? const Color(0xFF21454D) : AppColors.iosBlue,
+                      surfaceColor: isShort ? AppColors.surfaceElevated : AppColors.iosBlue,
                       onTap: () {
                         final amt = double.tryParse(amountCtrl.text.replaceAll(',', '.')) ?? 0.0;
                         if (amt <= 0) return;
@@ -266,7 +266,7 @@ class SavingsGoalsCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: isShort ? AppColors.expense : Colors.white,
+                            color: isShort ? AppColors.expense : AppColors.textPrimary,
                           ),
                         ),
                       ),
@@ -295,7 +295,7 @@ class SavingsGoalsCard extends StatelessWidget {
           physics: const ClampingScrollPhysics(),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF17353C).withValues(alpha: 0.98),
+              color: AppColors.surfaceSubtle,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
@@ -308,18 +308,18 @@ class SavingsGoalsCard extends StatelessWidget {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.25),
+                      color: AppColors.textPrimary.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Новая цель накопления',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -327,15 +327,15 @@ class SavingsGoalsCard extends StatelessWidget {
                 TextField(
                   controller: titleCtrl,
                   autofocus: true,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppColors.textPrimary),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.05),
+                    fillColor: AppColors.textPrimary.withValues(alpha: 0.05),
                     labelText: 'Название цели',
                     hintText: 'Например: Поездка на Иссык-Куль',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                      borderSide: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.1)),
                     ),
                   ),
                 ),
@@ -343,16 +343,16 @@ class SavingsGoalsCard extends StatelessWidget {
                 TextField(
                   controller: targetCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.05),
+                    fillColor: AppColors.textPrimary.withValues(alpha: 0.05),
                     labelText: 'Целевая сумма',
                     suffixText: 'сом',
                     hintText: '50 000',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                      borderSide: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.1)),
                     ),
                   ),
                 ),
@@ -374,13 +374,13 @@ class SavingsGoalsCard extends StatelessWidget {
                       Navigator.of(ctx).pop();
                     }
                   },
-                  child: const Center(
+                  child: Center(
                     child: Text(
                       'Создать цель',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -403,12 +403,12 @@ class SavingsGoalsCard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Цели и копилка',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 letterSpacing: -0.3,
               ),
             ),
@@ -418,19 +418,19 @@ class SavingsGoalsCard extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
+                  color: AppColors.textPrimary.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.add, size: 13, color: Colors.white),
+                    Icon(Icons.add, size: 13, color: AppColors.textPrimary),
                     SizedBox(width: 4),
                     Text(
                       'Новая цель',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
@@ -453,7 +453,7 @@ class SavingsGoalsCard extends StatelessWidget {
             return GlassContainer(
               padding: const EdgeInsets.fromLTRB(16, 16, 18, 16),
               borderRadius: BorderRadius.circular(18),
-              surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
+              surfaceColor: AppColors.surface.withValues(alpha: 0.65),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -465,7 +465,7 @@ class SavingsGoalsCard extends StatelessWidget {
                           color: goal.color.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(goal.icon, size: 18, color: goal.color),
+                        child: Icon(goal.icon, size: 18, color: AppColors.ink(goal.color)),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -474,10 +474,10 @@ class SavingsGoalsCard extends StatelessWidget {
                           children: [
                             Text(
                               goal.title,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -487,7 +487,7 @@ class SavingsGoalsCard extends StatelessWidget {
                               '${CurrencyFormatter.format(goal.currentAmount)} из ${CurrencyFormatter.format(goal.targetAmount)}',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Colors.white.withValues(alpha: 0.5),
+                                color: AppColors.textMuted,
                               ),
                             ),
                           ],
@@ -526,7 +526,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: goal.progress,
                       minHeight: 6,
-                      backgroundColor: Colors.white.withValues(alpha: 0.08),
+                      backgroundColor: AppColors.textPrimary.withValues(alpha: 0.08),
                       valueColor: AlwaysStoppedAnimation<Color>(goal.color),
                     ),
                   ),
@@ -540,14 +540,14 @@ class SavingsGoalsCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: goal.color,
+                          color: AppColors.ink(goal.color),
                         ),
                       ),
                       Text(
                         'Осталось ${CurrencyFormatter.format(goal.targetAmount - goal.currentAmount)}',
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.white.withValues(alpha: 0.45),
+                          color: AppColors.textMuted,
                         ),
                       ),
                     ],

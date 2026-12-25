@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/splash_screen.dart';
 import 'services/merchant_memory_service.dart';
@@ -38,18 +39,22 @@ class FinanceApp extends StatefulWidget {
   State<FinanceApp> createState() => _FinanceAppState();
 }
 
-class _FinanceAppState extends State<FinanceApp> {
+class _FinanceAppState extends State<FinanceApp> with WidgetsBindingObserver {
   late final FinanceController _controller;
 
   @override
   void initState() {
     super.initState();
     AppearanceSettings.instance.addListener(_repaint);
+    WidgetsBinding.instance.addObserver(this);
     _controller = widget.controller ?? FinanceController();
     if (widget.controller == null) {
       _controller.loadFromStorage();
     }
   }
+
+  @override
+  void didChangePlatformBrightness() => AppearanceSettings.instance.phoneBrightnessChanged();
 
   /// Colours and sums are read directly by the widgets, so all of them are
   /// built again. The open screens stay open.
@@ -66,6 +71,7 @@ class _FinanceAppState extends State<FinanceApp> {
   @override
   void dispose() {
     AppearanceSettings.instance.removeListener(_repaint);
+    WidgetsBinding.instance.removeObserver(this);
     if (widget.controller == null) {
       _controller.dispose();
     }
@@ -77,7 +83,11 @@ class _FinanceAppState extends State<FinanceApp> {
     return MaterialApp(
       title: 'ARC Finance',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkGlassTheme,
+      theme: AppTheme.current,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.systemBars,
+        child: child!,
+      ),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

@@ -29,7 +29,7 @@ class WinterArcHabitGrid extends StatelessWidget {
         children: [
           Text(
             'Winter Arc, ${controller.winterArcRankTitle.toLowerCase()}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               color: AppColors.textSecondary,
             ),
@@ -37,18 +37,18 @@ class WinterArcHabitGrid extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             streakLabel(streak),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.3,
-              color: Colors.white,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'Цель — $_days дней без импульсивных трат. '
             '${shields > 0 ? 'В запасе $shields ${plural(shields, 'щит', 'щита', 'щитов')}.' : ''}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               height: 1.4,
               color: AppColors.textSecondary,

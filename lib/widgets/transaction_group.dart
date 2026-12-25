@@ -5,11 +5,10 @@ import '../models/transaction_type.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
-import 'glass_container.dart';
 import 'transaction_success_overlay.dart';
 import 'transaction_tile.dart';
 
-/// Transactions on one surface. Each can be opened, edited, repeated with a
+/// Transactions, one under another. Each can be opened, edited, repeated with a
 /// swipe right and archived with a swipe left.
 class TransactionGroup extends StatelessWidget {
   final FinanceController controller;
@@ -59,13 +58,8 @@ class TransactionGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassContainer(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        children: [
-          for (final tx in transactions) _buildTile(context, tx),
-        ],
-      ),
+    return Column(
+      children: [for (final tx in transactions) _buildTile(context, tx)],
     );
   }
 
@@ -130,23 +124,23 @@ class TransactionDay extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            padding: const EdgeInsets.only(bottom: 4),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     AppDateFormatter.formatShortDate(transactions.first.date),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ),
                 if (spent > 0)
                   Text(
                     CurrencyFormatter.format(-spent, showSign: true),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,
                     ),

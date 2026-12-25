@@ -227,7 +227,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
         decoration: BoxDecoration(
-          color: const Color(0xFF132D33),
+          color: AppColors.surfaceSubtle,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
 
         ),
@@ -239,7 +239,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.25),
+                color: AppColors.textPrimary.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -249,8 +249,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               height: 58,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF7FC4CE), Color(0xFF0072FF)],
+                gradient: LinearGradient(
+                  colors: [AppColors.iosBlue, Color(0xFF0072FF)],
                 ),
 
               ),
@@ -261,12 +261,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Записывать платежи автоматически',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -276,7 +276,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
-                color: Colors.white.withValues(alpha: 0.7),
+                color: AppColors.textPrimary.withValues(alpha: 0.7),
                 height: 1.4,
               ),
             ),
@@ -284,21 +284,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: AppColors.textPrimary.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.info_outline_rounded,
                     size: 16,
-                    color: Color(0xFF7FC4CE),
+                    color: AppColors.iosBlue,
                   ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'В открывшихся настройках найдите ARC Finance и включите переключатель',
-                      style: TextStyle(fontSize: 11.5, color: Colors.white70),
+                      style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                     ),
                   ),
                 ],
@@ -316,12 +316,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Позже',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white60,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ),
@@ -335,8 +335,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                       await WidgetLaunchService.openNotificationListenerSettings();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF7FC4CE),
-                      foregroundColor: Colors.black,
+                      backgroundColor: AppColors.iosBlue,
+                      foregroundColor: AppColors.onTone,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -873,9 +873,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   Widget _buildDock() {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.surfaceElevated)),
       ),
       child: SafeArea(
         top: false,
@@ -884,11 +884,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 580),
             child: SizedBox(
-              height: 72,
+              height: 64,
               child: Row(
                 children: [
-                  _buildNavItem(0, Icons.grid_view_rounded, 'Обзор'),
-                  _buildNavItem(1, Icons.receipt_long_rounded, 'Операции'),
+                  _buildNavItem(0, Icons.home_outlined, 'Главная'),
+                  _buildNavItem(1, Icons.list_rounded, 'Операции'),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: ScaleTransition(
@@ -904,15 +904,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                         foregroundColor: AppColors.onHoney,
                         elevation: 0,
                         highlightElevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Icon(Icons.add_rounded, size: 30),
+                        shape: const CircleBorder(),
+                        mini: true,
+                        child: const Icon(Icons.add_rounded, size: 28),
                       ),
                     ),
                   ),
-                  _buildNavItem(2, Icons.pie_chart_rounded, 'Аналитика'),
-                  _buildNavItem(3, Icons.person_rounded, 'Профиль'),
+                  _buildNavItem(2, Icons.bar_chart_rounded, 'Аналитика'),
+                  _buildNavItem(3, Icons.person_outline_rounded, 'Профиль'),
                 ],
               ),
             ),
@@ -924,7 +923,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   Widget _buildNavItem(int index, IconData icon, String label) {
     final isActive = _currentIndex == index;
-    final color = isActive ? AppColors.primary : AppColors.textSecondary;
+    final color = isActive ? AppColors.textPrimary : AppColors.textMuted;
 
     return Expanded(
       child: Semantics(

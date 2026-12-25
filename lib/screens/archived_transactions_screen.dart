@@ -19,34 +19,34 @@ class ArchivedTransactionsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF17353C),
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+          side: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.15)),
         ),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.delete_forever_rounded, color: AppColors.expense, size: 24),
             SizedBox(width: 10),
             Text(
               'Очистить весь архив?',
-              style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700),
             ),
           ],
         ),
-        content: const Text(
+        content: Text(
           'Все удалённые операции будут стёрты навсегда. Балансы счетов не изменятся.',
-          style: TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.4),
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Отмена', style: TextStyle(color: Colors.white.withValues(alpha: 0.6))),
+            child: Text('Отмена', style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.expense,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.onTone,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () {
@@ -54,10 +54,9 @@ class ArchivedTransactionsScreen extends StatelessWidget {
               controller.clearArchive();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  backgroundColor: const Color(0xFF17353C),
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  content: const Text('Архив полностью очищен', style: TextStyle(color: Colors.white)),
+                  content: Text('Архив полностью очищен', style: TextStyle(color: AppColors.textPrimary)),
                 ),
               );
             },
@@ -73,27 +72,27 @@ class ArchivedTransactionsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF17353C),
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+          side: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.15)),
         ),
         title: const Text(
           'Удалить навсегда?',
         ),
         content: Text(
           'Операция «${tx.title}» (${CurrencyFormatter.format(tx.amount)}) будет удалена навсегда.',
-          style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.4),
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Отмена', style: TextStyle(color: Colors.white.withValues(alpha: 0.6))),
+            child: Text('Отмена', style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.expense,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.onTone,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () {
@@ -113,20 +112,20 @@ class ArchivedTransactionsScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: const Text(
+          title: Text(
             'Архив операций',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.4,
-              color: Colors.white,
+              color: AppColors.textPrimary,
             ),
           ),
           leading: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
               size: 20,
-              color: Colors.white,
+              color: AppColors.textPrimary,
             ),
             onPressed: () => Navigator.of(context).pop(),
           ),
@@ -137,8 +136,8 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                 if (controller.archivedTransactions.isEmpty) return const SizedBox.shrink();
                 return TextButton.icon(
                   onPressed: () => _confirmClearArchive(context),
-                  icon: const Icon(Icons.delete_sweep_rounded, color: AppColors.expense, size: 18),
-                  label: const Text(
+                  icon: Icon(Icons.delete_sweep_rounded, color: AppColors.expense, size: 18),
+                  label: Text(
                     'Очистить',
                     style: TextStyle(
                       color: AppColors.expense,
@@ -182,7 +181,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.restore_page_rounded,
-                        color: AppColors.primary,
+                        color: AppColors.accentText,
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -193,7 +192,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                             Text(
                               'В архиве: ${archived.length} ${plural(archived.length, 'операция', 'операции', 'операций')}',
                               style: TextStyle(
-                                color: AppColors.primary,
+                                color: AppColors.accentText,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13.5,
                               ),
@@ -203,7 +202,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                               'При удалении свайпом сумма вернулась на баланс счета. '
                               'Нажмите «Вернуть», чтобы вернуть запись в историю.',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.75),
+                                color: AppColors.textPrimary.withValues(alpha: 0.75),
                                 fontSize: 12,
                                 height: 1.35,
                               ),
@@ -237,7 +236,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: GlassContainer(
         borderRadius: BorderRadius.circular(18),
-        surfaceColor: const Color(0xFF17353C).withValues(alpha: 0.65),
+        surfaceColor: AppColors.surface.withValues(alpha: 0.65),
         padding: const EdgeInsets.all(14),
         child: Column(
           children: [
@@ -253,7 +252,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                   ),
                   child: Icon(
                     category?.icon ?? Icons.category_rounded,
-                    color: catColor,
+                    color: AppColors.ink(catColor),
                     size: 22,
                   ),
                 ),
@@ -266,8 +265,8 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                     children: [
                       Text(
                         tx.title,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 14.5,
                         ),
@@ -281,13 +280,13 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.08),
+                                color: AppColors.textPrimary.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 account.bankName,
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.7),
+                                  color: AppColors.textPrimary.withValues(alpha: 0.7),
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -298,7 +297,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                           Text(
                             '${AppDateFormatter.formatShortDate(tx.date)}, ${AppDateFormatter.formatTime(tx.date)}',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.45),
+                              color: AppColors.textMuted,
                               fontSize: 11.5,
                             ),
                           ),
@@ -320,7 +319,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            const Divider(color: Colors.white12, height: 1),
+            Divider(color: AppColors.surfaceElevated, height: 1),
             const SizedBox(height: 10),
 
             // Action Buttons
@@ -330,10 +329,10 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                 // Permanent Delete
                 TextButton.icon(
                   onPressed: () => _confirmDeletePermanently(context, tx),
-                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.white38, size: 16),
-                  label: const Text(
+                  icon: Icon(Icons.delete_outline_rounded, color: AppColors.textMuted, size: 16),
+                  label: Text(
                     'Удалить',
-                    style: TextStyle(color: Colors.white38, fontSize: 12),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -341,13 +340,13 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                 // Restore Button
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8BD3A0).withValues(alpha: 0.18),
-                    foregroundColor: const Color(0xFF8BD3A0),
+                    backgroundColor: AppColors.iosGreen.withValues(alpha: 0.18),
+                    foregroundColor: AppColors.iosGreen,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: const BorderSide(color: Color(0xFF8BD3A0), width: 0.8),
+                      side: BorderSide(color: AppColors.iosGreen, width: 0.8),
                     ),
                   ),
                   onPressed: () {
@@ -355,17 +354,16 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                     controller.restoreTransaction(tx.id);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        backgroundColor: const Color(0xFF17353C),
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         content: Row(
                           children: [
-                            const Icon(Icons.check_circle_rounded, color: Color(0xFF8BD3A0), size: 20),
+                            Icon(Icons.check_circle_rounded, color: AppColors.iosGreen, size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 '«${tx.title}» возвращена в историю',
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                                style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],

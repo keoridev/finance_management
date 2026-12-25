@@ -49,6 +49,42 @@ void main() {
     expect(settings.order[2], HomeBlock.shortcuts);
   });
 
+  test('text is readable on both grounds', () {
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance() + 0.05, y = b.computeLuminance() + 0.05;
+      return x > y ? x / y : y / x;
+    }
+
+    for (final ground in [AppGround.light, AppGround.dark]) {
+      settings.setGround(ground);
+      for (final accent in AppAccent.values) {
+        settings.setAccent(accent);
+        expect(contrast(AppColors.accentText, AppColors.background), greaterThan(4.5));
+        expect(contrast(AppColors.onHoney, AppColors.primary), greaterThan(4.5));
+      }
+      for (final color in [
+        AppColors.textPrimary, AppColors.textSecondary, AppColors.textMuted,
+        AppColors.income, AppColors.expense, AppColors.iosBlue, AppColors.iosOrange,
+        AppColors.iosYellow, AppColors.iosPurple, AppColors.iosIndigo,
+      ]) {
+        expect(contrast(color, AppColors.background), greaterThan(4.5));
+      }
+    }
+  });
+
+  testWidgets('the ground follows the phone', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    settings.setGround(AppGround.system);
+    expect(AppColors.isDark, isTrue);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    settings.phoneBrightnessChanged();
+    expect(AppColors.isDark, isFalse);
+    settings.setGround(AppGround.dark);
+    settings.phoneBrightnessChanged();
+    expect(AppColors.isDark, isTrue);
+  });
+
   test('an account keeps what the person changed', () async {
     final controller = FinanceController();
     await controller.loadFromStorage();

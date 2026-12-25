@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../services/widget_launch_service.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
@@ -44,16 +43,6 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.light,
-        systemNavigationBarDividerColor: Colors.transparent,
-      ),
-    );
-
     _timeline.addStatusListener((status) {
       if (status == AnimationStatus.completed) _navigateToMain();
     });
@@ -127,7 +116,7 @@ class _SplashScreenState extends State<SplashScreen>
                     child: RotatedBox(
                       quarterTurns: 2,
                       child: FeltOrnament(
-                        color: AppColors.capybaraCopper,
+                        color: AppColors.primaryShade,
                         height: 34,
                         progress: _phase(_landing, 0.72, Curves.easeOutCubic),
                       ),
@@ -176,7 +165,7 @@ class _SplashScreenState extends State<SplashScreen>
       opacity: shown,
       child: Transform.translate(
         offset: Offset(0, 14 * (1 - shown)),
-        child: const Text(
+        child: Text(
           'ARC Finance',
           textAlign: TextAlign.center,
           style: TextStyle(
@@ -184,7 +173,7 @@ class _SplashScreenState extends State<SplashScreen>
             fontSize: 26,
             fontWeight: FontWeight.w700,
             letterSpacing: -1,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
         ),
       ),

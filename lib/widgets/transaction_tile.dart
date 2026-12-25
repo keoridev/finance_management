@@ -52,7 +52,7 @@ class TransactionTile extends StatelessWidget {
 
     // Strict color differentiation: Income strictly green, expenses neutral white
     final amountColor = isExpense
-        ? Colors.white
+        ? AppColors.textPrimary
         : isIncome
             ? AppColors.income
             : AppColors.iosBlue;
@@ -97,7 +97,7 @@ class TransactionTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.income.withValues(alpha: 0.20),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.replay_rounded, color: AppColors.income, size: 22),
@@ -126,13 +126,13 @@ class TransactionTile extends StatelessWidget {
             Text(
               'В архив',
               style: TextStyle(
-                color: AppColors.primary,
+                color: AppColors.accentText,
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
               ),
             ),
             SizedBox(width: 8),
-            Icon(Icons.archive_outlined, color: AppColors.primary, size: 22),
+            Icon(Icons.archive_outlined, color: AppColors.accentText, size: 22),
           ],
         ),
       ),
@@ -157,7 +157,7 @@ class TransactionTile extends StatelessWidget {
           }
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
               Container(
@@ -167,7 +167,7 @@ class TransactionTile extends StatelessWidget {
                   color: catColor.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(catIcon, color: catColor, size: 20),
+                child: Icon(catIcon, color: AppColors.ink(catColor), size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -176,10 +176,10 @@ class TransactionTile extends StatelessWidget {
                   children: [
                     Text(
                       transaction.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -187,7 +187,7 @@ class TransactionTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       category?.name ?? 'Без категории',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,
                       ),
@@ -199,7 +199,7 @@ class TransactionTile extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
                           comment,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             color: AppColors.textLight,
                           ),
@@ -245,7 +245,7 @@ class TransactionTile extends StatelessWidget {
                     showDate
                         ? AppDateFormatter.formatShortDate(transaction.date)
                         : AppDateFormatter.formatTime(transaction.date),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
                     ),

@@ -54,7 +54,7 @@ class QuickShortcutsSection extends StatelessWidget {
       builder: (ctx) {
         return Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF17353C).withValues(alpha: 0.96),
+            color: AppColors.surfaceSubtle,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -67,7 +67,7 @@ class QuickShortcutsSection extends StatelessWidget {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.25),
+                    color: AppColors.textPrimary.withValues(alpha: 0.25),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -85,7 +85,7 @@ class QuickShortcutsSection extends StatelessWidget {
                       ),
                       child: Icon(
                         shortcut.icon,
-                        color: shortcut.color,
+                        color: AppColors.ink(shortcut.color),
                         size: 22,
                       ),
                     ),
@@ -96,10 +96,10 @@ class QuickShortcutsSection extends StatelessWidget {
                         children: [
                           Text(
                             shortcut.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -107,7 +107,7 @@ class QuickShortcutsSection extends StatelessWidget {
                             '${CurrencyFormatter.format(shortcut.amount)}, ${account?.name ?? 'счёт удалён'}',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Colors.white.withValues(alpha: 0.6),
+                              color: AppColors.textMuted,
                             ),
                           ),
                         ],
@@ -125,23 +125,23 @@ class QuickShortcutsSection extends StatelessWidget {
                       color: AppColors.income.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.flash_on_rounded,
                       color: AppColors.income,
                       size: 20,
                     ),
                   ),
-                  title: const Text(
+                  title: Text(
                     'Записать расход',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   subtitle: Text(
                     'Внести ${CurrencyFormatter.format(shortcut.amount)} в расходы',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.5),
+                      color: AppColors.textMuted,
                       fontSize: 12,
                     ),
                   ),
@@ -151,7 +151,7 @@ class QuickShortcutsSection extends StatelessWidget {
                   },
                 ),
 
-                const Divider(color: Colors.white10, height: 16),
+                Divider(color: AppColors.surfaceElevated, height: 16),
 
                 // Action: Delete shortcut
                 ListTile(
@@ -161,13 +161,13 @@ class QuickShortcutsSection extends StatelessWidget {
                       color: AppColors.expense.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.delete_outline_rounded,
                       color: AppColors.expense,
                       size: 20,
                     ),
                   ),
-                  title: const Text(
+                  title: Text(
                     'Удалить эту кнопку',
                     style: TextStyle(
                       color: AppColors.expense,
@@ -203,7 +203,7 @@ class QuickShortcutsSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Записать в один тап',
                 maxLines: 1,
@@ -211,11 +211,12 @@ class QuickShortcutsSection extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
             TextButton(
+              style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 8)),
               onPressed: () => _showConfigureModal(context),
               child: const Text('Настроить'),
             ),
@@ -258,7 +259,7 @@ class QuickShortcutsSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF17353C).withValues(alpha: 0.6),
+          color: AppColors.surface.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
@@ -266,12 +267,12 @@ class QuickShortcutsSection extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.capybaraAmber.withValues(alpha: 0.15),
+                color: AppColors.primary.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.add_task_rounded,
-                color: AppColors.capybaraAmber,
+                color: AppColors.accentText,
                 size: 20,
               ),
             ),
@@ -280,12 +281,12 @@ class QuickShortcutsSection extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Добавьте кнопки частых трат',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -293,7 +294,7 @@ class QuickShortcutsSection extends StatelessWidget {
                     'Тулпар (20 с), кофе (180 с) или такси',
                     style: TextStyle(
                       fontSize: 11,
-                      color: Colors.white.withValues(alpha: 0.5),
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ],
@@ -301,7 +302,7 @@ class QuickShortcutsSection extends StatelessWidget {
             ),
             Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.capybaraAmber,
+              color: AppColors.accentText,
               size: 20,
             ),
           ],
@@ -317,7 +318,7 @@ class QuickShortcutsSection extends StatelessWidget {
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: AppColors.textPrimary.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(15),
         ),
         child: Row(
@@ -326,13 +327,13 @@ class QuickShortcutsSection extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.capybaraAmber.withValues(alpha: 0.18),
+                color: AppColors.primary.withValues(alpha: 0.18),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.add_rounded,
                 size: 14,
-                color: AppColors.capybaraAmber,
+                color: AppColors.accentText,
               ),
             ),
             const SizedBox(width: 8),
@@ -341,7 +342,7 @@ class QuickShortcutsSection extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: Colors.white.withValues(alpha: 0.9),
+                color: AppColors.textPrimary.withValues(alpha: 0.9),
               ),
             ),
           ],
@@ -375,23 +376,23 @@ class _ShortcutPillButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(shortcut.icon, color: shortcut.color, size: 18),
+              Icon(shortcut.icon, color: AppColors.ink(shortcut.color), size: 18),
               const SizedBox(width: 8),
               Text(
                 shortcut.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 CurrencyFormatter.format(shortcut.amount),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ],
@@ -469,64 +470,64 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
   late String _selectedCategoryId;
   late String _selectedAccountId;
   IconData _selectedIcon = Icons.directions_bus_rounded;
-  Color _selectedColor = AppColors.iosBlue;
+  Color _selectedColor = AppColors.catTransport;
 
   // Everyday presets tailored to Kyrgyzstan & urban life
-  static const List<_ShortcutPreset> _presets = [
+  static final List<_ShortcutPreset> _presets = [
     _ShortcutPreset(
       title: 'Тулпар',
       amount: 20,
       icon: Icons.directions_bus_rounded,
-      color: AppColors.iosBlue,
+      color: AppColors.catTransport,
       categoryKeyword: 'Транспорт',
     ),
     _ShortcutPreset(
       title: 'Маршрутка',
       amount: 20,
       icon: Icons.airport_shuttle_rounded,
-      color: AppColors.iosBlue,
+      color: AppColors.catTransport,
       categoryKeyword: 'Транспорт',
     ),
     _ShortcutPreset(
       title: 'Кофе',
       amount: 180,
       icon: Icons.coffee_rounded,
-      color: AppColors.capybaraGold,
+      color: AppColors.catRestaurants,
       categoryKeyword: 'Рестораны',
     ),
     _ShortcutPreset(
       title: 'Лепешка',
       amount: 35,
       icon: Icons.bakery_dining_rounded,
-      color: AppColors.iosGreen,
+      color: AppColors.catGroceries,
       categoryKeyword: 'Продукты',
     ),
     _ShortcutPreset(
       title: 'Яндекс Go',
       amount: 160,
       icon: Icons.local_taxi_rounded,
-      color: AppColors.iosOrange,
+      color: AppColors.catRestaurants,
       categoryKeyword: 'Транспорт',
     ),
     _ShortcutPreset(
       title: 'Бизнес-ланч',
       amount: 320,
       icon: Icons.restaurant_rounded,
-      color: AppColors.iosOrange,
+      color: AppColors.catRestaurants,
       categoryKeyword: 'Рестораны',
     ),
     _ShortcutPreset(
       title: 'Супермаркет',
       amount: 500,
       icon: Icons.shopping_basket_rounded,
-      color: AppColors.iosGreen,
+      color: AppColors.catGroceries,
       categoryKeyword: 'Продукты',
     ),
     _ShortcutPreset(
       title: 'Аптека',
       amount: 250,
       icon: Icons.medication_rounded,
-      color: AppColors.iosRed,
+      color: AppColors.catEntertainment,
       categoryKeyword: 'Здоровье',
     ),
   ];
@@ -548,13 +549,13 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
     Icons.phone_android_rounded,
   ];
 
-  static const List<Color> _shortcutColors = [
-    AppColors.iosBlue,
-    AppColors.iosGreen,
-    AppColors.iosOrange,
-    AppColors.iosPurple,
-    AppColors.iosRed,
-    AppColors.iosTeal,
+  static final List<Color> _shortcutColors = [
+    AppColors.catTransport,
+    AppColors.catGroceries,
+    AppColors.catRestaurants,
+    AppColors.catShopping,
+    AppColors.catEntertainment,
+    AppColors.catTransport,
   ];
 
   @override
@@ -643,7 +644,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF17353C).withValues(alpha: 0.97),
+        color: AppColors.surfaceSubtle,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.only(
@@ -663,7 +664,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.25),
+                  color: AppColors.textPrimary.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -674,18 +675,18 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Быстрые траты',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     letterSpacing: -0.3,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.close_rounded,
                     color: AppColors.textSecondary,
                     size: 22,
@@ -697,7 +698,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
 
             // Existing shortcuts list with quick deletion
             if (shortcuts.isNotEmpty) ...[
-              const Text(
+              Text(
                 'Ваши кнопки',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
@@ -707,17 +708,17 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                 runSpacing: 8,
                 children: shortcuts.map((s) {
                   return Chip(
-                    avatar: Icon(s.icon, size: 14, color: s.color),
+                    avatar: Icon(s.icon, size: 14, color: AppColors.ink(s.color)),
                     label: Text(
                       '${s.title} (${CurrencyFormatter.format(s.amount)})',
                     ),
-                    labelStyle: const TextStyle(
+                    labelStyle: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
-                    deleteIcon: const Icon(
+                    backgroundColor: AppColors.textPrimary.withValues(alpha: 0.08),
+                    deleteIcon: Icon(
                       Icons.close_rounded,
                       size: 14,
                       color: AppColors.textMuted,
@@ -730,7 +731,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                   );
                 }).toList(),
               ),
-              const Divider(color: Colors.white12, height: 26),
+              Divider(color: AppColors.surfaceElevated, height: 26),
             ],
 
             // Everyday Kyrgyz Presets Row
@@ -739,7 +740,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.capybaraAmber,
+                color: AppColors.accentText,
               ),
             ),
             const SizedBox(height: 8),
@@ -767,14 +768,14 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(p.icon, size: 13, color: p.color),
+                          Icon(p.icon, size: 13, color: AppColors.ink(p.color)),
                           const SizedBox(width: 5),
                           Text(
                             '${p.title}, ${p.amount.toInt()} сом',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white.withValues(alpha: 0.95),
+                              color: AppColors.textPrimary.withValues(alpha: 0.95),
                             ),
                           ),
                         ],
@@ -795,7 +796,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
               ),
               child: Row(
                 children: [
-                  const Text(
+                  Text(
                     'Вид кнопки: ',
                     style: TextStyle(
                       fontSize: 11,
@@ -809,22 +810,22 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF17353C),
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(_selectedIcon, size: 14, color: _selectedColor),
+                        Icon(_selectedIcon, size: 14, color: AppColors.ink(_selectedColor)),
                         const SizedBox(width: 6),
                         Text(
                           _titleController.text.trim().isEmpty
                               ? 'Название'
                               : _titleController.text.trim(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -833,7 +834,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: _selectedColor,
+                            color: AppColors.ink(_selectedColor),
                           ),
                         ),
                       ],
@@ -852,15 +853,15 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                   child: TextField(
                     controller: _titleController,
                     onChanged: (_) => setState(() {}),
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
                       labelText: 'Название (напр. Маршрутка)',
-                      labelStyle: const TextStyle(
+                      labelStyle: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
                       filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.06),
+                      fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide.none,
@@ -882,8 +883,8 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                         RegExp(r'^\d+[\.,]?\d{0,2}'),
                       ),
                     ],
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -891,15 +892,15 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                       labelText: 'Сумма',
                       suffixText: 'сом',
                       suffixStyle: TextStyle(
-                        color: AppColors.capybaraAmber,
+                        color: AppColors.accentText,
                         fontWeight: FontWeight.w700,
                       ),
-                      labelStyle: const TextStyle(
+                      labelStyle: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
                       filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.06),
+                      fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide.none,
@@ -912,7 +913,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
             const SizedBox(height: 14),
 
             // Select Bank Account (with live balance preview)
-            const Text(
+            Text(
               'Счет списания',
               style: TextStyle(
                 fontSize: 12,
@@ -937,13 +938,13 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                       '${acc.name}, ${CurrencyFormatter.format(acc.balance)}',
                     ),
                     selectedColor: AppColors.iosBlue,
-                    backgroundColor: Colors.white.withValues(alpha: 0.06),
+                    backgroundColor: AppColors.textPrimary.withValues(alpha: 0.06),
                     labelStyle: TextStyle(
                       fontSize: 11,
                       fontWeight: isSelected
                           ? FontWeight.w700
                           : FontWeight.w500,
-                      color: isSelected ? Colors.white : AppColors.textLight,
+                      color: isSelected ? AppColors.textPrimary : AppColors.textLight,
                     ),
                     onSelected: (_) {
                       HapticFeedback.selectionClick();
@@ -956,7 +957,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
             const SizedBox(height: 14),
 
             // Select Category
-            const Text(
+            Text(
               'Категория расходов',
               style: TextStyle(
                 fontSize: 12,
@@ -980,17 +981,17 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                     avatar: Icon(
                       cat.icon,
                       size: 13,
-                      color: isSelected ? Colors.white : cat.color,
+                      color: isSelected ? AppColors.textPrimary : cat.color,
                     ),
                     label: Text(cat.name),
                     selectedColor: cat.color,
-                    backgroundColor: Colors.white.withValues(alpha: 0.06),
+                    backgroundColor: AppColors.textPrimary.withValues(alpha: 0.06),
                     labelStyle: TextStyle(
                       fontSize: 11,
                       fontWeight: isSelected
                           ? FontWeight.w700
                           : FontWeight.w500,
-                      color: isSelected ? Colors.white : AppColors.textLight,
+                      color: isSelected ? AppColors.textPrimary : AppColors.textLight,
                     ),
                     onSelected: (_) {
                       HapticFeedback.selectionClick();
@@ -1007,7 +1008,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
             const SizedBox(height: 14),
 
             // Color Selector Row
-            const Text(
+            Text(
               'Цвет кнопки',
               style: TextStyle(
                 fontSize: 12,
@@ -1034,14 +1035,14 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                         color: c,
                         shape: BoxShape.circle,
                         border: isSelected
-                            ? Border.all(color: Colors.white, width: 2.2)
+                            ? Border.all(color: AppColors.textPrimary, width: 2.2)
                             : null,
                       ),
                       child: isSelected
-                          ? const Icon(
+                          ? Icon(
                               Icons.check_rounded,
                               size: 16,
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                             )
                           : null,
                     ),
@@ -1052,7 +1053,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
             const SizedBox(height: 14),
 
             // Icon Selector Row
-            const Text(
+            Text(
               'Иконка кнопки',
               style: TextStyle(
                 fontSize: 12,
@@ -1082,7 +1083,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? _selectedColor.withValues(alpha: 0.3)
-                            : Colors.white.withValues(alpha: 0.05),
+                            : AppColors.textPrimary.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(10),
                         border: isSelected
                             ? Border.all(color: _selectedColor, width: 1.5)
@@ -1091,7 +1092,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                       child: Icon(
                         icon,
                         size: 18,
-                        color: isSelected ? Colors.white : AppColors.textLight,
+                        color: isSelected ? AppColors.textPrimary : AppColors.textLight,
                       ),
                     ),
                   );
@@ -1107,7 +1108,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                 height: 50,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppColors.capybaraAmber, AppColors.capybaraGold],
+                    colors: [AppColors.primary, AppColors.warning],
                   ),
                   borderRadius: BorderRadius.circular(16),
 
@@ -1118,7 +1119,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                     children: [
                       Icon(
                         Icons.add_rounded,
-                        color: Color(0xFF0E2429),
+                        color: AppColors.onHoney,
                         size: 20,
                       ),
                       SizedBox(width: 6),
@@ -1127,7 +1128,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0E2429),
+                          color: AppColors.onHoney,
                         ),
                       ),
                     ],

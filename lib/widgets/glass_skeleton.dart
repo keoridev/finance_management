@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'glass_container.dart';
 
@@ -46,9 +47,9 @@ class _ShimmerEffectState extends State<ShimmerEffect>
                 (_controller.value + 0.3).clamp(0.0, 1.0),
               ],
               colors: [
-                Colors.white.withValues(alpha: 0.05),
-                Colors.white.withValues(alpha: 0.22),
-                Colors.white.withValues(alpha: 0.05),
+                AppColors.textPrimary.withValues(alpha: 0.05),
+                AppColors.textPrimary.withValues(alpha: 0.22),
+                AppColors.textPrimary.withValues(alpha: 0.05),
               ],
             ).createShader(bounds);
           },
@@ -77,7 +78,7 @@ class SkeletonBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: AppColors.textPrimary.withValues(alpha: 0.08),
         borderRadius: borderRadius ?? BorderRadius.circular(8),
       ),
     );
