@@ -28,3 +28,12 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'Pro' in x['name'] and 'iPhone' in x['name']][-1])")
           xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$ID" CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*(Runner|ArcLive|Shared)/|Test Case|failed|passed|\*\*"
       - run: flutter build ios --release --no-codesign
+      # Without these files Shortcuts shows no actions, though the build is green.
+      - name: The actions and the Dynamic Island are in the app
+        run: |
+          APP=build/ios/iphoneos/Runner.app
+          find "$APP" -name "*.appintents" -o -name "*.appex" -o -name "extract.actionsdata"
+          test -d "$APP/PlugIns/ArcLive.appex"
+          for NAME in $(grep -rhoE "struct Record[A-Za-z]+Intent" ios/Runner | awk '{print $2}'); do
+            grep -q "$NAME" "$APP/Metadata.appintents/extract.actionsdata" && echo "found $NAME"
+          done
