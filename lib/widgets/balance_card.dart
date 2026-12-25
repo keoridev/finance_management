@@ -3,6 +3,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'animated_currency_text.dart';
 import 'felt_ornament.dart';
+import 'som_coin.dart';
 
 /// The balance and the month, divided by the felt ornament.
 class BalanceCard extends StatelessWidget {
@@ -45,9 +46,11 @@ class BalanceCard extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: AnimatedCurrencyText(
             amount: totalBalance,
+            isDisplay: true,
+            sign: SomCoin(value: totalBalance),
             style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 40,
+              fontSize: 44,
               fontWeight: FontWeight.w700,
               letterSpacing: -1.2,
             ),

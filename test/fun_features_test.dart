@@ -6,6 +6,8 @@ import 'package:finance_management/state/finance_controller.dart';
 import 'package:finance_management/utils/formatters.dart';
 import 'package:finance_management/widgets/account_card.dart';
 import 'package:finance_management/widgets/account_carousel.dart';
+import 'package:finance_management/widgets/animated_currency_text.dart';
+import 'package:finance_management/widgets/som_coin.dart';
 import 'package:finance_management/widgets/spending_calendar.dart';
 import 'package:finance_management/widgets/split_bill_sheet.dart';
 import 'package:flutter/material.dart';
@@ -46,6 +48,33 @@ void main() {
       now: now,
     );
     expect((short.free, short.perDay), (-900, 0));
+  });
+
+  testWidgets('the coin replaces the word but is still read aloud', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: AnimatedCurrencyText(
+            amount: 43315.99,
+            isDisplay: true,
+            sign: SomCoin(value: 43315.99),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('43\u00A0315,99'), findsOneWidget);
+    expect(find.bySemanticsLabel('43\u00A0315,99\u00A0сом'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('a balance below zero has a minus', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AnimatedCurrencyText(amount: -250)));
+    await tester.pumpAndSettle();
+    expect(find.text('- 250\u00A0сом'), findsOneWidget);
+    expect(CurrencyFormatter.balance(-250), '- 250\u00A0сом');
+    expect(CurrencyFormatter.balance(250), '250\u00A0сом');
   });
 
   test('friends never pay more than the bill', () {

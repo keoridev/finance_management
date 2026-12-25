@@ -158,7 +158,7 @@ class WidgetLaunchService {
     List<QuickPaymentShortcut>? quickButtons,
     DailyAllowance? allowance,
   }) async {
-    final formatted = CurrencyFormatter.format(balance);
+    final formatted = CurrencyFormatter.balance(balance);
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('arc_widget_balance_display', formatted);

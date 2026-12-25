@@ -151,7 +151,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                 children: [
                   _text(controller.activeAccountLabel, 13, _onHoney),
                   _text(
-                    CurrencyFormatter.format(controller.totalBalance),
+                    CurrencyFormatter.balance(controller.totalBalance),
                     isWide ? 28 : 22,
                     _onHoney,
                     isBold: true,
@@ -333,7 +333,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
           children: [
             _text('Записать в один тап', 13, _muted),
             _text(
-              CurrencyFormatter.format(widget.controller.totalBalance),
+              CurrencyFormatter.balance(widget.controller.totalBalance),
               20,
               Colors.white,
               isBold: true,

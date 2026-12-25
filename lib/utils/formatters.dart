@@ -29,6 +29,11 @@ class CurrencyFormatter {
       ? '*** ${currency ?? defaultCurrency}'
       : format(amount, showSign: showSign, withDecimals: withDecimals, currency: currency);
 
+  static bool isBelowZero(double amount) => (amount * 100).round() < 0;
+
+  /// Money on an account: with a minus when it is a debt.
+  static String balance(double amount) => format(amount, showSign: isBelowZero(amount));
+
   static bool hasTyiyn(double amount) => (amount * 100).round() % 100 != 0;
 
   /// Shows tyiyn when there are any: «25,50 сом», but «25 сом». A sum is never

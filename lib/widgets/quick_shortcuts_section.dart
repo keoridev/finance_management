@@ -935,7 +935,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                   return ChoiceChip(
                     selected: isSelected,
                     label: Text(
-                      '${acc.name}, ${CurrencyFormatter.format(acc.balance)}',
+                      '${acc.name}, ${CurrencyFormatter.balance(acc.balance)}',
                     ),
                     selectedColor: AppColors.iosBlue,
                     backgroundColor: AppColors.textPrimary.withValues(alpha: 0.06),

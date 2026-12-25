@@ -25,7 +25,7 @@ class SavingsGoalsCard extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Не хватает денег'),
         content: Text(
-          'На счёте $bankName ${CurrencyFormatter.format(balance)}. '
+          'На счёте $bankName ${CurrencyFormatter.balance(balance)}. '
           'До ${CurrencyFormatter.format(amount)} не хватает '
           '${CurrencyFormatter.format(amount - balance)}.',
         ),
@@ -144,7 +144,7 @@ class SavingsGoalsCard extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 5),
                                   Text(
-                                    CurrencyFormatter.format(acc.balance),
+                                    CurrencyFormatter.balance(acc.balance),
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
@@ -203,7 +203,7 @@ class SavingsGoalsCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'На счете: ${CurrencyFormatter.format(account.balance)}',
+                            'На счете: ${CurrencyFormatter.balance(account.balance)}',
                             style: TextStyle(
                               fontSize: 13,
                               color: isShort ? AppColors.expense : AppColors.textMuted,

@@ -113,6 +113,7 @@ class AccountCard extends StatelessWidget {
                             child: AnimatedCurrencyText(
                               amount: account.balance,
                               currency: account.currency,
+                              isDisplay: true,
                               style: TextStyle(
                                 fontSize: 28,
                                 fontWeight: FontWeight.w700,

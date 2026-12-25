@@ -53,7 +53,7 @@ class DailyAllowanceRow extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _line('Сейчас на счетах', CurrencyFormatter.shown(allowance.balance)),
+        _line('Сейчас на счетах', CurrencyFormatter.shown(allowance.balance, showSign: CurrencyFormatter.isBelowZero(allowance.balance))),
         _line('Подписки и платежи до конца месяца', CurrencyFormatter.shown(allowance.upcoming)),
         _line('Осталось дней, с сегодняшним', _days(allowance.daysLeft)),
         const SizedBox(height: 10),

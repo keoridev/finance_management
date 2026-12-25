@@ -411,7 +411,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          CurrencyFormatter.format(acc.balance),
+                          CurrencyFormatter.balance(acc.balance),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -457,7 +457,7 @@ class SettingsScreen extends StatelessWidget {
         backgroundColor: AppColors.surfaceElevated,
         title: Text('Удалить счёт ${account.name}?'),
         content: Text(
-          '${CurrencyFormatter.format(account.balance)} уйдут из общего баланса. '
+          '${CurrencyFormatter.balance(account.balance)} уйдут из общего баланса. '
           'Операции останутся в истории.',
         ),
         actions: [
