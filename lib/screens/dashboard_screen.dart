@@ -5,12 +5,11 @@ import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
-import '../widgets/account_card.dart';
-import '../widgets/add_bank_account_modal.dart';
+import '../widgets/account_carousel.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/budget_limits_section.dart';
 import '../widgets/dashboard_subscriptions_card.dart';
-import '../widgets/edit_account_modal.dart';
+import '../widgets/daily_allowance_row.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/glass_skeleton.dart';
 import '../widgets/transaction_group.dart';
@@ -133,7 +132,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 periodLabel: widget.controller.selectedAccountId != null
                     ? '${widget.controller.activeAccountLabel}, ${widget.controller.selectedPeriod.label.toLowerCase()}'
                     : widget.controller.selectedPeriod.label,
+                onToggleSums: () {
+                  HapticFeedback.selectionClick();
+                  AppearanceSettings.instance.toggleSums();
+                },
               ),
+            if (widget.controller.activeBalance > 0) ...[
+              const SizedBox(height: 18),
+              DailyAllowanceRow(allowance: widget.controller.dailyAllowance),
+            ],
             const SizedBox(height: 28),
 
             for (final block in AppearanceSettings.instance.order)
@@ -169,27 +176,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             CupertinoPageRoute(builder: (_) => MBankSyncScreen(controller: controller)),
           );
         }),
-        for (final account in controller.accounts)
-          AccountCard(
-            account: account,
-            isSelected: controller.selectedAccountId == account.id,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              controller.setSelectedAccount(
-                controller.selectedAccountId == account.id ? null : account.id,
-              );
-            },
-            onEdit: () => EditAccountForm.show(context, controller, account),
-          ),
-        TextButton.icon(
-          onPressed: () => AddBankAccountModal.show(context, controller),
-          style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 2)),
-          icon: const Icon(Icons.add_rounded, size: 22),
-          label: const Padding(
-            padding: EdgeInsets.only(left: 6),
-            child: Text('Добавить счёт'),
-          ),
-        ),
+        const SizedBox(height: 8),
+        AccountCarousel(controller: controller),
       ],
     );
   }
@@ -220,7 +208,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   );
 
   Widget _buildRecent() {
-    final recentTransactions = widget.controller.transactions.take(5).toList();
+    final account = widget.controller.selectedAccountId;
+    final recentTransactions = widget.controller.transactions
+        .where((t) => account == null || t.accountId == account || t.toAccountId == account)
+        .take(5)
+        .toList();
     return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

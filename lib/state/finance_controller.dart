@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
+import '../models/daily_allowance.dart';
 import '../models/bank.dart';
 import '../models/category_budget.dart';
 import '../models/currency_rate.dart';
@@ -342,6 +343,23 @@ class FinanceController extends ChangeNotifier {
     return filteredTransactions
         .where((t) => t.type == TransactionType.expense)
         .fold(0.0, (sum, t) => sum + t.amount);
+  }
+
+  /// Of the selected account, or of all of them but savings and investments.
+  DailyAllowance get dailyAllowance {
+    final id = _selectedAccountId;
+    final spendable = {
+      for (final a in _accounts)
+        if (id == null
+            ? a.type == AccountType.card || a.type == AccountType.cash
+            : a.id == id)
+          a.id: a.balance,
+    };
+    return DailyAllowance.of(
+      balance: spendable.values.fold(0, (sum, b) => sum + b),
+      payments: _recurringPayments.where((p) => spendable.containsKey(p.accountId)),
+      now: DateTime.now(),
+    );
   }
 
   double get periodCashFlow => periodIncome - periodExpense;

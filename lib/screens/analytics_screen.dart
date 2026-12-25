@@ -5,6 +5,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/budget_limits_section.dart';
 import '../widgets/empty_state_view.dart';
+import '../widgets/spending_calendar.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   final FinanceController controller;
@@ -191,6 +192,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 ),
               ),
           const SizedBox(height: 24),
+          SpendingCalendar(controller: controller),
+          const SizedBox(height: 28),
           BudgetLimitsSection(controller: controller),
           const SizedBox(height: 100),
         ],

@@ -258,10 +258,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify PageView exists
-    expect(find.byType(PageView), findsOneWidget);
+    expect(find.byType(PageView).first, findsOneWidget);
 
     // Swipe left to advance from Dashboard (index 0) to Transactions (index 1)
-    await tester.drag(find.byType(PageView), const Offset(-500, 0));
+    await tester.drag(find.byType(PageView).first, const Offset(-500, 0));
     await tester.pumpAndSettle();
 
     // Verify TransactionsScreen elements are now visible

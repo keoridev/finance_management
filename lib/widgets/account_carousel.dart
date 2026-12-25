@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../models/account.dart';
+import '../state/finance_controller.dart';
+import '../theme/app_colors.dart';
+import 'account_card.dart';
+import 'add_bank_account_modal.dart';
+import 'edit_account_modal.dart';
+
+/// The bank cards side by side, with a place for a new one at the end.
+class AccountCarousel extends StatefulWidget {
+  final FinanceController controller;
+
+  const AccountCarousel({super.key, required this.controller});
+
+  @override
+  State<AccountCarousel> createState() => _AccountCarouselState();
+}
+
+class _AccountCarouselState extends State<AccountCarousel> {
+  static const double _share = 0.84;
+  static const double _gap = 12;
+  final _pages = PageController(viewportFraction: _share);
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _select(int index, Account account) {
+    HapticFeedback.selectionClick();
+    final isSelected = widget.controller.selectedAccountId == account.id;
+    widget.controller.setSelectedAccount(isSelected ? null : account.id);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pages.jumpToPage(index);
+    } else {
+      _pages.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accounts = widget.controller.accounts;
+    final selected = widget.controller.selectedAccountId;
+
+    return LayoutBuilder(
+      builder: (context, constraints) => SizedBox(
+        // Larger letters need a taller card.
+        height:
+            ((constraints.maxWidth * _share - _gap) / 1.65).clamp(178, 230) +
+            (MediaQuery.textScalerOf(context).scale(20) - 20).clamp(0, 40) * 4,
+        child: PageView(
+          controller: _pages,
+          padEnds: false,
+          clipBehavior: Clip.none,
+          children: [
+            for (final (i, account) in accounts.indexed)
+              Padding(
+                key: ValueKey(account.id),
+                padding: const EdgeInsets.only(right: _gap),
+                child: AccountCard(
+                  account: account,
+                  isSelected: selected == account.id,
+                  isDimmed: selected != null && selected != account.id,
+                  onTap: () => _select(i, account),
+                  onEdit: () => EditAccountForm.show(context, widget.controller, account),
+                ),
+              ),
+            Padding(
+              key: const ValueKey('add'),
+              padding: const EdgeInsets.only(right: _gap),
+              child: Material(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => AddBankAccountModal.show(context, widget.controller),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.add_card_rounded, size: 28, color: AppColors.accentText),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Добавить счёт',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

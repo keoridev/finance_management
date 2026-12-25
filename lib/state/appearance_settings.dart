@@ -24,6 +24,7 @@ class AppearanceSettings extends ChangeNotifier {
   static const _groundKey = 'arc_ground';
   static const _accentKey = 'arc_accent';
   static const _tyiynKey = 'arc_show_tyiyn';
+  static const _sumsKey = 'arc_sums_hidden';
   static const _orderKey = 'arc_home_order';
   static const _hiddenKey = 'arc_home_hidden';
   static const Set<HomeBlock> _hiddenByDefault = {
@@ -35,12 +36,14 @@ class AppearanceSettings extends ChangeNotifier {
   AppGround _ground = AppGround.system;
   AppAccent _accent = AppAccent.honey;
   bool _showTyiyn = true;
+  bool _areSumsHidden = false;
   List<HomeBlock> _order = HomeBlock.values;
   Set<HomeBlock> _hidden = _hiddenByDefault;
 
   AppGround get ground => _ground;
   AppAccent get accent => _accent;
   bool get showTyiyn => _showTyiyn;
+  bool get areSumsHidden => _areSumsHidden;
 
   /// All the parts, the hidden ones too, in the order of the person.
   List<HomeBlock> get order => List.unmodifiable(_order);
@@ -51,6 +54,7 @@ class AppearanceSettings extends ChangeNotifier {
     _ground = AppGround.values.asNameMap()[prefs.getString(_groundKey)] ?? AppGround.system;
     _accent = AppAccent.values.asNameMap()[prefs.getString(_accentKey)] ?? AppAccent.honey;
     _showTyiyn = prefs.getBool(_tyiynKey) ?? true;
+    _areSumsHidden = prefs.getBool(_sumsKey) ?? false;
     final byName = HomeBlock.values.asNameMap();
     final saved = [for (final name in prefs.getStringList(_orderKey) ?? <String>[]) ?byName[name]];
     // A part added by a newer version goes to the end.
@@ -80,6 +84,11 @@ class AppearanceSettings extends ChangeNotifier {
     _changed();
   }
 
+  void toggleSums() {
+    _areSumsHidden = !_areSumsHidden;
+    _changed();
+  }
+
   void setVisible(HomeBlock block, bool isVisible) {
     _hidden = {..._hidden}..remove(block);
     if (!isVisible) _hidden.add(block);
@@ -102,6 +111,7 @@ class AppearanceSettings extends ChangeNotifier {
     };
     AppColors.accent = _accent;
     CurrencyFormatter.showTyiyn = _showTyiyn;
+    CurrencyFormatter.isHidden = _areSumsHidden;
     notifyListeners();
   }
 
@@ -111,6 +121,7 @@ class AppearanceSettings extends ChangeNotifier {
     await prefs.setString(_groundKey, _ground.name);
     await prefs.setString(_accentKey, _accent.name);
     await prefs.setBool(_tyiynKey, _showTyiyn);
+    await prefs.setBool(_sumsKey, _areSumsHidden);
     await prefs.setStringList(_orderKey, [for (final b in _order) b.name]);
     await prefs.setStringList(_hiddenKey, [for (final b in _hidden) b.name]);
   }

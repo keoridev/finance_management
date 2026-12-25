@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../utils/formatters.dart';
 import 'animated_currency_text.dart';
 import 'felt_ornament.dart';
 
@@ -11,6 +12,9 @@ class BalanceCard extends StatelessWidget {
   final String periodLabel;
   final String title;
 
+  /// Shows or hides the sums. Null leaves out the eye.
+  final VoidCallback? onToggleSums;
+
   const BalanceCard({
     super.key,
     required this.totalBalance,
@@ -18,6 +22,7 @@ class BalanceCard extends StatelessWidget {
     required this.periodExpense,
     required this.periodLabel,
     this.title = 'Общий баланс',
+    this.onToggleSums,
   });
 
   @override
@@ -32,7 +37,10 @@ class BalanceCard extends StatelessWidget {
           style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
         ),
         const SizedBox(height: 2),
-        FittedBox(
+        Row(
+          children: [
+            Flexible(
+              child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: AnimatedCurrencyText(
@@ -44,6 +52,21 @@ class BalanceCard extends StatelessWidget {
               letterSpacing: -1.2,
             ),
           ),
+              ),
+            ),
+            if (onToggleSums != null)
+              IconButton(
+                onPressed: onToggleSums,
+                tooltip: CurrencyFormatter.isHidden ? 'Показать суммы' : 'Скрыть суммы',
+                icon: Icon(
+                  CurrencyFormatter.isHidden
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 22,
+                  color: AppColors.textMuted,
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 12),
         FeltOrnament(color: AppColors.primary),

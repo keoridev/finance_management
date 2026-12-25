@@ -20,6 +20,15 @@ class CurrencyFormatter {
   /// Set by AppearanceSettings.
   static bool showTyiyn = true;
 
+  /// The person has hidden the sums on the main screen from others.
+  static bool isHidden = false;
+
+  /// A sum on the screen that can be hidden with the eye.
+  static String shown(double amount, {bool showSign = false, bool? withDecimals, String? currency}) =>
+      isHidden
+      ? '*** ${currency ?? defaultCurrency}'
+      : format(amount, showSign: showSign, withDecimals: withDecimals, currency: currency);
+
   static bool hasTyiyn(double amount) => (amount * 100).round() % 100 != 0;
 
   /// Shows tyiyn when there are any: «25,50 сом», but «25 сом». A sum is never

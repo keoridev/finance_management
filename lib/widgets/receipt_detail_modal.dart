@@ -7,6 +7,7 @@ import '../models/transaction_type.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'photo_attachment.dart';
+import 'split_bill_sheet.dart';
 
 /// Saves the photo at the path, or removes it for null. Returns whether it
 /// worked and the path of the photo shown from now on.
@@ -431,7 +432,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           );
     if (widget.onAmountChanged == null) return secondary;
 
-    return Row(
+    final buttons = Row(
       children: [
         Expanded(child: secondary),
         const SizedBox(width: 10),
@@ -443,6 +444,19 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
               child: Text(_isEditing ? 'Сохранить' : 'Изменить сумму'),
             ),
           ),
+        ),
+      ],
+    );
+    if (_isEditing || _transaction.type != TransactionType.expense) return buttons;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        buttons,
+        const SizedBox(height: 4),
+        TextButton.icon(
+          onPressed: () => SplitBillSheet.show(context, _transaction.title, _transaction.amount),
+          icon: const Icon(Icons.group_outlined, size: 20),
+          label: const Text('Разделить с друзьями'),
         ),
       ],
     );

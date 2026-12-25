@@ -30,6 +30,8 @@ class AppTheme {
         primary: AppColors.primary,
         onPrimary: AppColors.onHoney,
         secondary: AppColors.warning,
+        secondaryContainer: AppColors.surfaceElevated,
+        onSecondaryContainer: AppColors.textPrimary,
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
         error: AppColors.expense,

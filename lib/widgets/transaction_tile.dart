@@ -230,7 +230,7 @@ class TransactionTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    CurrencyFormatter.format(
+                    CurrencyFormatter.shown(
                       isIncome ? transaction.amount : -transaction.amount,
                       showSign: true,
                     ),

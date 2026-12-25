@@ -100,7 +100,7 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'ARC FINANCE',
+                          'ARC Finance',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,

@@ -76,7 +76,7 @@ class _AnimatedCurrencyTextState extends State<AnimatedCurrencyText>
       animation: _animation,
       builder: (context, _) {
         return Text(
-          CurrencyFormatter.format(
+          CurrencyFormatter.shown(
             _animation.value,
             currency: widget.currency,
             showSign: widget.showSign,
