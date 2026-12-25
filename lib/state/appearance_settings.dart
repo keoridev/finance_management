@@ -23,6 +23,7 @@ class AppearanceSettings extends ChangeNotifier {
 
   static const _groundKey = 'arc_ground';
   static const _accentKey = 'arc_accent';
+  static const _secondKey = 'arc_second';
   static const _tyiynKey = 'arc_show_tyiyn';
   static const _sumsKey = 'arc_sums_hidden';
   static const _orderKey = 'arc_home_order';
@@ -35,6 +36,7 @@ class AppearanceSettings extends ChangeNotifier {
 
   AppGround _ground = AppGround.system;
   AppAccent _accent = AppAccent.honey;
+  AppAccent? _second;
   bool _showTyiyn = true;
   bool _areSumsHidden = false;
   List<HomeBlock> _order = HomeBlock.values;
@@ -42,6 +44,7 @@ class AppearanceSettings extends ChangeNotifier {
 
   AppGround get ground => _ground;
   AppAccent get accent => _accent;
+  AppAccent get second => _second ?? _accent.pair;
   bool get showTyiyn => _showTyiyn;
   bool get areSumsHidden => _areSumsHidden;
 
@@ -53,6 +56,7 @@ class AppearanceSettings extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _ground = AppGround.values.asNameMap()[prefs.getString(_groundKey)] ?? AppGround.system;
     _accent = AppAccent.values.asNameMap()[prefs.getString(_accentKey)] ?? AppAccent.honey;
+    _second = AppAccent.values.asNameMap()[prefs.getString(_secondKey)];
     _showTyiyn = prefs.getBool(_tyiynKey) ?? true;
     _areSumsHidden = prefs.getBool(_sumsKey) ?? false;
     final byName = HomeBlock.values.asNameMap();
@@ -76,6 +80,11 @@ class AppearanceSettings extends ChangeNotifier {
 
   void setAccent(AppAccent value) {
     _accent = value;
+    _changed();
+  }
+
+  void setSecond(AppAccent value) {
+    _second = value;
     _changed();
   }
 
@@ -110,6 +119,7 @@ class AppearanceSettings extends ChangeNotifier {
         WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark,
     };
     AppColors.accent = _accent;
+    AppColors.second = second;
     CurrencyFormatter.showTyiyn = _showTyiyn;
     CurrencyFormatter.isHidden = _areSumsHidden;
     notifyListeners();
@@ -120,6 +130,7 @@ class AppearanceSettings extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_groundKey, _ground.name);
     await prefs.setString(_accentKey, _accent.name);
+    if (_second case final second?) await prefs.setString(_secondKey, second.name);
     await prefs.setBool(_tyiynKey, _showTyiyn);
     await prefs.setBool(_sumsKey, _areSumsHidden);
     await prefs.setStringList(_orderKey, [for (final b in _order) b.name]);

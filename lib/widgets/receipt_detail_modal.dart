@@ -91,7 +91,11 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   bool get _isIncome => _transaction.type == TransactionType.income;
 
   String get _signedAmount =>
-      '${_isIncome ? '+' : '−'}${CurrencyFormatter.format(_transaction.amount)}';
+      '${_transaction.type == TransactionType.transfer
+          ? ''
+          : _isIncome
+          ? '+'
+          : '−'}${CurrencyFormatter.format(_transaction.amount)}';
 
   String get _date =>
       '${AppDateFormatter.formatFullDate(_transaction.date)} в ${AppDateFormatter.formatTime(_transaction.date)}';

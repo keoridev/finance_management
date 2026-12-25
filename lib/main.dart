@@ -25,6 +25,7 @@ void main() async {
       accountName: controller.activeAccountLabel,
       todaySpent: controller.todaySpentLabel,
       quickButtons: controller.quickButtonsForWidget,
+      allowance: controller.widgetAllowance,
     );
   } catch (_) {}
 

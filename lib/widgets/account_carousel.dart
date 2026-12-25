@@ -91,7 +91,7 @@ class _AccountCarouselState extends State<AccountCarousel> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.add_card_rounded, size: 28, color: AppColors.accentText),
+                      Icon(Icons.add_card_rounded, size: 28, color: AppColors.secondaryText),
                       const SizedBox(height: 8),
                       Text(
                         'Добавить счёт',

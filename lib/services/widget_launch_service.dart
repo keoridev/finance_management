@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/daily_allowance.dart';
 import '../models/quick_payment_shortcut.dart';
 import '../models/transaction_type.dart';
 import '../utils/formatters.dart';
@@ -140,6 +141,13 @@ class WidgetLaunchService {
   }
 
   /// Syncs current active balance and Winter Arc streak to Android SharedPreferences and AppWidget providers
+  /// Days since 1970-01-01 of the calendar, as in WidgetStore.kt. The widget
+  /// divides the money by the days itself, so it is right without the app.
+  static int get _lastDayOfMonth {
+    final now = DateTime.now();
+    return DateTime.utc(now.year, now.month + 1, 0).difference(DateTime.utc(1970)).inDays;
+  }
+
   static Future<void> syncBalanceToWidget(
     double balance, {
     int streak = 0,
@@ -148,6 +156,7 @@ class WidgetLaunchService {
     String? accountName,
     String? todaySpent,
     List<QuickPaymentShortcut>? quickButtons,
+    DailyAllowance? allowance,
   }) async {
     final formatted = CurrencyFormatter.format(balance);
     try {
@@ -160,6 +169,10 @@ class WidgetLaunchService {
       }
       if (todaySpent != null) {
         await prefs.setString('arc_widget_today_spent', todaySpent);
+      }
+      if (allowance != null) {
+        await prefs.setInt('arc_widget_free', allowance.free.floor());
+        await prefs.setInt('arc_widget_until', _lastDayOfMonth);
       }
       if (quickButtons != null) {
         for (int i = 0; i < 4; i++) {
@@ -181,6 +194,7 @@ class WidgetLaunchService {
         'lastCheckIn': lastWinterCheckIn?.millisecondsSinceEpoch,
         'accountName': accountName ?? 'Все счета',
         'todaySpent': todaySpent ?? 'Сегодня без трат',
+        if (allowance != null) ...{'free': allowance.free.floor(), 'until': _lastDayOfMonth},
         if (quickButtons != null)
           'quickButtons': quickButtons.take(4).map((b) => {
             'title': b.title,

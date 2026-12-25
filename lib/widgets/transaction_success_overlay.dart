@@ -14,6 +14,7 @@ class TransactionSuccessOverlay {
     required double amount,
     String? bankName,
     bool isIncome = false,
+    bool isTransfer = false,
   }) {
     HapticFeedback.mediumImpact();
 
@@ -26,6 +27,7 @@ class TransactionSuccessOverlay {
         amount: amount,
         bankName: bankName,
         isIncome: isIncome,
+        isTransfer: isTransfer,
         onDismiss: () => entry.remove(),
       ),
     );
@@ -39,6 +41,7 @@ class _CelebrationBanner extends StatefulWidget {
   final double amount;
   final String? bankName;
   final bool isIncome;
+  final bool isTransfer;
   final VoidCallback onDismiss;
 
   const _CelebrationBanner({
@@ -46,6 +49,7 @@ class _CelebrationBanner extends StatefulWidget {
     required this.amount,
     this.bankName,
     required this.isIncome,
+    required this.isTransfer,
     required this.onDismiss,
   });
 
@@ -97,7 +101,11 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
   Widget build(BuildContext context) {
     final color = widget.isIncome ? AppColors.income : AppColors.primary;
     final where = [
-      widget.isIncome ? 'Доход записан' : 'Расход записан',
+      widget.isTransfer
+          ? 'Перевод записан'
+          : widget.isIncome
+          ? 'Доход записан'
+          : 'Расход записан',
       ?widget.bankName,
     ].join(', ');
 
@@ -139,8 +147,10 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                                   alignment: Alignment.centerLeft,
                                   child: Text(
                                     CurrencyFormatter.format(
-                                      widget.isIncome ? widget.amount.abs() : -widget.amount.abs(),
-                                      showSign: true,
+                                      widget.isIncome || widget.isTransfer
+                                          ? widget.amount.abs()
+                                          : -widget.amount.abs(),
+                                      showSign: !widget.isTransfer,
                                     ),
                                     style: TextStyle(
                                       fontSize: 26,

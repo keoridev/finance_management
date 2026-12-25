@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -346,8 +346,12 @@ class FinanceController extends ChangeNotifier {
   }
 
   /// Of the selected account, or of all of them but savings and investments.
-  DailyAllowance get dailyAllowance {
-    final id = _selectedAccountId;
+  DailyAllowance get dailyAllowance => _allowanceOf(_selectedAccountId);
+
+  /// For the widget on the home screen, which knows nothing of the selection.
+  DailyAllowance get widgetAllowance => _allowanceOf(null);
+
+  DailyAllowance _allowanceOf(String? id) {
     final spendable = {
       for (final a in _accounts)
         if (id == null
@@ -374,6 +378,7 @@ class FinanceController extends ChangeNotifier {
   double get periodCashFlow => periodIncome - periodExpense;
 
   TransactionCategory? getCategoryById(String id) {
+    if (id == TransactionCategory.transfer.id) return TransactionCategory.transfer;
     try {
       return _categories.firstWhere((c) => c.id == id);
     } catch (_) {
@@ -1187,7 +1192,7 @@ class FinanceController extends ChangeNotifier {
     String currency = 'сом',
   }) {
     final newAcc = Account(
-      id: 'acc_${DateTime.now().millisecondsSinceEpoch}',
+      id: 'acc_${DateTime.now().microsecondsSinceEpoch}_${_txCounter++}',
       name: name,
       bankName: bankName,
       lastDigits: lastDigits,
@@ -1608,6 +1613,7 @@ class FinanceController extends ChangeNotifier {
       final first = _accounts.indexWhere((a) => a.id == 'acc_mbank' && a.lastDigits == '4820');
       if (first != -1) _accounts[first] = _accounts[first].copyWith(lastDigits: '');
       _hiddenAccounts = (prefs.getStringList(_hiddenAccountsKey) ?? []).toSet();
+      _joinedBankEvents = (prefs.getStringList(_joinedKey) ?? []).toSet();
       // Needed at once for queued payments in a foreign currency.
       _currencyRates = await NbkrRatesService.readCache();
       _dailyDisciplineSteps = prefs.getInt(_disciplineStepsKey) ?? 0;
@@ -1639,6 +1645,7 @@ class FinanceController extends ChangeNotifier {
       accountName: activeAccountLabel,
       todaySpent: todaySpentLabel,
       quickButtons: quickButtonsForWidget,
+      allowance: widgetAllowance,
     );
   }
 
@@ -1769,11 +1776,79 @@ class FinanceController extends ChangeNotifier {
     );
   }
 
+  static const String _joinedKey = 'arc_joined_bank_events';
+
+  /// Bank events that became the second half of a transfer: they must not be
+  /// imported again.
+  Set<String> _joinedBankEvents = {};
+
+  /// The other half when money left one own account and came to another within
+  /// minutes: banks report it as an expense and an income.
+  Transaction? counterpartOf(Transaction tx) {
+    if (tx.type == TransactionType.transfer || tx.toAccountId != null) return null;
+    if (DateTime.now().difference(tx.date).inDays > 7) return null;
+    for (final other in _transactions) {
+      if (tx.date.difference(other.date) > const Duration(minutes: 10)) break;
+      if (other.type != TransactionType.transfer &&
+          other.type != tx.type &&
+          other.toAccountId == null &&
+          other.accountId != tx.accountId &&
+          (other.amount - tx.amount).abs() < 0.005 &&
+          other.date.difference(tx.date).abs() <= const Duration(minutes: 10)) {
+        return other;
+      }
+    }
+    return null;
+  }
+
+  /// Makes one transfer of the two halves. The balances already are right.
+  void joinAsTransfer(Transaction a, Transaction b) {
+    final (expense, income) = a.type == TransactionType.expense ? (a, b) : (b, a);
+    final index = _transactions.indexWhere((t) => t.id == expense.id);
+    if (index == -1 || !_transactions.any((t) => t.id == income.id)) return;
+    _transactions[index] = Transaction(
+      id: expense.id,
+      title: transferTitle(income.accountId),
+      amount: expense.amount,
+      date: expense.date,
+      type: TransactionType.transfer,
+      categoryId: TransactionCategory.transfer.id,
+      accountId: expense.accountId,
+      toAccountId: income.accountId,
+      note: expense.note,
+      comment: expense.comment ?? income.comment,
+    );
+    _transactions.removeWhere((t) => t.id == income.id);
+    _joinedBankEvents.add(income.id);
+    _transfersChanged();
+  }
+
+  /// Takes [joinAsTransfer] back.
+  void splitTransfer(Transaction a, Transaction b) {
+    final (expense, income) = a.type == TransactionType.expense ? (a, b) : (b, a);
+    final index = _transactions.indexWhere((t) => t.id == expense.id);
+    if (index == -1 || _transactions[index].type != TransactionType.transfer) return;
+    _transactions[index] = expense;
+    _insertTransaction(income);
+    _joinedBankEvents.remove(income.id);
+    _transfersChanged();
+  }
+
+  void _transfersChanged() {
+    invalidateCapybaraHealthCache();
+    _saveToStorage();
+    notifyListeners();
+  }
+
+  String transferTitle(String toAccountId) =>
+      'Перевод на ${getAccountById(toAccountId)?.bankName ?? 'счёт'}';
+
   static String _bankTxId(String eventId) => 'bank_$eventId';
 
   bool _isBankEventRecorded(String eventId) {
     final id = _bankTxId(eventId);
-    return _transactions.any((t) => t.id == id) ||
+    return _joinedBankEvents.contains(id) ||
+        _transactions.any((t) => t.id == id) ||
         _archivedTransactions.any((t) => t.id == id);
   }
 
@@ -2072,6 +2147,7 @@ class FinanceController extends ChangeNotifier {
           accountName: activeAccountLabel,
           todaySpent: todaySpentLabel,
           quickButtons: quickButtonsForWidget,
+          allowance: widgetAllowance,
         );
 
         // Sync active dream goal & threshold to Android Capybara Pre-Transaction filter
@@ -2104,6 +2180,7 @@ class FinanceController extends ChangeNotifier {
         await prefs.setBool('arc_floating_capy_enabled', _floatingCapyEnabled);
         await prefs.setBool('arc_capybara_widget_enabled', _capybaraWidgetEnabled);
         await prefs.setStringList(_hiddenAccountsKey, _hiddenAccounts.toList());
+        await prefs.setStringList(_joinedKey, _joinedBankEvents.toList());
         await prefs.setInt(_disciplineStepsKey, _dailyDisciplineSteps);
         await prefs.setString(
           _disciplineDateKey,

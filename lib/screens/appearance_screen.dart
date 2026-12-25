@@ -67,6 +67,29 @@ class AppearanceScreen extends StatelessWidget {
                   ),
               ],
             ),
+            const SizedBox(height: 20),
+            _header('Второй цвет'),
+            const SizedBox(height: 4),
+            Text(
+              'Для ссылок и подсказок рядом с основным.',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 12,
+              children: [
+                for (final accent in AppAccent.values)
+                  _Swatch(
+                    accent: accent,
+                    isSelected: accent == settings.second,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      settings.setSecond(accent);
+                    },
+                  ),
+              ],
+            ),
             const SizedBox(height: 24),
             _header('Суммы'),
             const SizedBox(height: 8),

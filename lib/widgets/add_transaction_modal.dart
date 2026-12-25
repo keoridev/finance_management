@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/account.dart';
+import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
@@ -62,6 +63,10 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
   late TransactionType _selectedType;
   late String _selectedCategoryId;
   late String _selectedAccountId;
+
+  /// Where a transfer goes.
+  String? _toAccountId;
+  bool get _isTransfer => _selectedType == TransactionType.transfer;
   final DateTime _selectedDate = DateTime.now();
 
   @override
@@ -78,6 +83,15 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
     if (widget.initialTitle != null && widget.initialTitle!.isNotEmpty) {
       _titleController.text = widget.initialTitle!;
     }
+  }
+
+  /// A transfer needs two different accounts.
+  void _keepAccountsApart() {
+    if (_toAccountId != null && _toAccountId != _selectedAccountId) return;
+    _toAccountId = widget.controller.accounts
+        .where((a) => a.id != _selectedAccountId)
+        .firstOrNull
+        ?.id;
   }
 
   void _updateDefaultCategory() {
@@ -124,6 +138,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       return;
     }
 
+    if (_isTransfer) return _submitTransfer(amount);
+
     final category = widget.controller.getCategoryById(_selectedCategoryId);
     String title = _titleController.text.trim();
     if (title.isEmpty) {
@@ -166,6 +182,31 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       amount: amount,
       bankName: acc?.bankName,
       isIncome: _selectedType == TransactionType.income,
+    );
+  }
+
+  void _submitTransfer(double amount) {
+    final to = _toAccountId;
+    if (to == null) return;
+    final title = widget.controller.transferTitle(to);
+    final comment = _commentController.text.trim();
+    widget.controller.addTransaction(
+      title: title,
+      amount: amount,
+      date: _selectedDate,
+      type: TransactionType.transfer,
+      categoryId: TransactionCategory.transfer.id,
+      accountId: _selectedAccountId,
+      toAccountId: to,
+      comment: comment.isEmpty ? null : comment,
+    );
+    Navigator.of(context).pop();
+    TransactionSuccessOverlay.show(
+      context,
+      title: title,
+      amount: amount,
+      bankName: 'с ${widget.controller.getAccountById(_selectedAccountId)?.bankName}',
+      isTransfer: true,
     );
   }
 
@@ -212,8 +253,10 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             const SizedBox(height: 16),
 
             // Header and type
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 10,
               children: [
                 Text(
                   'Новая запись',
@@ -225,6 +268,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                   ),
                 ),
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
                       padding: const EdgeInsets.all(3),
@@ -244,6 +288,12 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             TransactionType.income,
                             AppColors.iosGreen,
                           ),
+                          if (widget.controller.accounts.length > 1)
+                            _buildTypePill(
+                              'Перевод',
+                              TransactionType.transfer,
+                              AppColors.secondaryText,
+                            ),
                         ],
                       ),
                     ),
@@ -337,7 +387,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
+                      if (!_isTransfer) Text(
                         _selectedType == TransactionType.expense ? '- ' : '+ ',
                         style: TextStyle(
                           fontSize: 32,
@@ -419,8 +469,12 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                   ),
                   const SizedBox(height: 12),
                   // Quick Preset Amount Chips
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 6,
+                    runSpacing: 6,
                     children: [100, 500, 1000, 5000].map((val) {
                       return InkWell(
                         onTap: () {
@@ -442,12 +496,13 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.accentText,
+                              color: AppColors.secondaryText,
                             ),
                           ),
                         ),
                       );
                     }).toList(),
+                  ),
                   ),
                 ],
               ),
@@ -455,7 +510,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             const SizedBox(height: 16),
 
             // Title / Comment with concise placeholder
-            TextField(
+            if (!_isTransfer) TextField(
               controller: _titleController,
               style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
               textInputAction: TextInputAction.next,
@@ -506,7 +561,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               ),
             ),
             const SizedBox(height: 4),
-            PhotoAttachment(
+            if (!_isTransfer) PhotoAttachment(
               path: _photoPath,
               onPicked: (path) {
                 if (mounted) setState(() => _photoPath = path);
@@ -520,7 +575,9 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  _selectedType == TransactionType.expense
+                  _isTransfer
+                      ? 'С какого счёта'
+                      : _selectedType == TransactionType.expense
                       ? 'Списать со счёта'
                       : 'Зачислить на счёт',
                   style: TextStyle(
@@ -559,60 +616,33 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             const SizedBox(height: 8),
 
             // Compact Single-Row Bank Chips (matching category chip aesthetics)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: widget.controller.accounts.map((acc) {
-                final isSelected = acc.id == _selectedAccountId;
-                final accIcon = acc.type == AccountType.cash
-                    ? Icons.payments_rounded
-                    : Icons.credit_card_rounded;
-                return InkWell(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedAccountId = acc.id);
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? acc.color.withValues(alpha: 0.42)
-                          : AppColors.surface,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          accIcon,
-                          size: 14,
-                          color: isSelected ? AppColors.textPrimary : AppColors.ink(acc.color),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          acc.bankName,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: isSelected
-                                ? AppColors.textPrimary
-                                : AppColors.textLight,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
+            _buildAccounts(_selectedAccountId, (id) {
+              _selectedAccountId = id;
+              if (_isTransfer) _keepAccountsApart();
+            }),
             const SizedBox(height: 18),
 
+            if (_isTransfer) ...[
+              Text(
+                'На какой счёт',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildAccounts(
+                _toAccountId,
+                (id) => _toAccountId = id,
+                except: _selectedAccountId,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Перевод меняет балансы, но не попадает ни в расходы, ни в доходы.',
+                style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
+              ),
+            ] else ...[
             // Select Category (Clean single plus)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -699,7 +729,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 );
               }).toList(),
             ),
-
+            ],
           ],
         ),
         ),
@@ -711,13 +741,71 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               _submit();
             },
             child: Text(
-              _selectedType == TransactionType.expense ? 'Записать расход' : 'Записать доход',
+              switch (_selectedType) {
+                TransactionType.expense => 'Записать расход',
+                TransactionType.income => 'Записать доход',
+                TransactionType.transfer => 'Записать перевод',
+              },
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildAccounts(String? selected, void Function(String id) onSelected, {String? except}) =>
+      Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: widget.controller.accounts.where((a) => a.id != except).map((acc) {
+                final isSelected = acc.id == selected;
+                final accIcon = acc.type == AccountType.cash
+                    ? Icons.payments_rounded
+                    : Icons.credit_card_rounded;
+                return InkWell(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => onSelected(acc.id));
+                  },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? acc.color.withValues(alpha: 0.42)
+                          : AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          accIcon,
+                          size: 14,
+                          color: isSelected ? AppColors.textPrimary : AppColors.ink(acc.color),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          acc.bankName,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? AppColors.textPrimary
+                                : AppColors.textLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            );
 
   Widget _buildTypePill(String label, TransactionType type, Color color) {
     final isSelected = _selectedType == type;
@@ -726,6 +814,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
         HapticFeedback.selectionClick();
         setState(() {
           _selectedType = type;
+          if (_isTransfer) _keepAccountsApart();
           _updateDefaultCategory();
         });
       },

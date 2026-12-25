@@ -23,7 +23,7 @@ class _WidgetInstallationGuideModalState
   static const _androidSteps = [
     'Удерживайте палец на пустом месте рабочего стола.',
     'Нажмите «Виджеты».',
-    'Найдите ARC Finance: там пять виджетов.',
+    'Найдите ARC Finance: там шесть виджетов.',
     'Удерживайте нужный и перетащите его на экран.',
   ];
 
@@ -66,7 +66,7 @@ class _WidgetInstallationGuideModalState
                       fontSize: 17,
                       height: 1.3,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.accentText,
+                      color: AppColors.secondaryText,
                     ),
                   ),
                 ),

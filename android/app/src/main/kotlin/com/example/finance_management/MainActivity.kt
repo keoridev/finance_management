@@ -192,7 +192,9 @@ class MainActivity : FlutterActivity() {
                     val todaySpent = call.argument<String>("todaySpent")
                     val quickButtons = call.argument<List<Map<String, Any>>>("quickButtons")
                     val lastCheckIn = call.argument<Number>("lastCheckIn")?.toLong()
-                    updateWidgetData(balance, streak, isWinterChecked, lastCheckIn, accountName, todaySpent, quickButtons)
+                    val free = call.argument<Number>("free")?.toLong()
+                    val until = call.argument<Number>("until")?.toLong()
+                    updateWidgetData(balance, streak, isWinterChecked, lastCheckIn, accountName, todaySpent, quickButtons, free, until)
                     result.success(true)
                 }
                 "requestNotificationPermission" -> {
@@ -358,7 +360,9 @@ class MainActivity : FlutterActivity() {
         lastCheckIn: Long? = null,
         accountName: String? = null,
         todaySpent: String? = null,
-        quickButtons: List<Map<String, Any>>? = null
+        quickButtons: List<Map<String, Any>>? = null,
+        free: Long? = null,
+        until: Long? = null
     ) {
         try {
             val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -375,6 +379,10 @@ class MainActivity : FlutterActivity() {
                     lastCheckIn?.let { WidgetStore.dayNumber(it) } ?: -1L
                 )
 
+            if (free != null && until != null) {
+                editor.putLong("flutter.${WidgetStore.KEY_FREE}", free)
+                editor.putLong("flutter.${WidgetStore.KEY_UNTIL}", until)
+            }
             if (!accountName.isNullOrEmpty()) {
                 editor.putString("flutter.arc_widget_account_name", accountName)
                 editor.putString("arc_widget_account_name", accountName)
@@ -415,6 +423,7 @@ class MainActivity : FlutterActivity() {
                     "finance" -> ComponentName(this, ArcFinanceWidgetProvider::class.java)
                     "capy" -> ComponentName(this, ArcCapyWidgetProvider::class.java)
                     "mini" -> ComponentName(this, ArcMiniWidgetProvider::class.java)
+                    "daily" -> ComponentName(this, ArcDailyWidgetProvider::class.java)
                     "quick" -> ComponentName(this, ArcQuickWidgetProvider::class.java)
                     else -> ComponentName(this, ArcWinterWidgetProvider::class.java)
                 }

@@ -26,6 +26,9 @@ class TransactionTile extends StatelessWidget {
   /// Shows the date instead of the time, for lists not grouped by day.
   final bool showDate;
 
+  /// Offers to make one transfer of this and its other half.
+  final VoidCallback? onJoin;
+
   const TransactionTile({
     super.key,
     required this.transaction,
@@ -41,6 +44,7 @@ class TransactionTile extends StatelessWidget {
     this.onCommentChanged,
     this.onPhotoChanged,
     this.showDate = true,
+    this.onJoin,
   });
 
   @override
@@ -55,7 +59,7 @@ class TransactionTile extends StatelessWidget {
         ? AppColors.textPrimary
         : isIncome
             ? AppColors.income
-            : AppColors.iosBlue;
+            : AppColors.textPrimary;
 
     final canDelete = onDelete != null;
     final canDuplicate = onDuplicate != null;
@@ -194,6 +198,21 @@ class TransactionTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (onJoin != null)
+                      InkWell(
+                        onTap: onJoin,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text(
+                            'Это перевод между своими счетами?',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                        ),
+                      ),
                     if (transaction.comment case final comment?)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
@@ -231,8 +250,8 @@ class TransactionTile extends StatelessWidget {
                 children: [
                   Text(
                     CurrencyFormatter.shown(
-                      isIncome ? transaction.amount : -transaction.amount,
-                      showSign: true,
+                      isExpense ? -transaction.amount : transaction.amount,
+                      showSign: isExpense || isIncome,
                     ),
                     style: TextStyle(
                       fontSize: 15,

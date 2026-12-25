@@ -45,6 +45,23 @@ class TransactionGroup extends StatelessWidget {
       );
   }
 
+  void _join(BuildContext context, Transaction tx, Transaction other) {
+    HapticFeedback.mediumImpact();
+    controller.joinAsTransfer(tx, other);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Теперь это перевод: не трата и не доход'),
+          action: SnackBarAction(
+            label: 'Вернуть',
+            onPressed: () => controller.splitTransfer(tx, other),
+          ),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+  }
+
   void _repeat(BuildContext context, Transaction tx, String bankName) {
     controller.duplicateTransaction(tx);
     TransactionSuccessOverlay.show(
@@ -53,6 +70,7 @@ class TransactionGroup extends StatelessWidget {
       amount: tx.amount,
       bankName: bankName,
       isIncome: tx.type == TransactionType.income,
+      isTransfer: tx.type == TransactionType.transfer,
     );
   }
 
@@ -65,10 +83,12 @@ class TransactionGroup extends StatelessWidget {
 
   Widget _buildTile(BuildContext context, Transaction tx) {
     final account = controller.getAccountById(tx.accountId);
+    final other = controller.counterpartOf(tx);
     return TransactionTile(
       key: ValueKey(tx.id),
       transaction: tx,
       category: controller.getCategoryById(tx.categoryId),
+      onJoin: other == null ? null : () => _join(context, tx, other),
       account: account,
       showDate: showDate,
       onDelete: () => _archive(context, tx),

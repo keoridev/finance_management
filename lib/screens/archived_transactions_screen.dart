@@ -309,9 +309,13 @@ class ArchivedTransactionsScreen extends StatelessWidget {
 
                 // Amount
                 Text(
-                  '${isExpense ? "−" : "+"}${CurrencyFormatter.format(tx.amount)}',
+                  '${tx.type == TransactionType.transfer ? "" : isExpense ? "−" : "+"}${CurrencyFormatter.format(tx.amount)}',
                   style: TextStyle(
-                    color: isExpense ? AppColors.expense : AppColors.income,
+                    color: switch (tx.type) {
+                      TransactionType.expense => AppColors.expense,
+                      TransactionType.income => AppColors.income,
+                      TransactionType.transfer => AppColors.textPrimary,
+                    },
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                   ),

@@ -89,7 +89,7 @@ class _IphoneReadingGuideState extends State<IphoneReadingGuide> {
                       fontSize: 17,
                       height: 1.3,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.accentText,
+                      color: AppColors.secondaryText,
                     ),
                   ),
                 ),

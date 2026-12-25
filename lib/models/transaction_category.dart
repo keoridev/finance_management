@@ -17,6 +17,16 @@ class TransactionCategory {
     required this.type,
   });
 
+  /// Of transfers between the person's own accounts. Not in the lists: it is
+  /// neither spending nor income.
+  static const TransactionCategory transfer = TransactionCategory(
+    id: 'cat_transfer',
+    name: 'Между счетами',
+    icon: Icons.swap_horiz_rounded,
+    color: AppColors.catTransport,
+    type: TransactionType.transfer,
+  );
+
   static List<TransactionCategory> defaultCategories = [
     // Расходы
     TransactionCategory(

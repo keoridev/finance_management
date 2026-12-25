@@ -12,6 +12,7 @@ import 'widget_installation_guide_modal.dart';
 enum _HomeWidget {
   finance('finance', 'Баланс', '4×2', true),
   mini('mini', 'Мини', '2×2', false),
+  daily('daily', 'Можно в день', '2×2', false),
   winter('winter', 'Winter Arc', '2×2', false),
   quick('quick', 'Быстрые траты', '4×2', true),
   capy('capy', 'Капибара', '2×2', false);
@@ -81,6 +82,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                   child: switch (_selected) {
                     _HomeWidget.finance => _buildBalance(isWide: true),
                     _HomeWidget.mini => _buildBalance(isWide: false),
+                    _HomeWidget.daily => _buildDaily(),
                     _HomeWidget.winter => _buildWinter(),
                     _HomeWidget.quick => _buildQuick(),
                     _HomeWidget.capy => _buildCapybara(),
@@ -185,6 +187,41 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDaily() {
+    final allowance = widget.controller.widgetAllowance;
+    return ColoredBox(
+      color: _green,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _text('Можно в день', 13, _onHoney),
+                  _text(CurrencyFormatter.format(allowance.perDay), 28, _onHoney, isBold: true),
+                  Text(
+                    allowance.perDay == 0
+                        ? 'Свободных денег до конца месяца нет'
+                        : allowance.daysLeft == 1
+                        ? 'Последний день месяца'
+                        : 'До конца месяца ${allowance.daysLeft}\u00A0${plural(allowance.daysLeft, 'день', 'дня', 'дней')}',
+                    style: const TextStyle(fontSize: 13, color: _onHoney),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const FeltOrnament(color: Color(0xFF4F9A66), height: 16),
+          const SizedBox(height: 10),
         ],
       ),
     );

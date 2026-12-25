@@ -178,6 +178,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         accountName: widget.controller.activeAccountLabel,
         todaySpent: widget.controller.todaySpentLabel,
         quickButtons: widget.controller.quickButtonsForWidget,
+        allowance: widget.controller.widgetAllowance,
       );
     }
 

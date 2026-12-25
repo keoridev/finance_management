@@ -84,6 +84,7 @@ final class BankTextTests: XCTestCase {
   }
 
   /// The whole way: letters drawn on a picture, read by the phone.
+  @available(iOS 15.0, *)
   func testAPictureOfAReceipt() throws {
     for isDark in [false, true] {
       let data = picture(isDark: isDark)

@@ -29,8 +29,9 @@ class AppTheme {
       colorScheme: (AppColors.isDark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(
         primary: AppColors.primary,
         onPrimary: AppColors.onHoney,
-        secondary: AppColors.warning,
-        secondaryContainer: AppColors.surfaceElevated,
+        secondary: AppColors.secondary,
+        onSecondary: AppColors.onHoney,
+        secondaryContainer: AppColors.secondarySoft,
         onSecondaryContainer: AppColors.textPrimary,
         outline: AppColors.surfaceElevated,
         surface: AppColors.surface,
@@ -71,7 +72,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.accentText,
+          foregroundColor: AppColors.secondaryText,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           textStyle: const TextStyle(
             fontFamily: 'GolosText',

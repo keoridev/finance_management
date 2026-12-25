@@ -16,7 +16,7 @@ class DailyAllowanceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isShort = allowance.free <= 0;
     return Material(
-      color: AppColors.surface,
+      color: AppColors.secondarySoft,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -28,7 +28,7 @@ class DailyAllowanceRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   isShort ? 'На платежи до конца месяца не хватает' : 'Можно тратить в день',
-                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 14, color: AppColors.textLight),
                 ),
               ),
               const SizedBox(width: 10),
@@ -37,7 +37,7 @@ class DailyAllowanceRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: isShort ? AppColors.expense : AppColors.textPrimary,
+                  color: isShort ? AppColors.expense : AppColors.secondaryText,
                 ),
               ),
             ],

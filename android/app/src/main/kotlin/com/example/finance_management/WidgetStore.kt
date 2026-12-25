@@ -36,6 +36,14 @@ class WidgetStore(context: Context, private val today: Long = dayNumber()) {
             return if (boolean("arc_widget_winter_checked")) today else -1L
         }
 
+    /** With today; null when the app has not counted this month yet. */
+    val daysLeft: Int?
+        get() = (long(KEY_UNTIL, -1L) - today + 1).takeIf { it in 1..31 }?.toInt()
+
+    /** Counted from today's date: right also on days when the app is not opened. */
+    val perDay: Long
+        get() = daysLeft?.let { long(KEY_FREE, 0L).coerceAtLeast(0) / it } ?: 0
+
     /** Whether the day [daysAgo] days before today belongs to the current streak. */
     fun isStreakDay(daysAgo: Int): Boolean {
         val last = lastCheckIn
@@ -58,6 +66,8 @@ class WidgetStore(context: Context, private val today: Long = dayNumber()) {
 
     companion object {
         const val KEY_DAY = "arc_widget_day"
+        const val KEY_FREE = "arc_widget_free"
+        const val KEY_UNTIL = "arc_widget_until"
         const val KEY_LAST_CHECK_IN = "arc_widget_last_check_in_day"
 
         private const val DAY_MS = 24 * 60 * 60 * 1000L
@@ -109,6 +119,7 @@ class WidgetStore(context: Context, private val today: Long = dayNumber()) {
         fun updateAll(context: Context) {
             forEachWidget(context, ArcFinanceWidgetProvider::class.java, ArcFinanceWidgetProvider::updateAppWidget)
             forEachWidget(context, ArcMiniWidgetProvider::class.java, ArcMiniWidgetProvider::updateAppWidget)
+            forEachWidget(context, ArcDailyWidgetProvider::class.java, ArcDailyWidgetProvider::updateAppWidget)
             forEachWidget(context, ArcQuickWidgetProvider::class.java, ArcQuickWidgetProvider::updateAppWidget)
             forEachWidget(context, ArcWinterWidgetProvider::class.java, ArcWinterWidgetProvider::updateAppWidget)
             forEachWidget(context, ArcCapyWidgetProvider::class.java, ArcCapyWidgetProvider::updateAppWidget)

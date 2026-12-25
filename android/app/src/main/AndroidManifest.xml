@@ -103,6 +103,19 @@
                 android:resource="@xml/arc_mini_widget_info" />
         </receiver>
 
+        <!-- Native Android Launcher Home Screen Widget: 2x2 Daily allowance -->
+        <receiver
+            android:name=".ArcDailyWidgetProvider"
+            android:label="@string/widget_daily_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/arc_daily_widget_info" />
+        </receiver>
+
         <!-- Native Android Launcher Home Screen Widget: Quick 1-Tap Payment Buttons -->
         <receiver
             android:name=".ArcQuickWidgetProvider"

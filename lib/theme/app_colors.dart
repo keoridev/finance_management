@@ -12,6 +12,14 @@ enum AppAccent {
   final Color color;
   final Color shade;
   const AppAccent(this.title, this.color, this.shade);
+
+  /// The second colour until the person chooses another.
+  AppAccent get pair => switch (this) {
+    honey || rose => water,
+    water => honey,
+    felt => lavender,
+    lavender => felt,
+  };
 }
 
 /// The background of the app.
@@ -31,6 +39,7 @@ class AppColors {
   /// Both are set by AppearanceSettings.
   static bool isDark = true;
   static AppAccent accent = AppAccent.honey;
+  static AppAccent second = AppAccent.water;
 
   static Color _pick(int light, int dark) => Color(isDark ? dark : light);
 
@@ -68,6 +77,12 @@ class AppColors {
   static Color get primary => accent.color;
   static Color get primaryShade => accent.shade;
   static Color get accentText => ink(accent.color);
+
+  // The second colour: links, hints and quiet fills next to the accent
+  static Color get secondary => second.color;
+  static Color get secondaryText => ink(second.color);
+  static Color get secondarySoft =>
+      Color.alphaBlend(second.color.withValues(alpha: isDark ? 0.18 : 0.14), background);
 
   /// Text and icons on the accent.
   static const Color onHoney = Color(0xFF1A1F1D);

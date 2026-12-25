@@ -49,6 +49,19 @@ void main() {
     expect(settings.order[2], HomeBlock.shortcuts);
   });
 
+  test('the second colour follows the first until it is chosen', () async {
+    for (final accent in AppAccent.values) {
+      settings.setAccent(accent);
+      expect(AppColors.second, accent.pair);
+      expect(accent.pair, isNot(accent));
+    }
+    settings.setSecond(AppAccent.rose);
+    settings.setAccent(AppAccent.honey);
+    await pumpEventQueue();
+    await settings.load();
+    expect(AppColors.secondary, AppAccent.rose.color);
+  });
+
   test('text is readable on both grounds', () {
     double contrast(Color a, Color b) {
       final x = a.computeLuminance() + 0.05, y = b.computeLuminance() + 0.05;
@@ -61,6 +74,8 @@ void main() {
         settings.setAccent(accent);
         expect(contrast(AppColors.accentText, AppColors.background), greaterThan(4.5));
         expect(contrast(AppColors.onHoney, AppColors.primary), greaterThan(4.5));
+        settings.setSecond(accent);
+        expect(contrast(AppColors.secondaryText, AppColors.secondarySoft), greaterThan(4.5));
       }
       for (final color in [
         AppColors.textPrimary, AppColors.textSecondary, AppColors.textMuted,

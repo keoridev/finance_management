@@ -3,6 +3,7 @@ import ImageIO
 import Vision
 
 /// Reads the letters of a picture on the phone itself. Nothing is sent anywhere.
+@available(iOS 15.0, *)
 enum ScreenReader {
   static func lines(in data: Data) throws -> [TextLine] {
     let request = VNRecognizeTextRequest()
