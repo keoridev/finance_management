@@ -102,6 +102,13 @@ class AppearanceScreen extends StatelessWidget {
                   subtitle: tr('Горы, озеро, жайлоо или ночь, наряд и ваше имя'),
                   onTap: () => DressSheet.show(context),
                 ),
+                SurfaceRow.toggle(
+                  icon: Icons.celebration_outlined,
+                  title: tr('Праздничные темы'),
+                  subtitle: tr('Новый год с 20 декабря по 8 января, Нооруз с 14 по 24 марта'),
+                  value: settings.hasHolidays,
+                  onChanged: settings.setHolidays,
+                ),
               ],
             ),
             const AppIconPicker(),

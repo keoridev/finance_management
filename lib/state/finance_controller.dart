@@ -31,6 +31,8 @@ import '../services/storage_service.dart';
 import '../services/subscription_finder.dart';
 import '../services/widget_launch_service.dart';
 import '../utils/formatters.dart';
+import '../widgets/capybara.dart';
+import 'appearance_settings.dart';
 import 'debt_book.dart';
 import '../l10n/tr.dart';
 
@@ -112,6 +114,17 @@ class FinanceController extends ChangeNotifier {
 
   /// What the capybara has to play. The one who shows it empties it.
   final ValueNotifier<CapybaraReaction?> reaction = ValueNotifier(null);
+
+  /// What the capybara has just been given to wear. Emptied in the same way.
+  final ValueNotifier<CapybaraItem?> gift = ValueNotifier(null);
+
+  void _giveClothes() {
+    final given = AppearanceSettings.instance.reach(
+      calmDays: _noSpendStreak,
+      hasFullGoal: _savingsGoals.any((g) => g.targetAmount > 0 && g.currentAmount >= g.targetAmount),
+    );
+    if (given.isNotEmpty) gift.value = given.first;
+  }
 
   FinanceController() {
     _initData();
@@ -2031,6 +2044,7 @@ class FinanceController extends ChangeNotifier {
     } catch (_) {}
 
     _isStorageLoaded = true;
+    _giveClothes();
     paymentWarnings.update(_recurringPayments, _accounts);
     notifyListeners();
 
@@ -2580,6 +2594,7 @@ class FinanceController extends ChangeNotifier {
     }
 
     Future<void> executeSave() async {
+      _giveClothes();
       paymentWarnings.update(_recurringPayments, _accounts);
       try {
         final saved = StorageService.saveAll(

@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../l10n/tr.dart';
+import '../models/holiday.dart';
 import 'felt_ornament.dart';
+import 'holiday_garland.dart';
 
 /// The land behind the capybara.
 enum Scenery {
@@ -40,19 +42,23 @@ class SceneryView extends StatelessWidget {
   /// Where the land begins, from the top.
   final double horizon;
 
-  const SceneryView({super.key, required this.scene, this.horizon = 0.8});
+  /// Snow for New Year, tulips for Nooruz.
+  final Holiday? holiday;
+
+  const SceneryView({super.key, required this.scene, this.horizon = 0.8, this.holiday});
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(size: Size.infinite, painter: _SceneryPainter(scene, horizon)),
+    child: CustomPaint(size: Size.infinite, painter: _SceneryPainter(scene, horizon, holiday)),
   );
 }
 
 class _SceneryPainter extends CustomPainter {
   final Scenery scene;
   final double horizon;
+  final Holiday? holiday;
 
-  const _SceneryPainter(this.scene, this.horizon);
+  const _SceneryPainter(this.scene, this.horizon, this.holiday);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -109,6 +115,54 @@ class _SceneryPainter extends CustomPainter {
         _hill(canvas, size, ground, const Color(0xFF29405A), 0.12, 0.3);
     }
     canvas.drawRect(Rect.fromLTRB(0, ground, size.width, size.height), Paint()..color = scene.land);
+    switch (holiday) {
+      case Holiday.newYear:
+        _snow(canvas, size, ground);
+      case Holiday.nooruz:
+        _tulips(canvas, size, ground);
+      case null:
+    }
+  }
+
+  /// Lies in drifts and falls in large flakes.
+  void _snow(Canvas canvas, Size size, double ground) {
+    final snow = Paint()..color = scene == Scenery.night ? const Color(0xFFD5DEEF) : const Color(0xFFFFFFFF);
+    final drift = Path()..moveTo(0, size.height);
+    const waves = 5;
+    final step = size.width / waves;
+    drift.lineTo(0, ground);
+    for (var i = 0; i < waves; i++) {
+      drift.relativeQuadraticBezierTo(step / 2, i.isEven ? -9 : 5, step, 0);
+    }
+    canvas.drawPath(
+      drift
+        ..lineTo(size.width, size.height)
+        ..close(),
+      snow,
+    );
+    final random = math.Random(12);
+    for (var i = 0; i < 46; i++) {
+      canvas.drawCircle(
+        Offset(random.nextDouble() * size.width, random.nextDouble() * ground),
+        1.2 + random.nextDouble() * 2,
+        snow,
+      );
+    }
+  }
+
+  /// On both sides, not in front of the capybara.
+  void _tulips(Canvas canvas, Size size, double ground) {
+    final random = math.Random(3);
+    for (var i = 0; i < 14; i++) {
+      final side = i.isEven ? random.nextDouble() * 0.27 : 0.73 + random.nextDouble() * 0.27;
+      paintTulip(
+        canvas,
+        Offset(size.width * side, ground + (size.height - ground) * (0.1 + 0.5 * i / 14)),
+        size.height * (0.13 + random.nextDouble() * 0.05),
+        tulipColors[random.nextInt(3)],
+        lean: (random.nextDouble() - 0.5) * 0.2,
+      );
+    }
   }
 
   void _sun(Canvas canvas, Offset at, Color color) => canvas.drawCircle(at, 22, Paint()..color = color);
@@ -202,5 +256,5 @@ class _SceneryPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SceneryPainter old) => old.scene != scene || old.horizon != horizon;
+  bool shouldRepaint(_SceneryPainter old) => old.scene != scene || old.horizon != horizon || old.holiday != holiday;
 }

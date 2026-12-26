@@ -14,11 +14,13 @@ import '../services/clipboard_parser_service.dart';
 import '../services/geoshame_service.dart';
 import '../services/mbank_parser_service.dart';
 import '../services/widget_launch_service.dart';
+import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/add_transaction_modal.dart';
+import '../widgets/capybara.dart';
 import '../widgets/capybara_reaction_stage.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/ios_push_banner.dart';
@@ -197,10 +199,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     _wasStorageLoaded = widget.controller.isStorageLoaded;
     widget.controller.addListener(_onControllerChanged);
     widget.controller.reaction.addListener(_onReaction);
+    widget.controller.gift.addListener(_onGift);
     GeoshameService.init();
 
     // Process any background MBank notifications, scraped balances, and clipboard expenses
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onGift();
       _importAndBackUp();
       _checkAndImportPendingScrapedBalances();
       _openShared();
@@ -403,6 +407,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     _permissionTimer?.cancel();
     widget.controller.removeListener(_onControllerChanged);
     widget.controller.reaction.removeListener(_onReaction);
+    widget.controller.gift.removeListener(_onGift);
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     _tab.dispose();
@@ -427,6 +432,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       );
     });
     WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  /// New clothes for the capybara, ready to put on.
+  void _onGift() {
+    final item = widget.controller.gift.value;
+    if (item == null || !mounted) return;
+    widget.controller.gift.value = null;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 7),
+        content: Text(
+          item == CapybaraItem.tebetey
+              ? tr('30 дней без лишних трат. У капибары теперь есть тебетей.')
+              : tr('Копилка собрана. У капибары теперь есть чапан.'),
+        ),
+        action: SnackBarAction(
+          label: tr('Надеть'),
+          onPressed: () {
+            final settings = AppearanceSettings.instance;
+            if (!settings.clothes.contains(item)) settings.toggleItem(item);
+            _switchTab(3);
+          },
+        ),
+      ),
+    );
   }
 
   static const double _dockHeight = 64;

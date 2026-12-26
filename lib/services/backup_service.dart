@@ -70,6 +70,9 @@ class BackupService extends ChangeNotifier {
     'arc_scene',
     'arc_clothes',
     'arc_person_name',
+    AppearanceSettings.earnedKey,
+    AppearanceSettings.holidaysKey,
+    AppearanceSettings.ownColorKey,
   ];
 
   int _every = 0;

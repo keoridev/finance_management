@@ -40,7 +40,7 @@ class _DressSheetState extends State<DressSheet> {
     height: height,
     child: Stack(
       children: [
-        Positioned.fill(child: SceneryView(scene: scene, horizon: 0.84)),
+        Positioned.fill(child: SceneryView(scene: scene, horizon: 0.84, holiday: _settings.holiday)),
         Positioned(
           left: 0,
           right: 0,
@@ -56,18 +56,22 @@ class _DressSheetState extends State<DressSheet> {
     required bool isSelected,
     required VoidCallback onTap,
     required Widget child,
+    bool isOpen = true,
   }) => Expanded(
     child: Semantics(
       button: true,
+      enabled: isOpen,
       selected: isSelected,
       label: title,
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
+        onTap: isOpen
+            ? () {
+                HapticFeedback.selectionClick();
+                onTap();
+              }
+            : null,
         child: Column(
           children: [
             Container(
@@ -78,7 +82,21 @@ class _DressSheetState extends State<DressSheet> {
                   width: isSelected ? 3 : 1,
                 ),
               ),
-              child: ClipRRect(borderRadius: BorderRadius.circular(16), child: child),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: isOpen
+                    ? child
+                    : Stack(
+                        alignment: Alignment.topRight,
+                        children: [
+                          Opacity(opacity: 0.45, child: child),
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+              ),
             ),
             const SizedBox(height: 5),
             FittedBox(
@@ -129,23 +147,38 @@ class _DressSheetState extends State<DressSheet> {
           const SizedBox(height: 18),
           Text(tr('Что надеть'), style: header),
           const SizedBox(height: 10),
-          Row(
-            spacing: 8,
-            children: [
-              for (final item in CapybaraItem.values)
-                _choice(
-                  title: item.title,
-                  isSelected: _settings.clothes.contains(item),
-                  onTap: () => _settings.toggleItem(item),
-                  child: ColoredBox(
-                    color: AppColors.surface,
-                    child: Center(
-                      child: Padding(padding: const EdgeInsets.only(top: 8), child: _capybara({item}, 62)),
+          for (final row in [CapybaraItem.values.take(3), CapybaraItem.values.skip(3)]) ...[
+            Row(
+              spacing: 8,
+              children: [
+                for (final item in row)
+                  _choice(
+                    title: item.title,
+                    isSelected: _settings.clothes.contains(item),
+                    isOpen: _settings.isOpen(item),
+                    onTap: () => _settings.toggleItem(item),
+                    child: ColoredBox(
+                      color: AppColors.surface,
+                      child: Center(
+                        child: Padding(padding: const EdgeInsets.only(top: 10), child: _capybara({item}, 76)),
+                      ),
                     ),
                   ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          for (final item in CapybaraItem.values)
+            if (!_settings.isOpen(item))
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  item == CapybaraItem.tebetey
+                      ? tr('Тебетей появится после 30 дней без лишних трат. Сейчас дней: {0}.', [_settings.calmDays])
+                      : tr('Чапан появится, когда соберётся копилка.'),
+                  style: TextStyle(fontSize: 14, height: 1.35, color: AppColors.textSecondary),
                 ),
-            ],
-          ),
+              ),
           const SizedBox(height: 18),
           Text(tr('Как вас называть'), style: header),
           const SizedBox(height: 8),

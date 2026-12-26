@@ -11,12 +11,20 @@ enum CapybaraItem {
   mandarin('Мандарин', isOnHead: true),
   kalpak('Калпак', isOnHead: true),
   glasses('Очки'),
-  scarf('Шарф');
+  scarf('Шарф'),
+  tebetey('Тебетей', isOnHead: true, isEarned: true),
+  chapan('Чапан', isEarned: true);
+
+  /// Without extra spending, for the tebetey.
+  static const int tebeteyDays = 30;
 
   final String _title;
   final bool isOnHead;
+
+  /// Given for something, unlike the rest.
+  final bool isEarned;
   String get title => tr(_title);
-  const CapybaraItem(this._title, {this.isOnHead = false});
+  const CapybaraItem(this._title, {this.isOnHead = false, this.isEarned = false});
 }
 
 /// The capybara, cut out of flat pieces like felt appliqué, with a ram's-horn
@@ -196,6 +204,7 @@ class _CapybaraPainter extends CustomPainter {
       );
     }
     canvas.drawPath(_leg, fill..color = _legColor);
+    if (clothes.contains(CapybaraItem.chapan)) _paintChapan(canvas);
     canvas.drawPath(_muzzle, fill..color = _darkColor);
     canvas.drawLine(
       const Offset(104.5, 33),
@@ -207,6 +216,7 @@ class _CapybaraPainter extends CustomPainter {
     _paintEye(canvas);
     if (clothes.contains(CapybaraItem.glasses)) _paintGlasses(canvas);
     if (clothes.contains(CapybaraItem.kalpak)) _paintKalpak(canvas);
+    if (clothes.contains(CapybaraItem.tebetey)) _paintTebetey(canvas);
 
     if (bubble > 0) {
       final radius = 1 + bubble * 6.5;
@@ -258,6 +268,102 @@ class _CapybaraPainter extends CustomPainter {
       ..drawLine(const Offset(60.6, 78), const Offset(73.6, 81), stripe)
       ..drawLine(const Offset(59.8, 83), const Offset(72.8, 86), stripe)
       ..drawPath(_scarf, fill..color = AppColors.primary);
+  }
+
+  static const _velvet = Color(0xFF34466E);
+  static const _gold = Color(0xFFF0B04A);
+
+  /// A velvet robe with a golden border and horns sewn on the back.
+  static final _chapan = Path.combine(
+    PathOperation.intersect,
+    _fur,
+    Path()
+      ..moveTo(47, 30)
+      ..quadraticBezierTo(66, 58, 100, 66)
+      ..lineTo(100, 95)
+      ..lineTo(0, 95)
+      ..lineTo(0, 30)
+      ..close(),
+  );
+
+  void _paintChapan(Canvas canvas) {
+    canvas
+      ..drawPath(_chapan, Paint()..color = _velvet)
+      ..save()
+      ..clipPath(_chapan)
+      ..drawLine(const Offset(0, 92.5), const Offset(100, 92.5), _stroke(4, _gold))
+      ..drawPath(
+        Path()
+          ..moveTo(46, 31.5)
+          ..quadraticBezierTo(65, 60, 100, 68),
+        _stroke(4, _gold),
+      )
+      // The sleeve
+      ..drawPath(
+        Path()
+          ..moveTo(68, 96)
+          ..cubicTo(67, 82, 70, 74, 80, 73),
+        _stroke(1.6, const Color(0xFF5D71A0)),
+      );
+    final thread = _stroke(2.4, _gold);
+    for (final side in const [-1.0, 1.0]) {
+      canvas
+        ..save()
+        ..translate(40, 82)
+        ..scale(side, 1)
+        ..drawPath(
+          spiralPath(
+            center: const Offset(9, -13),
+            radius: 5.6,
+            turns: 1.15,
+            from: Path()
+              ..moveTo(0, 2)
+              ..quadraticBezierTo(0, -9, 3.4, -13),
+          ),
+          thread,
+        )
+        ..restore();
+    }
+    canvas.restore();
+  }
+
+  /// The winter hat: a velvet crown in a wide ring of fur.
+  static final _crown = Path()
+    ..moveTo(66, 20)
+    ..cubicTo(66, 7, 74, 1, 82.5, 1)
+    ..cubicTo(91, 1, 99, 7, 99.5, 19)
+    ..close();
+
+  void _paintTebetey(Canvas canvas) {
+    canvas
+      ..drawPath(_crown, Paint()..color = const Color(0xFFB4362B))
+      ..save()
+      ..clipPath(_crown);
+    final seam = _stroke(1.5, _gold);
+    for (final x in const [-11.0, 0.0, 11.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(82.5, 1)
+          ..quadraticBezierTo(82.5 + x * 1.1, 6, 82.5 + x * 1.15, 22),
+        seam,
+      );
+    }
+    canvas
+      ..restore()
+      ..drawCircle(const Offset(82.5, 1), 2.2, Paint()..color = _gold);
+    // Tufts of fur along a slightly bent line
+    final fur = Paint()..color = const Color(0xFF3B2B24);
+    final tips = Paint()..color = const Color(0xFF6B5245);
+    for (var i = 0; i <= 8; i++) {
+      final t = i / 8;
+      final at = Offset(63.5 + t * 39, 22 + math.sin(t * math.pi) * 2.6 + t * 1.2);
+      canvas.drawOval(Rect.fromCenter(center: at, width: 9.4, height: 13), fur);
+    }
+    for (var i = 0; i <= 7; i++) {
+      final t = (i + 0.5) / 8;
+      final at = Offset(63.5 + t * 39, 19.6 + math.sin(t * math.pi) * 2.6 + t * 1.2);
+      canvas.drawLine(at, at + const Offset(-0.8, 5), _stroke(1.5, tips.color));
+    }
   }
 
   void _paintGlasses(Canvas canvas) {

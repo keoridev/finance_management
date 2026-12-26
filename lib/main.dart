@@ -61,6 +61,11 @@ class _FinanceAppState extends State<FinanceApp> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) AppearanceSettings.instance.dayChanged();
+  }
+
+  @override
   void didChangePlatformBrightness() => AppearanceSettings.instance.phoneBrightnessChanged();
 
   /// Colours and sums are read directly by the widgets, so all of them are

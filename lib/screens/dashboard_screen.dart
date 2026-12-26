@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/debt.dart';
 import '../state/appearance_settings.dart';
+import '../widgets/holiday_garland.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
@@ -130,6 +131,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           children: [
+            if (AppearanceSettings.instance.holiday case final holiday?) ...[
+              if (holiday.isNow)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    holiday.greeting,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                  ),
+                ),
+              HolidayGarland(holiday: holiday),
+              const SizedBox(height: 10),
+            ],
             BalanceCard(
                 title: widget.controller.activeAccountLabel,
                 totalBalance: widget.controller.activeBalance,

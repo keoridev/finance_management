@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/holiday.dart';
 import '../theme/app_colors.dart';
+import '../utils/clock.dart';
 import '../utils/formatters.dart';
 import '../l10n/tr.dart';
 import '../widgets/capybara.dart';
@@ -37,6 +39,9 @@ class AppearanceSettings extends ChangeNotifier {
   static const _sceneKey = 'arc_scene';
   static const _clothesKey = 'arc_clothes';
   static const _nameKey = 'arc_person_name';
+  static const earnedKey = 'arc_earned';
+  static const holidaysKey = 'arc_holidays';
+  static const ownColorKey = 'arc_holiday_own_color';
   static const Set<HomeBlock> _hiddenByDefault = {
     HomeBlock.limits,
     HomeBlock.goals,
@@ -53,15 +58,46 @@ class AppearanceSettings extends ChangeNotifier {
   Set<HomeBlock> _hidden = _hiddenByDefault;
 
   AppGround get ground => _ground;
-  AppAccent get accent => _accent;
-  AppAccent get second => _second ?? _accent.pair;
+  AppAccent get accent => _hasHolidayColors ? holiday!.accent : _accent;
+  AppAccent get second => _hasHolidayColors ? holiday!.second : _second ?? _accent.pair;
   bool get showTyiyn => _showTyiyn;
   bool get areSumsHidden => _areSumsHidden;
   AppLanguage get language => _language;
 
   Scenery _scene = Scenery.mountains;
   Set<CapybaraItem> _clothes = const {CapybaraItem.mandarin};
+  Set<CapybaraItem> _earned = const {};
+  int _calmDays = 0;
   String _name = '';
+
+  bool _hasHolidays = true;
+
+  /// The holiday during which the person has chosen a colour of their own.
+  String _ownColorIn = '';
+  Holiday? _shownHoliday;
+
+  bool get hasHolidays => _hasHolidays;
+
+  /// What to dress the app up for today.
+  Holiday? get holiday => _hasHolidays ? Holiday.on(Clock.now()) : null;
+
+  /// New Year takes the end of one year and the beginning of the next.
+  String get _holidayName {
+    final now = Clock.now();
+    return '${holiday?.name}${now.month == 12 ? now.year + 1 : now.year}';
+  }
+
+  bool get _hasHolidayColors => holiday != null && _ownColorIn != _holidayName;
+
+  void setHolidays(bool value) {
+    _hasHolidays = value;
+    _changed();
+  }
+
+  /// The app was opened again, maybe on another day.
+  void dayChanged() {
+    if (holiday != _shownHoliday) _apply();
+  }
 
   /// What is behind the capybara in the profile, and what it wears.
   Scenery get scene => _scene;
@@ -75,8 +111,29 @@ class AppearanceSettings extends ChangeNotifier {
     _changed();
   }
 
+  bool isOpen(CapybaraItem item) => !item.isEarned || _earned.contains(item);
+
+  /// How many days in a row there was no extra spending.
+  int get calmDays => _calmDays;
+
+  /// Tells what the person has reached and gives out the clothes for it. What is
+  /// earned stays, also when the days start anew. Returns the new ones.
+  List<CapybaraItem> reach({required int calmDays, required bool hasFullGoal}) {
+    _calmDays = calmDays;
+    final now = [
+      if (calmDays >= CapybaraItem.tebeteyDays) CapybaraItem.tebetey,
+      if (hasFullGoal) CapybaraItem.chapan,
+    ].where((item) => !_earned.contains(item)).toList();
+    if (now.isNotEmpty) {
+      _earned = {..._earned, ...now};
+      _changed();
+    }
+    return now;
+  }
+
   /// Puts it on or takes it off. There is one place on the head.
   void toggleItem(CapybaraItem item) {
+    if (!isOpen(item)) return;
     if (_clothes.contains(item)) {
       _clothes = {..._clothes}..remove(item);
     } else {
@@ -107,7 +164,10 @@ class AppearanceSettings extends ChangeNotifier {
     _scene = Scenery.values.asNameMap()[prefs.getString(_sceneKey)] ?? Scenery.mountains;
     final items = CapybaraItem.values.asNameMap();
     _clothes = {for (final name in prefs.getStringList(_clothesKey) ?? ['mandarin']) ?items[name]};
+    _earned = {for (final name in prefs.getStringList(earnedKey) ?? <String>[]) ?items[name]};
     _name = prefs.getString(_nameKey) ?? '';
+    _hasHolidays = prefs.getBool(holidaysKey) ?? true;
+    _ownColorIn = prefs.getString(ownColorKey) ?? '';
     final byName = HomeBlock.values.asNameMap();
     final saved = [for (final name in prefs.getStringList(_orderKey) ?? <String>[]) ?byName[name]];
     // A part added by a newer version goes to the end.
@@ -140,11 +200,17 @@ class AppearanceSettings extends ChangeNotifier {
   }
 
   void setAccent(AppAccent value) {
+    if (_hasHolidayColors) _ownColorIn = _holidayName;
     _accent = value;
     _changed();
   }
 
   void setSecond(AppAccent value) {
+    if (_hasHolidayColors) {
+      // The main colour stays as it is seen now.
+      _accent = accent;
+      _ownColorIn = _holidayName;
+    }
     _second = value;
     _changed();
   }
@@ -179,7 +245,8 @@ class AppearanceSettings extends ChangeNotifier {
       AppGround.system =>
         WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark,
     };
-    AppColors.accent = _accent;
+    _shownHoliday = holiday;
+    AppColors.accent = accent;
     AppColors.second = second;
     AppLanguage.current = _language;
     CurrencyFormatter.showTyiyn = _showTyiyn;
@@ -198,7 +265,10 @@ class AppearanceSettings extends ChangeNotifier {
     await prefs.setString(_languageKey, _language.name);
     await prefs.setString(_sceneKey, _scene.name);
     await prefs.setStringList(_clothesKey, [for (final c in _clothes) c.name]);
+    await prefs.setStringList(earnedKey, [for (final c in _earned) c.name]);
     await prefs.setString(_nameKey, _name);
+    await prefs.setBool(holidaysKey, _hasHolidays);
+    await prefs.setString(ownColorKey, _ownColorIn);
     await prefs.setStringList(_orderKey, [for (final b in _order) b.name]);
     await prefs.setStringList(_hiddenKey, [for (final b in _hidden) b.name]);
   }

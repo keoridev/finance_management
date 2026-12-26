@@ -239,7 +239,7 @@ class _Hero extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: SceneryView(scene: scene, horizon: 1 - _land / height),
+                child: SceneryView(scene: scene, horizon: 1 - _land / height, holiday: settings.holiday),
               ),
               Positioned(
                 left: 0,
