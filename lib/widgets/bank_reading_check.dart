@@ -5,6 +5,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'glass_container.dart';
 import 'surface_list.dart';
+import '../l10n/tr.dart';
 
 /// Tells for every bank whether its screens are being read and, if not, why.
 class BankReadingCheck extends StatelessWidget {
@@ -38,31 +39,31 @@ class BankReadingCheck extends StatelessWidget {
   static String? explainState(String state) => switch (state) {
     'on' => null,
     'stuck' =>
-      'Доступ включён, но Android не запустил чтение. Выключите ARC Finance '
-          'в специальных возможностях и включите снова.',
+      tr('Доступ включён, но Android не запустил чтение. Выключите ARC Finance '
+          'в специальных возможностях и включите снова.'),
     _ =>
-      'Чтение экрана выключено. Если переключатель в настройках серый, '
+      tr('Чтение экрана выключено. Если переключатель в настройках серый, '
           'откройте «О приложении» ARC Finance, нажмите три точки вверху и '
-          'выберите «Разрешить ограниченные настройки».',
+          'выберите «Разрешить ограниченные настройки».'),
   };
 
   /// What happened with the screens of one bank, newest first.
   static String explainBank(List<Map<String, dynamic>> screens) {
     if (screens.isEmpty) {
-      return 'Экран ещё не видели. Откройте банк, подождите пару секунд на '
-          'главном экране и вернитесь сюда.';
+      return tr('Экран ещё не видели. Откройте банк, подождите пару секунд на '
+          'главном экране и вернитесь сюда.');
     }
     // The way back to the app may pass other screens of the bank.
     final last = screens.firstWhere((e) => e['result'] == 'balance', orElse: () => screens.first);
     return switch (last['result']) {
-      'balance' => 'Баланс прочитан.',
-      'receipt' => 'Прочитан чек. Для баланса откройте главный экран банка.',
-      'hidden' => 'Суммы скрыты. Покажите баланс в самом банке, обычно это значок глаза.',
+      'balance' => tr('Баланс прочитан.'),
+      'receipt' => tr('Прочитан чек. Для баланса откройте главный экран банка.'),
+      'hidden' => tr('Суммы скрыты. Покажите баланс в самом банке, обычно это значок глаза.'),
       'empty' =>
-        'Банк закрыл этот экран от других приложений, прочитать его нельзя. '
-            'Впишите баланс один раз: дальше его меняют уведомления банка и ваши записи.',
-      'no_balance' => 'Экран прочитан, но где на нём баланс, непонятно. Покажите сами.',
-      _ => 'Экран прочитан, но это не похоже на главный. Если это был он, покажите, где баланс.',
+        tr('Банк закрыл этот экран от других приложений, прочитать его нельзя. '
+            'Впишите баланс один раз: дальше его меняют уведомления банка и ваши записи.'),
+      'no_balance' => tr('Экран прочитан, но где на нём баланс, непонятно. Покажите сами.'),
+      _ => tr('Экран прочитан, но это не похоже на главный. Если это был он, покажите, где баланс.'),
     };
   }
 
@@ -84,15 +85,15 @@ class BankReadingCheck extends StatelessWidget {
     final screen = screens.firstWhere((e) => placesOf(e).isNotEmpty);
     final place = await SheetFrame.show<(String, String, String)>(
       context,
-      title: 'Где баланс $bank?',
+      title: tr('Где баланс {0}?', [bank]),
       child: Builder(
         builder: (sheet) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Это суммы с последнего экрана банка по порядку, сверху вниз. Вместо цифр '
+              tr('Это суммы с последнего экрана банка по порядку, сверху вниз. Вместо цифр '
               'нули: сами суммы приложение здесь не хранит. Нажмите ту, что стоит на '
-              'месте баланса.',
+              'месте баланса.'),
               style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 12),
@@ -137,8 +138,8 @@ class BankReadingCheck extends StatelessWidget {
       SnackBar(
         content: Text(
           isSaved
-              ? 'Запомнили. Откройте $bank ещё раз, баланс обновится'
-              : 'Не удалось запомнить. Попробуйте ещё раз',
+              ? tr('Запомнили. Откройте {0} ещё раз, баланс обновится', [bank])
+              : tr('Не удалось запомнить. Попробуйте ещё раз'),
         ),
       ),
     );
@@ -153,7 +154,7 @@ class BankReadingCheck extends StatelessWidget {
   );
 
   static String report(String state, List<Map<String, dynamic>> log) => [
-    'Чтение экрана: $state',
+    tr('Чтение экрана: {0}', [state]),
     for (final e in log) ...[
       '',
       '${e['bank']} (${e['package']}): ${e['result']}',
@@ -166,14 +167,14 @@ class BankReadingCheck extends StatelessWidget {
     return showDialog<void>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Отчёт о чтении'),
+        title: Text(tr('Отчёт о чтении')),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Все цифры заменены нулями. Имена и названия остались: проверьте текст, '
-                'прежде чем отправлять.',
+                tr('Все цифры заменены нулями. Имена и названия остались: проверьте текст, '
+                'прежде чем отправлять.'),
                 style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
@@ -184,17 +185,17 @@ class BankReadingCheck extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(),
-            child: const Text('Закрыть'),
+            child: Text(tr('Закрыть')),
           ),
           TextButton(
             onPressed: () {
               Clipboard.setData(ClipboardData(text: text));
               Navigator.of(dialog).pop();
               ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                const SnackBar(content: Text('Отчёт скопирован')),
+                SnackBar(content: Text(tr('Отчёт скопирован'))),
               );
             },
-            child: const Text('Скопировать'),
+            child: Text(tr('Скопировать')),
           ),
         ],
       ),
@@ -213,7 +214,7 @@ class BankReadingCheck extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Что прочитано',
+            tr('Что прочитано'),
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
           ),
           if (problem != null) ...[
@@ -232,7 +233,7 @@ class BankReadingCheck extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(padding: EdgeInsets.zero),
               onPressed: () => _showReport(context),
-              child: const Text('Посмотреть отчёт'),
+              child: Text(tr('Посмотреть отчёт')),
             ),
         ],
       ),
@@ -281,13 +282,13 @@ class BankReadingCheck extends StatelessWidget {
                 TextButton(
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),
                   onPressed: () => _teach(context, bank, screens),
-                  child: Text(isRead ? 'Баланс неверный' : 'Показать, где баланс'),
+                  child: Text(isRead ? tr('Баланс неверный') : tr('Показать, где баланс')),
                 ),
               if (!isRead && onEnterBalance != null)
                 TextButton(
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),
                   onPressed: () => onEnterBalance!(bank),
-                  child: const Text('Вписать баланс'),
+                  child: Text(tr('Вписать баланс')),
                 ),
               if (isTaught)
                 TextButton(
@@ -296,7 +297,7 @@ class BankReadingCheck extends StatelessWidget {
                     await WidgetLaunchService.forgetBalance(bank);
                     onChanged?.call();
                   },
-                  child: const Text('Забыть моё место'),
+                  child: Text(tr('Забыть моё место')),
                 ),
             ],
           ),

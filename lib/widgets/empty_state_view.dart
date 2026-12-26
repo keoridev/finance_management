@@ -13,8 +13,8 @@ class EmptyStateView extends StatelessWidget {
   const EmptyStateView({
     super.key,
     this.icon = Icons.auto_awesome_rounded,
-    this.title = 'Пока чисто, как в коде после рефакторинга',
-    this.subtitle = 'Кошелек отдыхает, баланс под контролем',
+    required this.title,
+    required this.subtitle,
     this.actionLabel,
     this.onAction,
   });

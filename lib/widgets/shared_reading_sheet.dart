@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'surface_list.dart';
 import 'transaction_success_overlay.dart';
+import '../l10n/tr.dart';
 
 /// What was found in a shared receipt or screenshot, to check before writing
 /// it down. Nothing is recorded without the person.
@@ -27,7 +28,7 @@ class SharedReadingSheet extends StatefulWidget {
     Map<String, dynamic> reading,
   ) => SheetFrame.show<void>(
     context,
-    title: 'Что нашлось',
+    title: tr('Что нашлось'),
     child: SharedReadingSheet(controller: controller, reading: reading),
   );
 
@@ -89,7 +90,7 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
   Widget build(BuildContext context) {
     if (_text.trim().isEmpty) {
       return _note(
-        'На картинке не нашлось текста. Пришлите чек или скриншот целиком, без обрезки и размытия.',
+        tr('На картинке не нашлось текста. Пришлите чек или скриншот целиком, без обрезки и размытия.'),
       );
     }
     if (widget.reading['isBalance'] == true) return _buildBalances();
@@ -120,7 +121,7 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _note('Это баланс, а не покупка. К какому счёту он относится?'),
+        _note(tr('Это баланс, а не покупка. К какому счёту он относится?')),
         const SizedBox(height: 12),
         Text(
           CurrencyFormatter.format(balance),
@@ -135,7 +136,7 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
             widget.controller.updateAccountBalance(_accountId, balance);
             Navigator.of(context).pop();
           },
-          child: const Text('Обновить баланс'),
+          child: Text(tr('Обновить баланс')),
         ),
       ],
     );
@@ -147,6 +148,7 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
     final categories = widget.controller.categories.where((c) => c.type == type).toList();
     final guessed = _categoryId ?? parsed?.categoryId;
     final categoryId = categories.any((c) => c.id == guessed) ? guessed! : categories.first.id;
+    // Russian, because debts are matched by it; translated when shown.
     final title = parsed?.title ?? (_isIncome ? 'Поступление' : 'Платёж');
     final entered = _entered;
     final candidates = [
@@ -162,11 +164,11 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onChanged: (_) => setState(() {}),
           style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-          decoration: const InputDecoration(hintText: 'Сумма', suffixText: 'сом'),
+          decoration: InputDecoration(hintText: tr('Сумма'), suffixText: 'сом'),
         ),
         if (_found == null && candidates.isNotEmpty) ...[
           const SizedBox(height: 10),
-          _note('Не уверен, какая сумма верная. Выберите:'),
+          _note(tr('Не уверен, какая сумма верная. Выберите:')),
           Wrap(
             spacing: 8,
             children: [
@@ -180,22 +182,22 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
         ],
         if (currency != null && currency != 'KGS') ...[
           const SizedBox(height: 8),
-          _note('В чеке сумма в $currency. Впишите, сколько списалось в сомах.'),
+          _note(tr('В чеке сумма в {0}. Впишите, сколько списалось в сомах.', [currency])),
         ],
         if (entered != null && widget.controller.looksRecorded(entered, type)) ...[
           const SizedBox(height: 10),
           Text(
-            'Такая сумма уже записана за последние сутки. Проверьте, не тот ли это платёж.',
+            tr('Такая сумма уже записана за последние сутки. Проверьте, не тот ли это платёж.'),
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.expense),
           ),
         ],
         const SizedBox(height: 14),
-        Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        Text(tr(title), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           children: [
-            for (final (income, label) in const [(false, 'Расход'), (true, 'Доход')])
+            for (final (income, label) in [(false, tr('Расход')), (true, tr('Доход'))])
               ChoiceChip(
                 label: Text(label),
                 selected: _isIncome == income,
@@ -207,7 +209,7 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
           ],
         ),
         const SizedBox(height: 10),
-        _note('Категория'),
+        _note(tr('Категория')),
         Wrap(
           spacing: 8,
           children: [
@@ -220,12 +222,12 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
           ],
         ),
         const SizedBox(height: 10),
-        _note('Счёт'),
+        _note(tr('Счёт')),
         _accountChips(),
         const SizedBox(height: 20),
         ElevatedButton(
           onPressed: entered == null ? null : () => _save(title, entered, categoryId),
-          child: Text(_isIncome ? 'Записать доход' : 'Записать расход'),
+          child: Text(_isIncome ? tr('Записать доход') : tr('Записать расход')),
         ),
       ],
     );

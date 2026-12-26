@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/shared_reading_sheet.dart';
+import '../l10n/tr.dart';
 
 /// The operations of a statement, to look through before they are written down.
 class StatementScreen extends StatefulWidget {
@@ -48,7 +49,7 @@ class StatementScreen extends StatefulWidget {
     final messenger = ScaffoldMessenger.of(context);
     messenger.showSnackBar(
       SnackBar(
-        content: Text(isPicked ? 'Читаю выписку…' : 'Читаю файл…'),
+        content: Text(isPicked ? tr('Читаю выписку…') : tr('Читаю файл…')),
         // Every page of a scanned statement takes seconds.
         duration: const Duration(minutes: 3),
       ),
@@ -65,10 +66,10 @@ class StatementScreen extends StatefulWidget {
         SnackBar(
           content: Text(
             isLocked
-                ? 'Файл закрыт паролем. Откройте его, сохраните без пароля и отправьте ещё раз.'
+                ? tr('Файл закрыт паролем. Откройте его, сохраните без пароля и отправьте ещё раз.')
                 : isPicked
-                ? 'Не получилось прочитать этот файл. Нужна выписка в PDF.'
-                : 'Не получилось прочитать. Попробуйте скриншот чека или выписку в PDF.',
+                ? tr('Не получилось прочитать этот файл. Нужна выписка в PDF.')
+                : tr('Не получилось прочитать. Попробуйте скриншот чека или выписку в PDF.'),
           ),
         ),
       );
@@ -172,23 +173,23 @@ class _StatementScreenState extends State<StatementScreen> {
     Navigator.of(context).pop();
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Записано: ${_count(ids.length)}'),
+        content: Text(tr('Записано: {0}', [_count(ids.length)])),
         duration: const Duration(seconds: 8),
         action: SnackBarAction(
-          label: 'Отменить',
+          label: tr('Отменить'),
           onPressed: () => _controller.undoStatement(ids, accountId: accountId, balance: before),
         ),
       ),
     );
   }
 
-  static String _count(int n) => '$n ${plural(n, 'операция', 'операции', 'операций')}';
+  static String _count(int n) => '$n ${plural(n, tr('операция'), tr('операции'), tr('операций'))}';
 
   @override
   Widget build(BuildContext context) {
     final hasUnsure = _rows.any((r) => !r.isSignKnown);
     return GlassBackgroundScaffold(
-      appBar: AppBar(title: const Text('Выписка')),
+      appBar: AppBar(title: Text(tr('Выписка'))),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 580),
@@ -211,7 +212,7 @@ class _StatementScreenState extends State<StatementScreen> {
                     child: ElevatedButton(
                       onPressed: _chosen.isEmpty || _rate == null ? null : _save,
                       child: Text(
-                        _chosen.isEmpty ? 'Всё уже записано' : 'Записать: ${_count(_chosen.length)}',
+                        _chosen.isEmpty ? tr('Всё уже записано') : tr('Записать: {0}', [_count(_chosen.length)]),
                       ),
                     ),
                   ),
@@ -245,7 +246,7 @@ class _StatementScreenState extends State<StatementScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${_statement.bank?.name ?? 'Банк не указан'}, '
+          '${_statement.bank?.name ?? tr('Банк не указан')}, '
           '${AppDateFormatter.formatDay(from)} – ${AppDateFormatter.formatDay(to)}',
           style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
         ),
@@ -254,36 +255,36 @@ class _StatementScreenState extends State<StatementScreen> {
           spacing: 28,
           runSpacing: 10,
           children: [
-            _total('Потрачено', expense, AppColors.textPrimary),
-            _total('Пришло', income, AppColors.income),
+            _total(tr('Потрачено'), expense, AppColors.textPrimary),
+            _total(tr('Пришло'), income, AppColors.income),
           ],
         ),
         if (_statement.addsUp == true)
-          _note('Сходится с остатком на конец периода: ${_money(_statement.closing!)}.'),
+          _note(tr('Сходится с остатком на конец периода: {0}.', [_money(_statement.closing!)])),
         if (_statement.addsUp == false)
           _note(
-            'Операции не сходятся с остатком в выписке. Возможно, прочитались не все строки: '
-            'сравните список с файлом.',
+            tr('Операции не сходятся с остатком в выписке. Возможно, прочитались не все строки: '
+            'сравните список с файлом.'),
             color: AppColors.expense,
           ),
         if (_rate == null)
           _note(
-            'Счёт в ${_statement.currency}, а курса пока нет. Обновите курсы в настройках и откройте выписку снова.',
+            tr('Счёт в {0}, а курса пока нет. Обновите курсы в настройках и откройте выписку снова.', [_statement.currency]),
             color: AppColors.expense,
           )
         else if (_statement.currency != 'KGS')
-          _note('Суммы запишутся в сомах по курсу НБКР: ${CurrencyFormatter.format(_rate, withDecimals: true)}.'),
+          _note(tr('Суммы запишутся в сомах по курсу НБКР: {0}.', [CurrencyFormatter.format(_rate, withDecimals: true)])),
         if (hasUnsure)
           _note(
-            'У части операций не указано, расход это или приход. Проверьте знак, его можно поменять касанием суммы.',
+            tr('У части операций не указано, расход это или приход. Проверьте знак, его можно поменять касанием суммы.'),
           ),
         if (_recorded.isNotEmpty)
           _note(
-            '${_count(_recorded.length)} уже ${plural(_recorded.length, 'записана', 'записаны', 'записаны')}, '
-            '${_recorded.length == 1 ? 'с неё' : 'с них'} снята отметка.',
+            tr('{0} уже {1}, '
+            '{2} снята отметка.', [_count(_recorded.length), plural(_recorded.length, tr('записана'), tr('записаны'), tr('записаны')), _recorded.length == 1 ? tr('с неё') : tr('с них')]),
           ),
         const SizedBox(height: 16),
-        Text('Счёт', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+        Text(tr('Счёт'), style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
         Wrap(
           spacing: 8,
           runSpacing: 4,
@@ -307,17 +308,17 @@ class _StatementScreenState extends State<StatementScreen> {
             value: _setsBalance,
             onChanged: (on) => setState(() => _setsBalance = on),
             title: Text(
-              'Поставить остаток ${_money(closing)}',
+              tr('Поставить остаток {0}', [_money(closing)]),
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
             ),
             subtitle: Text(
-              'Сейчас на счёте ${CurrencyFormatter.balance(_controller.getAccountById(_accountId)!.balance)}. '
-              'Операции из выписки баланс не меняют.',
+              tr('Сейчас на счёте {0}. '
+              'Операции из выписки баланс не меняют.', [CurrencyFormatter.balance(_controller.getAccountById(_accountId)!.balance)]),
               style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.textSecondary),
             ),
           )
         else
-          _note('Баланс счёта не изменится: эти операции в нём уже учтены.'),
+          _note(tr('Баланс счёта не изменится: эти операции в нём уже учтены.')),
         const SizedBox(height: 12),
       ],
     );
@@ -376,7 +377,7 @@ class _StatementScreenState extends State<StatementScreen> {
                       const SizedBox(height: 2),
                       Text(
                         '${AppDateFormatter.formatDay(row.date)}, '
-                        '${_recorded.contains(i) ? 'уже записано' : category?.name ?? 'Прочее'}',
+                        '${_recorded.contains(i) ? tr('уже записано') : category?.name ?? tr('Прочее')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: AppColors.textSecondary),

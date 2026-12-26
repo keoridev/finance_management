@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'photo_attachment.dart';
 import 'split_bill_sheet.dart';
+import '../l10n/tr.dart';
 
 /// Saves the photo at the path, or removes it for null. Returns whether it
 /// worked and the path of the photo shown from now on.
@@ -102,7 +103,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           : '−'}${CurrencyFormatter.format(_transaction.amount)}';
 
   String get _date =>
-      '${AppDateFormatter.formatFullDate(_transaction.date)} в ${AppDateFormatter.formatTime(_transaction.date)}';
+      tr('{0} в {1}', [AppDateFormatter.formatFullDate(_transaction.date), AppDateFormatter.formatTime(_transaction.date)]);
 
   @override
   void dispose() {
@@ -130,12 +131,12 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   void _saveAmount() {
     final amount = double.tryParse(_amountController.text.replaceAll(',', '.'));
     if (amount == null || amount <= 0) {
-      setState(() => _error = 'Введите сумму больше нуля');
+      setState(() => _error = tr('Введите сумму больше нуля'));
       return;
     }
     if (amount != _transaction.amount) {
       if (!widget.onAmountChanged!(amount)) {
-        setState(() => _error = 'Операция уже удалена, изменить её нельзя');
+        setState(() => _error = tr('Операция уже удалена, изменить её нельзя'));
         return;
       }
       HapticFeedback.mediumImpact();
@@ -153,11 +154,11 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
       ClipboardData(
         text: [
           _transaction.title,
-          'Сумма: $_signedAmount',
-          'Дата: $_date',
-          if (widget.account != null) 'Счёт: ${widget.account!.bankName}',
-          if (_category != null) 'Категория: ${_category!.name}',
-          if (_transaction.comment != null) 'Комментарий: ${_transaction.comment}',
+          tr('Сумма: {0}', [_signedAmount]),
+          tr('Дата: {0}', [_date]),
+          if (widget.account != null) tr('Счёт: {0}', [widget.account!.bankName]),
+          if (_category != null) tr('Категория: {0}', [_category!.name]),
+          if (_transaction.comment != null) tr('Комментарий: {0}', [_transaction.comment]),
         ].join('\n'),
       ),
     );
@@ -196,7 +197,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                 ),
                 const SizedBox(height: 22),
                 Text(
-                  _transaction.title,
+                  tr(_transaction.title),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -208,11 +209,11 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                 SizedBox(height: _isEditing ? 16 : 6),
                 if (_isEditing) _buildAmountField() else _buildAmount(),
                 const SizedBox(height: 20),
-                _buildRow('Дата', _date),
-                _buildRow('Счёт', widget.account?.bankName ?? 'Счёт удалён'),
+                _buildRow(tr('Дата'), _date),
+                _buildRow(tr('Счёт'), widget.account?.bankName ?? tr('Счёт удалён')),
                 _buildCategory(),
                 _buildComment(),
-                if (note != null && note.isNotEmpty) _buildRow('Источник', note),
+                if (note != null && note.isNotEmpty) _buildRow(tr('Источник'), note),
                 if (widget.onPhotoChanged != null) ...[
                   const SizedBox(height: 10),
                   PhotoAttachment(
@@ -236,7 +237,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
     final (isDone, path) = await widget.onPhotoChanged!(source);
     if (!isDone) {
       messenger?.showSnackBar(
-        const SnackBar(content: Text('Фото не сохранилось. Проверьте, есть ли место на телефоне')),
+        SnackBar(content: Text(tr('Фото не сохранилось. Проверьте, есть ли место на телефоне'))),
       );
     }
     if (mounted) setState(() => _photoPath = path);
@@ -261,7 +262,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   Widget _buildComment() {
     final comment = _transaction.comment;
     if (widget.onCommentChanged == null) {
-      return comment == null ? const SizedBox.shrink() : _buildRow('Комментарий', comment);
+      return comment == null ? const SizedBox.shrink() : _buildRow(tr('Комментарий'), comment);
     }
     if (_isWriting) {
       return Padding(
@@ -277,9 +278,9 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           textCapitalization: TextCapitalization.sentences,
           style: TextStyle(fontSize: 15, color: AppColors.textPrimary),
           decoration: InputDecoration(
-            labelText: 'Комментарий',
+            labelText: tr('Комментарий'),
             suffixIcon: IconButton(
-              tooltip: 'Сохранить комментарий',
+              tooltip: tr('Сохранить комментарий'),
               icon: Icon(Icons.check_rounded, color: AppColors.accentText),
               onPressed: _saveComment,
             ),
@@ -293,10 +294,10 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
         onTap: _startWriting,
         child: Row(
           children: [
-            Expanded(child: _buildRow('Комментарий', comment ?? 'Нет')),
+            Expanded(child: _buildRow(tr('Комментарий'), comment ?? tr('Нет'))),
             const SizedBox(width: 10),
             Text(
-              comment == null ? 'Написать' : 'Исправить',
+              comment == null ? tr('Написать') : tr('Исправить'),
               style: TextStyle(fontSize: 14, color: AppColors.accentText),
             ),
           ],
@@ -318,7 +319,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   }
 
   Widget _buildCategory() {
-    final row = _buildRow('Категория', _category?.name ?? 'Без категории');
+    final row = _buildRow(tr('Категория'), _category?.name ?? tr('Без категории'));
     if (widget.onCategoryChanged == null || widget.categories.isEmpty) return row;
 
     return Column(
@@ -332,7 +333,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
               children: [
                 Expanded(child: row),
                 Text(
-                  _isChoosingCategory ? 'Скрыть' : 'Изменить',
+                  _isChoosingCategory ? tr('Скрыть') : tr('Изменить'),
                   style: TextStyle(fontSize: 14, color: AppColors.accentText),
                 ),
               ],
@@ -343,7 +344,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           Padding(
             padding: EdgeInsets.only(top: 4, bottom: 10),
             child: Text(
-              'Следующие операции с этим названием попадут туда же',
+              tr('Следующие операции с этим названием попадут туда же'),
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
           ),
@@ -409,7 +410,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
         color: AppColors.textPrimary,
       ),
       decoration: InputDecoration(
-        labelText: 'Новая сумма',
+        labelText: tr('Новая сумма'),
         suffixText: CurrencyFormatter.defaultCurrency,
         errorText: _error,
       ),
@@ -431,12 +432,12 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
         ? OutlinedButton(
             onPressed: () => setState(() => _isEditing = false),
             style: outlined,
-            child: const Text('Отмена'),
+            child: Text(tr('Отмена')),
           )
         : OutlinedButton(
             onPressed: _copy,
             style: outlined,
-            child: Text(_isCopied ? 'Скопировано' : 'Скопировать'),
+            child: Text(_isCopied ? tr('Скопировано') : tr('Скопировать')),
           );
     if (widget.onAmountChanged == null) return secondary;
 
@@ -449,7 +450,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
             onPressed: _isEditing ? _saveAmount : _startEditing,
             style: filled,
             child: FittedBox(
-              child: Text(_isEditing ? 'Сохранить' : 'Изменить сумму'),
+              child: Text(_isEditing ? tr('Сохранить') : tr('Изменить сумму')),
             ),
           ),
         ),
@@ -469,7 +470,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
             onDebts: widget.onDebts,
           ),
           icon: const Icon(Icons.group_outlined, size: 20),
-          label: const Text('Разделить с друзьями'),
+          label: Text(tr('Разделить с друзьями')),
         ),
       ],
     );

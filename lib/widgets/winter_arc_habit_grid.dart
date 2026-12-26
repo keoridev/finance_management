@@ -4,6 +4,7 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'glass_container.dart';
+import '../l10n/tr.dart';
 
 /// Ninety days without impulse purchases, one square a day.
 class WinterArcHabitGrid extends StatelessWidget {
@@ -46,8 +47,8 @@ class WinterArcHabitGrid extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Цель — $_days дней без импульсивных трат. '
-            '${shields > 0 ? 'В запасе $shields ${plural(shields, 'щит', 'щита', 'щитов')}.' : ''}',
+            tr('Цель — {0} дней без импульсивных трат. '
+            '{1}', [_days, shields > 0 ? tr('В запасе {0} {1}.', [shields, plural(shields, tr('щит'), tr('щита'), tr('щитов'))]) : '']),
             style: TextStyle(
               fontSize: 13,
               height: 1.4,
@@ -86,14 +87,14 @@ class WinterArcHabitGrid extends StatelessWidget {
               disabledBackgroundColor: AppColors.surfaceElevated,
               disabledForegroundColor: AppColors.textSecondary,
             ),
-            child: Text(isChecked ? 'День отмечен' : 'Отметить день'),
+            child: Text(isChecked ? tr('День отмечен') : tr('Отметить день')),
           ),
           TextButton(
             onPressed: streak == 0 ? null : () => _confirmReset(context),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.textSecondary,
             ),
-            child: const Text('Начать заново'),
+            child: Text(tr('Начать заново')),
           ),
         ],
       ),
@@ -121,12 +122,12 @@ class WinterArcHabitGrid extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Начать серию заново?'),
-        content: const Text('Счётчик дней вернётся к нулю. Щиты останутся.'),
+        title: Text(tr('Начать серию заново?')),
+        content: Text(tr('Счётчик дней вернётся к нулю. Щиты останутся.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Отмена'),
+            child: Text(tr('Отмена')),
           ),
           TextButton(
             onPressed: () {
@@ -134,7 +135,7 @@ class WinterArcHabitGrid extends StatelessWidget {
               controller.resetWinterStreak();
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.expense),
-            child: const Text('Начать заново'),
+            child: Text(tr('Начать заново')),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/tr.dart';
 import '../models/daily_allowance.dart';
 import '../models/quick_payment_shortcut.dart';
 import '../models/transaction_type.dart';
@@ -199,8 +200,8 @@ class WidgetLaunchService {
         'streak': streak,
         'isWinterChecked': isWinterChecked,
         'lastCheckIn': lastWinterCheckIn?.millisecondsSinceEpoch,
-        'accountName': accountName ?? 'Все счета',
-        'todaySpent': todaySpent ?? 'Сегодня без трат',
+        'accountName': accountName ?? tr('Общий баланс'),
+        'todaySpent': todaySpent ?? tr('Сегодня без трат'),
         if (allowance != null) ...{'free': allowance.free.floor(), 'until': _dayNumber(allowance.until), 'toSalary': allowance.isToSalary},
         if (quickButtons != null)
           'quickButtons': quickButtons.take(4).map((b) => {
@@ -262,8 +263,8 @@ class WidgetLaunchService {
   /// Opens the speech window of the phone. Null when it was closed; throws when
   /// there is none.
   static Future<String?> listen() => _channel.invokeMethod<String>('listen', {
-    'language': 'ru-RU',
-    'prompt': 'Например: такси 200',
+    'language': AppLanguage.current == AppLanguage.ky ? 'ky-KG' : 'ru-RU',
+    'prompt': tr('Например: такси 200'),
   });
 
   /// One reminder at the given moment. It survives a restart of the phone. A tap

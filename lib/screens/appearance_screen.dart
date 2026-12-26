@@ -5,6 +5,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/surface_list.dart';
+import '../l10n/tr.dart';
 
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key});
@@ -14,7 +15,7 @@ class AppearanceScreen extends StatelessWidget {
     final settings = AppearanceSettings.instance;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Оформление')),
+      appBar: AppBar(title: Text(tr('Оформление'))),
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => ListView(
@@ -22,14 +23,14 @@ class AppearanceScreen extends StatelessWidget {
           children: [
             // An example, not the money of the person.
             BalanceCard(
-              title: 'Так будет выглядеть баланс',
+              title: tr('Так будет выглядеть баланс'),
               totalBalance: 12345.67,
               periodIncome: 5000,
               periodExpense: 820.5,
-              periodLabel: 'Пример',
+              periodLabel: tr('Пример'),
             ),
             const SizedBox(height: 24),
-            _header('Фон'),
+            _header(tr('Фон')),
             const SizedBox(height: 10),
             SegmentedButton<AppGround>(
               showSelectedIcon: false,
@@ -50,7 +51,7 @@ class AppearanceScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            _header('Цвет'),
+            _header(tr('Цвет')),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -68,10 +69,10 @@ class AppearanceScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            _header('Второй цвет'),
+            _header(tr('Второй цвет')),
             const SizedBox(height: 4),
             Text(
-              'Для ссылок и подсказок рядом с основным.',
+              tr('Для ссылок и подсказок рядом с основным.'),
               style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 12),
@@ -91,26 +92,26 @@ class AppearanceScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 24),
-            _header('Суммы'),
+            _header(tr('Суммы')),
             const SizedBox(height: 8),
             SurfaceList(
               children: [
                 SurfaceRow.toggle(
                   icon: Icons.toll_rounded,
-                  title: 'Показывать тыйыны',
+                  title: tr('Показывать тыйыны'),
                   subtitle: settings.showTyiyn
-                      ? 'Суммы видны точно: ${CurrencyFormatter.format(820.5)}'
-                      : 'Тыйыны скрыты, но считаются: ${CurrencyFormatter.format(820.5)}',
+                      ? tr('Суммы видны точно: {0}', [CurrencyFormatter.format(820.5)])
+                      : tr('Тыйыны скрыты, но считаются: {0}', [CurrencyFormatter.format(820.5)]),
                   value: settings.showTyiyn,
                   onChanged: settings.setShowTyiyn,
                 ),
               ],
             ),
             const SizedBox(height: 24),
-            _header('Главный экран'),
+            _header(tr('Главный экран')),
             const SizedBox(height: 4),
             Text(
-              'Включите нужное и перетащите за полоски справа.',
+              tr('Включите нужное и перетащите за полоски справа.'),
               style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 10),
@@ -156,7 +157,7 @@ class AppearanceScreen extends StatelessWidget {
                                 child: Icon(
                                   Icons.drag_handle_rounded,
                                   color: AppColors.textSecondary,
-                                  semanticLabel: 'Переместить: ${block.title}',
+                                  semanticLabel: tr('Переместить: {0}', [block.title]),
                                 ),
                               ),
                             ),

@@ -120,10 +120,10 @@ class TransactionDeduplicationManager private constructor(private val context: C
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val channel = NotificationChannel(
                     NOTIFICATION_CHANNEL_ID,
-                    "ARC Finance Уведомления",
+                    context.tr("ARC Finance Уведомления"),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Автоматический шлюз банковских операций"
+                    description = context.tr("Автоматический шлюз банковских операций")
                     enableVibration(true)
                 }
                 notificationManager.createNotificationChannel(channel)
@@ -144,7 +144,7 @@ class TransactionDeduplicationManager private constructor(private val context: C
             val number = if (tx.amount == Math.floor(tx.amount)) "${tx.amount.toLong()}" else String.format(Locale.US, "%.2f", tx.amount)
             val currency = if (tx.currency == "KGS") "сом" else tx.currency
             val titleText = "${if (tx.isIncome) "+" else "−"}$number $currency"
-            val bodyText = listOfNotNull(tx.merchant, tx.bank).joinToString(", ").ifEmpty { "Операция записана" }
+            val bodyText = listOfNotNull(tx.merchant, tx.bank).joinToString(", ").ifEmpty { context.tr("Операция записана") }
 
             val builder = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_capybara)

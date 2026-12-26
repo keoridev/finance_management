@@ -42,6 +42,8 @@ class ArcFinanceWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_balance_label, store.accountName)
             views.setTextViewText(R.id.widget_balance, store.balance)
             views.setTextViewText(R.id.widget_today_info, store.todaySpent)
+            views.setTextViewText(R.id.widget_btn_expense, context.tr("Расход"))
+            views.setTextViewText(R.id.widget_btn_income, context.tr("Доход"))
 
             views.setOnClickPendingIntent(R.id.widget_root, WidgetStore.openApp(context, 0))
             views.setOnClickPendingIntent(

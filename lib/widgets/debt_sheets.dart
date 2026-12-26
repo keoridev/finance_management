@@ -6,6 +6,7 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'surface_list.dart';
+import '../l10n/tr.dart';
 
 double? _sumIn(TextEditingController field) {
   final value = double.tryParse(field.text.replaceAll(RegExp(r'\s'), '').replaceAll(',', '.'));
@@ -38,7 +39,7 @@ class _AccountChoice extends StatelessWidget {
       spacing: 8,
       runSpacing: 4,
       children: [
-        for (final (id, name) in [(null, 'Уже записано'), for (final a in controller.accounts) (a.id, a.name)])
+        for (final (id, name) in [(null, tr('Уже записано')), for (final a in controller.accounts) (a.id, a.name)])
           ChoiceChip(
             label: Text(name),
             selected: selected == id,
@@ -59,7 +60,7 @@ class AddDebtSheet extends StatefulWidget {
   static Future<void> show(BuildContext context, FinanceController controller, {Debt? debt}) =>
       SheetFrame.show<void>(
         context,
-        title: debt == null ? 'Новый долг' : 'Изменить долг',
+        title: debt == null ? tr('Новый долг') : tr('Изменить долг'),
         child: AddDebtSheet(controller: controller, debt: debt),
       );
 
@@ -142,7 +143,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
           Wrap(
             spacing: 8,
             children: [
-              for (final (isMine, label) in const [(false, 'Мне должны'), (true, 'Мой долг')])
+              for (final (isMine, label) in [(false, tr('Мне должны')), (true, tr('Мой долг'))])
                 ChoiceChip(
                   label: Text(label),
                   selected: _isMine == isMine,
@@ -157,7 +158,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
           inputFormatters: [_sumOnly],
           onChanged: (_) => setState(() {}),
           style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-          decoration: const InputDecoration(hintText: 'Сумма', suffixText: 'сом'),
+          decoration: InputDecoration(hintText: tr('Сумма'), suffixText: 'сом'),
         ),
         const SizedBox(height: 10),
         TextField(
@@ -165,26 +166,26 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
           textCapitalization: TextCapitalization.words,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: _isMine ? 'Кому, как в переводах банка' : 'Кто, как в переводах банка',
+            hintText: _isMine ? tr('Кому, как в переводах банка') : tr('Кто, как в переводах банка'),
           ),
         ),
         const SizedBox(height: 10),
         TextField(
           controller: _note,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'За что, если нужно'),
+          decoration: InputDecoration(hintText: tr('За что, если нужно')),
         ),
-        _label('Вернуть'),
+        _label(tr('Вернуть')),
         Wrap(
           spacing: 8,
           runSpacing: 4,
           children: [
-            ChoiceChip(label: const Text('Без срока'), selected: due == null, onSelected: (_) => _setDue(null)),
-            ChoiceChip(label: const Text('Через неделю'), selected: due == week, onSelected: (_) => _setDue(week)),
-            ChoiceChip(label: const Text('Через месяц'), selected: due == month, onSelected: (_) => _setDue(month)),
+            ChoiceChip(label: Text(tr('Без срока')), selected: due == null, onSelected: (_) => _setDue(null)),
+            ChoiceChip(label: Text(tr('Через неделю')), selected: due == week, onSelected: (_) => _setDue(week)),
+            ChoiceChip(label: Text(tr('Через месяц')), selected: due == month, onSelected: (_) => _setDue(month)),
             ChoiceChip(
               label: Text(
-                due == null || due == week || due == month ? 'Другой день' : AppDateFormatter.formatDay(due),
+                due == null || due == week || due == month ? tr('Другой день') : AppDateFormatter.formatDay(due),
               ),
               selected: due != null && due != week && due != month,
               onSelected: (_) => _pickDue(),
@@ -192,7 +193,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
           ],
         ),
         if (widget.debt == null) ...[
-          _label(_isMine ? 'На какой счёт пришли деньги' : 'С какого счёта ушли деньги'),
+          _label(_isMine ? tr('На какой счёт пришли деньги') : tr('С какого счёта ушли деньги')),
           _AccountChoice(
             controller: widget.controller,
             selected: _accountId,
@@ -202,7 +203,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
         const SizedBox(height: 20),
         ElevatedButton(
           onPressed: _sumIn(_amount) == null || _person.text.trim().isEmpty ? null : _save,
-          child: Text(widget.debt == null ? 'Записать' : 'Сохранить'),
+          child: Text(widget.debt == null ? tr('Записать') : tr('Сохранить')),
         ),
       ],
     );
@@ -228,9 +229,9 @@ class DebtSheet extends StatefulWidget {
     final sum = CurrencyFormatter.format(debt.left, withDecimals: CurrencyFormatter.hasTyiyn(debt.left));
     final due = debt.due;
     return [
-      'Привет! Напоминаю про $sum',
+      tr('Привет! Напоминаю про {0}', [sum]),
       if (debt.note.isNotEmpty) ' (${debt.note})',
-      if (due != null) ', договаривались до ${AppDateFormatter.formatDayMonth(due)}',
+      if (due != null) tr(', договаривались до {0}', [AppDateFormatter.formatDayMonth(due)]),
       '.',
     ].join();
   }
@@ -266,8 +267,8 @@ class _DebtSheetState extends State<DebtSheet> {
     Navigator.of(context).pop();
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Долг удалён: ${debt.person}'),
-        action: SnackBarAction(label: 'Вернуть', onPressed: () => widget.controller.debts.restore(debt)),
+        content: Text(tr('Долг удалён: {0}', [debt.person])),
+        action: SnackBarAction(label: tr('Вернуть'), onPressed: () => widget.controller.debts.restore(debt)),
       ),
     );
   }
@@ -282,10 +283,10 @@ class _DebtSheetState extends State<DebtSheet> {
       children: [
         Text(
           !debt.isOpen
-              ? 'Долг закрыт'
+              ? tr('Долг закрыт')
               : debt.isMine
-              ? 'Осталось вернуть'
-              : 'Вам осталось получить',
+              ? tr('Осталось вернуть')
+              : tr('Вам осталось получить'),
           style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
         ),
         Text(
@@ -300,10 +301,10 @@ class _DebtSheetState extends State<DebtSheet> {
         if (debt.note.isNotEmpty)
           Text(debt.note, style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary)),
         const SizedBox(height: 10),
-        _line('Записан', AppDateFormatter.formatFullDate(debt.date), CurrencyFormatter.format(debt.amount)),
+        _line(tr('Записан'), AppDateFormatter.formatFullDate(debt.date), CurrencyFormatter.format(debt.amount)),
         for (final p in debt.payments)
           _line(
-            p.transactionId == null ? 'Возврат' : 'Возврат, есть в операциях',
+            p.transactionId == null ? tr('Возврат') : tr('Возврат, есть в операциях'),
             AppDateFormatter.formatFullDate(p.date),
             '- ${CurrencyFormatter.format(p.amount)}',
           ),
@@ -319,11 +320,11 @@ class _DebtSheetState extends State<DebtSheet> {
             decoration: InputDecoration(
               suffixText: 'сом',
               errorText: sum != null && sum > debt.left + 0.005
-                  ? 'Больше, чем осталось: ${CurrencyFormatter.format(debt.left)}'
+                  ? tr('Больше, чем осталось: {0}', [CurrencyFormatter.format(debt.left)])
                   : null,
             ),
           ),
-          _label(debt.isMine ? 'С какого счёта' : 'На какой счёт'),
+          _label(debt.isMine ? tr('С какого счёта') : tr('На какой счёт')),
           _AccountChoice(
             controller: widget.controller,
             selected: _accountId,
@@ -340,10 +341,10 @@ class _DebtSheetState extends State<DebtSheet> {
                 : () => _pay(debt),
             child: Text(
               _isPaying
-                  ? 'Записать возврат'
+                  ? tr('Записать возврат')
                   : debt.isMine
-                  ? 'Деньги возвращены'
-                  : 'Деньги вернули',
+                  ? tr('Деньги возвращены')
+                  : tr('Деньги вернули'),
             ),
           ),
         if (debt.isOpen && !debt.isMine && !_isPaying)
@@ -353,7 +354,7 @@ class _DebtSheetState extends State<DebtSheet> {
               await Clipboard.setData(ClipboardData(text: DebtSheet.reminder(debt)));
               if (mounted) setState(() => _isCopied = true);
             },
-            child: Text(_isCopied ? 'Скопировано, вставьте в чат' : 'Скопировать напоминание'),
+            child: Text(_isCopied ? tr('Скопировано, вставьте в чат') : tr('Скопировать напоминание')),
           ),
         if (!_isPaying)
           Row(
@@ -366,14 +367,14 @@ class _DebtSheetState extends State<DebtSheet> {
                       navigator.pop();
                       AddDebtSheet.show(navigator.context, widget.controller, debt: debt);
                     },
-                    child: const Text('Изменить'),
+                    child: Text(tr('Изменить')),
                   ),
                 ),
               Expanded(
                 child: TextButton(
                   onPressed: () => _remove(debt),
                   style: TextButton.styleFrom(foregroundColor: AppColors.expense),
-                  child: const Text('Удалить'),
+                  child: Text(tr('Удалить')),
                 ),
               ),
             ],

@@ -10,19 +10,19 @@ import android.content.SharedPreferences
 import java.util.TimeZone
 
 /** What the app last told the widgets, corrected for the days that passed since. */
-class WidgetStore(context: Context, private val today: Long = dayNumber()) {
+class WidgetStore(private val context: Context, private val today: Long = dayNumber()) {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
 
     val balance: String get() = string("arc_widget_balance_display") ?: "0 сом"
 
-    val accountName: String get() = string("arc_widget_account_name") ?: "Общий баланс"
+    val accountName: String get() = string("arc_widget_account_name") ?: context.tr("Общий баланс")
 
     /** The app may not have been opened today: yesterday's spending is not today's. */
     val todaySpent: String
         get() = string("arc_widget_today_spent")?.takeIf { long(KEY_DAY, today) == today }
-            ?: "Сегодня без трат"
+            ?: context.tr("Сегодня без трат")
 
     val streak: Int get() = long("arc_widget_winter_streak", 0L).toInt().coerceAtLeast(0)
 

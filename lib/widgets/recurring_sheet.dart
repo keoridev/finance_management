@@ -5,6 +5,7 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'surface_list.dart';
+import '../l10n/tr.dart';
 
 /// A new regular payment.
 class AddRecurringSheet extends StatefulWidget {
@@ -14,7 +15,7 @@ class AddRecurringSheet extends StatefulWidget {
 
   static Future<void> show(BuildContext context, FinanceController controller) => SheetFrame.show<void>(
     context,
-    title: 'Новый платёж',
+    title: tr('Новый платёж'),
     child: AddRecurringSheet(controller: controller),
   );
 
@@ -81,16 +82,16 @@ class _AddRecurringSheetState extends State<AddRecurringSheet> {
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+[.,]?\d{0,2}'))],
         onChanged: (_) => setState(() {}),
         style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-        decoration: const InputDecoration(hintText: 'Сумма', suffixText: 'сом'),
+        decoration: InputDecoration(hintText: tr('Сумма'), suffixText: 'сом'),
       ),
       const SizedBox(height: 10),
       TextField(
         controller: _title,
         textCapitalization: TextCapitalization.sentences,
         onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(hintText: 'Аренда, Netflix, интернет'),
+        decoration: InputDecoration(hintText: tr('Аренда, Netflix, интернет')),
       ),
-      _label('Как часто'),
+      _label(tr('Как часто')),
       Wrap(
         spacing: 8,
         runSpacing: 4,
@@ -103,7 +104,7 @@ class _AddRecurringSheetState extends State<AddRecurringSheet> {
             ),
         ],
       ),
-      _label('С какого счёта'),
+      _label(tr('С какого счёта')),
       Wrap(
         spacing: 8,
         runSpacing: 4,
@@ -119,14 +120,14 @@ class _AddRecurringSheetState extends State<AddRecurringSheet> {
       const SizedBox(height: 8),
       SurfaceRow(
         icon: Icons.event_outlined,
-        title: 'Ближайший платёж',
+        title: tr('Ближайший платёж'),
         subtitle: AppDateFormatter.formatFullDate(_next),
         onTap: _pickDate,
       ),
       const SizedBox(height: 16),
       ElevatedButton(
         onPressed: _sum <= 0 || _title.text.trim().isEmpty || _accountId == null ? null : _save,
-        child: const Text('Сохранить'),
+        child: Text(tr('Сохранить')),
       ),
     ],
   );
@@ -152,7 +153,7 @@ class RecurringSheet extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     messenger.showSnackBar(
-      SnackBar(content: Text('Записано: ${payment.title}, ${CurrencyFormatter.format(payment.amount)}')),
+      SnackBar(content: Text(tr('Записано: {0}, {1}', [payment.title, CurrencyFormatter.format(payment.amount)]))),
     );
   }
 
@@ -175,8 +176,8 @@ class RecurringSheet extends StatelessWidget {
             ),
           ),
           Text(
-            '${payment.frequency.label}, ${controller.getAccountById(payment.accountId)?.name ?? 'счёт удалён'}. '
-            'Ближайший платёж ${AppDateFormatter.formatDayMonth(payment.nextDueDate)}.',
+            tr('{0}, {1}. '
+            'Ближайший платёж {2}.', [payment.frequency.label, controller.getAccountById(payment.accountId)?.name ?? tr('счёт удалён'), AppDateFormatter.formatDayMonth(payment.nextDueDate)]),
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 8),
@@ -184,9 +185,9 @@ class RecurringSheet extends StatelessWidget {
             type: MaterialType.transparency,
             child: SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text('Учитывать', style: TextStyle(fontSize: 16, color: AppColors.textPrimary)),
+              title: Text(tr('Учитывать'), style: TextStyle(fontSize: 16, color: AppColors.textPrimary)),
               subtitle: Text(
-                'Вычитать из «Можно тратить в день»',
+                tr('Вычитать из «Можно тратить в день»'),
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
               value: payment.isActive,
@@ -194,7 +195,7 @@ class RecurringSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          ElevatedButton(onPressed: () => _pay(context, payment), child: const Text('Записать оплату')),
+          ElevatedButton(onPressed: () => _pay(context, payment), child: Text(tr('Записать оплату'))),
           TextButton(
             onPressed: () {
               HapticFeedback.mediumImpact();
@@ -202,7 +203,7 @@ class RecurringSheet extends StatelessWidget {
               Navigator.of(context).pop();
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.expense),
-            child: const Text('Удалить'),
+            child: Text(tr('Удалить')),
           ),
         ],
       );

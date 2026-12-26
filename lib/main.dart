@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/tr.dart';
 import 'screens/splash_screen.dart';
 import 'services/backup_service.dart';
 import 'services/merchant_memory_service.dart';
@@ -44,6 +45,7 @@ class FinanceApp extends StatefulWidget {
 
 class _FinanceAppState extends State<FinanceApp> with WidgetsBindingObserver {
   late final FinanceController _controller;
+  AppLanguage _language = AppLanguage.current;
 
   @override
   void initState() {
@@ -62,6 +64,10 @@ class _FinanceAppState extends State<FinanceApp> with WidgetsBindingObserver {
   /// Colours and sums are read directly by the widgets, so all of them are
   /// built again. The open screens stay open.
   void _repaint() {
+    if (_language != AppLanguage.current) {
+      _language = AppLanguage.current;
+      _controller.languageChanged();
+    }
     void rebuild(Element element) {
       element.markNeedsBuild();
       element.visitChildren(rebuild);
@@ -101,6 +107,7 @@ class _FinanceAppState extends State<FinanceApp> with WidgetsBindingObserver {
         Locale('ky', 'KG'),
         Locale('en', 'US'),
       ],
+      locale: AppLanguage.current == AppLanguage.ky ? const Locale('ky', 'KG') : const Locale('ru', 'RU'),
       home: SplashScreen(controller: _controller),
     );
   }

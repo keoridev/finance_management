@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'felt_ornament.dart';
+import '../l10n/tr.dart';
 
 enum CapybaraFace { calm, happy, surprised, sad }
 
@@ -38,7 +39,7 @@ class Capybara extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Капибара',
+      label: tr('Капибара'),
       image: true,
       child: CustomPaint(
         size: Size.square(size),

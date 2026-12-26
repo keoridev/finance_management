@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/app_notification.dart';
+import '../l10n/tr.dart';
 
 class IosPushBanner extends StatefulWidget {
   final AppNotification notification;
@@ -110,7 +111,7 @@ class _IosPushBannerState extends State<IosPushBanner> with SingleTickerProvider
                         ),
                         const Spacer(),
                         Text(
-                          'сейчас',
+                          tr('сейчас'),
                           style: TextStyle(
                             fontSize: 10,
                             color: AppColors.textMuted,

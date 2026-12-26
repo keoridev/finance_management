@@ -9,6 +9,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'receipt_detail_modal.dart';
 import 'split_bill_sheet.dart';
+import '../l10n/tr.dart';
 
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
@@ -110,7 +111,7 @@ class TransactionTile extends StatelessWidget {
             Icon(Icons.replay_rounded, color: AppColors.income, size: 22),
             SizedBox(width: 8),
             Text(
-              'Повторить',
+              tr('Повторить'),
               style: TextStyle(
                 color: AppColors.income,
                 fontWeight: FontWeight.w700,
@@ -131,7 +132,7 @@ class TransactionTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'В архив',
+              tr('В архив'),
               style: TextStyle(
                 color: AppColors.accentText,
                 fontWeight: FontWeight.w700,
@@ -183,7 +184,7 @@ class TransactionTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      transaction.title,
+                      tr(transaction.title),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -194,7 +195,7 @@ class TransactionTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      category?.name ?? 'Без категории',
+                      category?.name ?? tr('Без категории'),
                       style: TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,
@@ -208,7 +209,7 @@ class TransactionTile extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Text(
-                            'Это перевод между своими счетами?',
+                            tr('Это перевод между своими счетами?'),
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,

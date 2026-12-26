@@ -6,6 +6,7 @@ import '../theme/app_colors.dart';
 import 'account_card.dart';
 import 'add_bank_account_modal.dart';
 import 'edit_account_modal.dart';
+import '../l10n/tr.dart';
 
 /// The bank cards side by side, with a place for a new one at the end.
 class AccountCarousel extends StatefulWidget {
@@ -94,7 +95,7 @@ class _AccountCarouselState extends State<AccountCarousel> {
                       Icon(Icons.add_card_rounded, size: 28, color: AppColors.secondaryText),
                       const SizedBox(height: 8),
                       Text(
-                        'Добавить счёт',
+                        tr('Добавить счёт'),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,

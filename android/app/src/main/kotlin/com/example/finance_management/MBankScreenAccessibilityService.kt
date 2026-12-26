@@ -161,7 +161,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 showFloatingBubble()
             }
 
-            // Fast intercept for user click on transfer action buttons ("Перевести", "Оплатить", "Подтвердить")
+            // Fast intercept for user click on transfer action buttons (tr("Перевести"), "Оплатить", "Подтвердить")
             if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
                 handleViewClicked(event, packageNameStr)
                 return
@@ -347,8 +347,8 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                     val alarmId = (now % 100000).toInt() + 7000
                     val intent = Intent(this, AlarmReceiver::class.java).apply {
                         putExtra("id", alarmId)
-                        putExtra("title", "Капибара помнит: ${amount.toInt()} сом")
-                        putExtra("body", "15 минут назад в переписке было: «$matchedPhrase». Деньги пришли? Запишите в доходы или долг.")
+                        putExtra("title", tr("Капибара помнит: {0} сом", amount.toInt()))
+                        putExtra("body", tr("15 минут назад в переписке было: «{0}». Деньги пришли? Запишите в доходы или долг.", matchedPhrase))
                         putExtra("quick_action", "debt_reminder:${amount.toInt()}:$matchedPhrase")
                     }
                     val pendingIntent = PendingIntent.getBroadcast(
@@ -443,7 +443,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 activePendingTransfer = PendingTransferIntent(amount, pkg)
                 pendingTransferConfirmRunnable = Runnable { activePendingTransfer = null }
                 mainHandler.postDelayed(pendingTransferConfirmRunnable!!, PENDING_TRANSFER_MS)
-                updateBubbleStatus("−${formatAmount(amount)} с", "Перевод", isAlert = true)
+                updateBubbleStatus("−${formatAmount(amount)} с", tr("Перевод"), isAlert = true)
             }
             offerPause(amount ?: 0.0)
         } catch (e: Exception) {
@@ -492,9 +492,9 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             isIncome = receipt.isIncome
         ) ?: return
 
-        updateBubbleStatus(sum, "Записано", isAlert = false)
+        updateBubbleStatus(sum, tr("Записано"), isAlert = false)
         Log.i(TAG, "Receipt recorded: #${recorded.id}")
-        showToast("ARC Finance: $name, $sum")
+        showToast("ARC Finance: ${tr(name)}, $sum")
     }
 
     private fun currencyLabel(currency: String) = if (currency == "KGS") "сом" else currency
@@ -513,7 +513,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
     private fun analyzePreTransactionCheckout(texts: List<String>) {
         val amount = BankScreenParser.typedAmount(texts) ?: return
-        updateBubbleStatus("−${formatAmount(amount)} с", "Перевод?", isAlert = true)
+        updateBubbleStatus("−${formatAmount(amount)} с", tr("Перевод?"), isAlert = true)
         offerPause(amount)
     }
 
@@ -598,7 +598,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             tagAndTitle.addView(tagText)
 
             val titleText = TextView(this).apply {
-                text = "Точно переводим?"
+                text = tr("Точно переводим?")
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -611,7 +611,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // 3. Amount
             val amountText = TextView(this).apply {
-                text = if (amount > 0.0) "Сумма: ${amount.toInt()} сом" else "Внимание: перевод средств"
+                text = if (amount > 0.0) tr("Сумма: {0} сом", amount.toInt()) else tr("Внимание: перевод средств")
                 setTextColor(Color.parseColor("#F0B04A"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -622,9 +622,9 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // 4. Mascot Philosophy Body
             val bodyText = TextView(this).apply {
                 text = if (remainingGoal > 0) {
-                    "До цели «$dreamGoal» осталось собрать ${remainingGoal.toInt()} сом. Подождите 10 секунд и решите, нужна ли эта трата."
+                    tr("До цели «{0}» осталось собрать {1} сом. Подождите 10 секунд и решите, нужна ли эта трата.", dreamGoal, remainingGoal.toInt())
                 } else {
-                    "Подождите 10 секунд и решите, нужна ли эта трата."
+                    tr("Подождите 10 секунд и решите, нужна ли эта трата.")
                 }
                 setTextColor(Color.parseColor("#DCE8E8"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
@@ -642,7 +642,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // Button 1: Cancel & Go Back (Physically stops impulse purchase!)
             val btnCancel = Button(this).apply {
                 isAllCaps = false
-                text = "Подумать ещё"
+                text = tr("Подумать ещё")
                 setTextColor(Color.parseColor("#0E2429"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -665,7 +665,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // Button 2: Proceed Anyway
             val btnProceed = Button(this).apply {
                 isAllCaps = false
-                text = "Перевести"
+                text = tr("Перевести")
                 setTextColor(Color.parseColor("#DCE8E8"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -757,7 +757,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         val now = System.currentTimeMillis()
 
         accounts.firstOrNull()?.let {
-            updateBubbleStatus("${formatAmount(it.balance)} с", it.digits?.let { d -> "Карта $d" } ?: bank, isAlert = false)
+            updateBubbleStatus("${formatAmount(it.balance)} с", it.digits?.let { d -> tr("Карта {0}", d) } ?: bank, isAlert = false)
         }
 
         val fresh = accounts.filter { account ->
@@ -819,7 +819,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                         sub.setTextColor(Color.parseColor("#9DB7BA"))
                     }
                 } else {
-                    sub.text = "Следит"
+                    sub.text = tr("Следит")
                     sub.visibility = View.VISIBLE
                     sub.setTextColor(Color.parseColor("#9DB7BA"))
                 }
@@ -900,14 +900,14 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             }
 
             val capyIcon = TextView(this).apply {
-                text = "Капибара"
+                text = tr("Капибара")
                 setTextColor(Color.parseColor("#F0B04A"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
             }
             val capyBadge = TextView(this).apply {
-                text = "Следит"
+                text = tr("Следит")
                 setTextColor(Color.parseColor("#9DB7BA"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -1039,7 +1039,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             val titleText = TextView(this).apply {
-                text = "Новый расход"
+                text = tr("Новый расход")
                 setTextColor(Color.parseColor("#F0B04A"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -1047,7 +1047,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             headerRow.addView(titleText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f))
 
             val closeBtn = TextView(this).apply {
-                text = "Закрыть"
+                text = tr("Закрыть")
                 setTextColor(Color.parseColor("#9DB7BA"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -1059,7 +1059,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // Amount EditText
             val amountInput = EditText(this).apply {
-                hint = "Сумма в сомах (например, 250)"
+                hint = tr("Сумма в сомах (например, 250)")
                 setHintTextColor(Color.parseColor("#7A9699"))
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
@@ -1130,7 +1130,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             for ((catName, catId) in categories) {
                 val catBtn = Button(this).apply {
                     isAllCaps = false
-                    text = catName
+                    text = tr(catName)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
                     typeface = Typeface.DEFAULT_BOLD
                     val isSelected = catId == selectedCategory
@@ -1162,7 +1162,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // Save Button
             val saveBtn = Button(this).apply {
                 isAllCaps = false
-                text = "Сохранить расход"
+                text = tr("Сохранить расход")
                 setTextColor(Color.parseColor("#0E2429"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -1180,11 +1180,11 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                             "cat_transport" -> "Такси"
                             else -> "Шоппинг"
                         }
-                        saveQuickSheetExpense(enteredAmount, "Расход: $catLabel", selectedCategory)
-                        Toast.makeText(applicationContext, "Расход записан", Toast.LENGTH_SHORT).show()
+                        saveQuickSheetExpense(enteredAmount, tr("Расход: {0}", tr(catLabel)), selectedCategory)
+                        Toast.makeText(applicationContext, tr("Расход записан"), Toast.LENGTH_SHORT).show()
                         dismissQuickEntrySheet()
                     } else {
-                        Toast.makeText(applicationContext, "Введите корректную сумму", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(applicationContext, tr("Введите корректную сумму"), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -1295,7 +1295,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             pkg.contains("facebook") -> "Facebook"
             pkg.contains("snapchat") -> "Snapchat"
             pkg.contains("reddit") -> "Reddit"
-            else -> "Соцсеть"
+            else -> tr("Соцсеть")
         }
     }
 
@@ -1377,7 +1377,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             // 2. Title
             val titleText = TextView(this).apply {
-                text = "Открыт $appName"
+                text = tr("Открыт {0}", appName)
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -1393,9 +1393,9 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // 3. Body
             val bodyText = TextView(this).apply {
                 text = if (dreamGoal == "свою цель") {
-                    "Закрыть приложение или посмотреть ещё немного?"
+                    tr("Закрыть приложение или посмотреть ещё немного?")
                 } else {
-                    "Вы просили напоминать о цели «$dreamGoal». Закрыть приложение или посмотреть ещё немного?"
+                    tr("Вы просили напоминать о цели «{0}». Закрыть приложение или посмотреть ещё немного?", dreamGoal)
                 }
                 setTextColor(Color.parseColor("#DCE8E8"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
@@ -1412,7 +1412,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // 4. Primary Action: ПРОДОЛЖИТЬ ПРОСМОТР (15 МИН)
             val snoozeBtn = Button(this).apply {
                 isAllCaps = false
-                text = "Ещё 15 минут"
+                text = tr("Ещё 15 минут")
                 setTextColor(Color.BLACK)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -1426,7 +1426,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                     val snoozeMs = System.currentTimeMillis() + (15 * 60 * 1000L)
                     prefs.edit().putLong("arc_social_blocker_snooze_until", snoozeMs).apply()
                     try {
-                        Toast.makeText(applicationContext, "Напомню через 15 минут", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(applicationContext, tr("Напомню через 15 минут"), Toast.LENGTH_SHORT).show()
                     } catch (_: Exception) {}
                 }
             }
@@ -1440,7 +1440,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // 5. Action: ОТКЛЮЧИТЬ БЛОКИРАТОР
             val disableBtn = Button(this).apply {
                 isAllCaps = false
-                text = "Больше не напоминать"
+                text = tr("Больше не напоминать")
                 setTextColor(Color.parseColor("#F0B04A"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -1459,7 +1459,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
                         .putBoolean("flutter.arc_social_blocker_active", false)
                         .apply()
                     try {
-                        Toast.makeText(applicationContext, "Пауза в соцсетях выключена", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(applicationContext, tr("Пауза в соцсетях выключена"), Toast.LENGTH_SHORT).show()
                     } catch (_: Exception) {}
                 }
             }
@@ -1473,7 +1473,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             // 6. Action: ЗАКРЫТЬ $appName
             val closeBtn = Button(this).apply {
                 isAllCaps = false
-                text = "Закрыть $appName"
+                text = tr("Закрыть {0}", appName)
                 setTextColor(Color.parseColor("#9DB7BA"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -1531,13 +1531,13 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             if (socialBlockerOverlayView == null) {
                 Log.w(TAG, "Overlay blocked by OS. Showing warning toast without closing app.")
                 try {
-                    Toast.makeText(applicationContext, "Открыт $appName", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(applicationContext, tr("Открыт {0}", appName), Toast.LENGTH_SHORT).show()
                 } catch (_: Exception) {}
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error showing social blocker overlay: ${e.message}")
             try {
-                Toast.makeText(applicationContext, "Помните о своей цели", Toast.LENGTH_SHORT).show()
+                Toast.makeText(applicationContext, tr("Помните о своей цели"), Toast.LENGTH_SHORT).show()
             } catch (_: Exception) {}
         }
     }
@@ -1549,10 +1549,10 @@ class MBankScreenAccessibilityService : AccessibilityService() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val channel = NotificationChannel(
                     channelId,
-                    "ARC Блокиратор соцсетей",
+                    tr("ARC Блокиратор соцсетей"),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Предупреждения блокировки приложений"
+                    description = tr("Предупреждения блокировки приложений")
                     enableVibration(true)
                 }
                 notificationManager.createNotificationChannel(channel)
@@ -1571,9 +1571,9 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
             val builder = NotificationCompat.Builder(this, channelId)
                 .setSmallIcon(R.drawable.ic_stat_capybara)
-                .setContentTitle("$appName заблокирован")
-                .setContentText("Сделайте $pullups подтягиваний, чтобы снять паузу")
-                .setStyle(NotificationCompat.BigTextStyle().bigText("Сделайте $pullups подтягиваний или 50 отжиманий, чтобы снять паузу."))
+                .setContentTitle(tr("{0} заблокирован", appName))
+                .setContentText(tr("Сделайте {0} подтягиваний, чтобы снять паузу", pullups))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(tr("Сделайте {0} подтягиваний или 50 отжиманий, чтобы снять паузу.", pullups)))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)

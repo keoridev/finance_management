@@ -7,7 +7,9 @@ import '../models/capybara_tips.dart';
 import '../services/widget_launch_service.dart';
 import '../utils/browser_notifications.dart';
 import '../utils/formatters.dart';
+import 'appearance_settings.dart';
 import 'finance_controller.dart';
+import '../l10n/tr.dart';
 
 /// A short remark about the person's own finances, with one thing to do.
 class CapybaraInsight {
@@ -39,6 +41,7 @@ class NotificationController extends ChangeNotifier {
     _hasSystemPermission = BrowserNotifications.hasPermission();
     _startSchedules();
     _restoreSettings();
+    AppearanceSettings.instance.addListener(_languageChanged);
   }
 
   static const String _hourlyKey = 'arc_reminder_hourly_enabled';
@@ -105,29 +108,37 @@ class NotificationController extends ChangeNotifier {
     notifyListeners();
   }
 
+  AppLanguage _language = AppLanguage.current;
+
+  void _languageChanged() {
+    if (_language == AppLanguage.current) return;
+    _language = AppLanguage.current;
+    _scheduleNativeAlarms();
+  }
+
   /// Android repeats these reminders on its own, even when the app is closed.
   void _scheduleNativeAlarms() {
     _syncReminder(
       isEnabled: _hourlyReminderEnabled,
       id: 201,
-      title: 'Ничего не забыли записать?',
+      title: tr('Ничего не забыли записать?'),
       body:
-          'Кофе, такси, продукты: запишите, пока помните сумму.',
+          tr('Кофе, такси, продукты: запишите, пока помните сумму.'),
     );
     _syncReminder(
       isEnabled: _winterArcReminderEnabled,
       id: 202,
-      title: 'День ещё не отмечен',
+      title: tr('День ещё не отмечен'),
       body:
-          'Если обошлось без импульсивных трат, отметьте день, чтобы серия не прервалась.',
+          tr('Если обошлось без импульсивных трат, отметьте день, чтобы серия не прервалась.'),
       hour: 21,
       skipIfWinterChecked: true,
     );
     _syncReminder(
       isEnabled: _dreamSavingsReminderEnabled,
       id: 203,
-      title: 'Отложить на цель?',
-      body: 'Даже 100 сом сегодня приближают её.',
+      title: tr('Отложить на цель?'),
+      body: tr('Даже 100 сом сегодня приближают её.'),
       hour: 19,
     );
   }
@@ -221,9 +232,9 @@ class NotificationController extends ChangeNotifier {
     notifyListeners();
   }
 
-  static const String _addAction = 'Записать трату';
-  static const String _checkInAction = 'Отметить день';
-  static const String _depositAction = 'Отложить';
+  static String get _addAction => tr('Записать трату');
+  static String get _checkInAction => tr('Отметить день');
+  static String get _depositAction => tr('Отложить');
 
   /// Remarks that follow from the numbers in [controller], then general tips.
   static List<CapybaraInsight> getAllInsightsPool(
@@ -239,10 +250,10 @@ class NotificationController extends ChangeNotifier {
           final name = controller.getCategoryById(budget.categoryId)?.name;
           pool.add(
             CapybaraInsight(
-              title: 'Лимит превышен',
+              title: tr('Лимит превышен'),
               body:
-                  '${name ?? 'Категория'}: ${money(spent)} '
-                  'при лимите ${money(budget.monthlyLimit)}.',
+                  tr('{0}: {1} '
+                  'при лимите {2}.', [name ?? tr('Категория'), money(spent), money(budget.monthlyLimit)]),
               actionLabel: _addAction,
             ),
           );
@@ -252,10 +263,10 @@ class NotificationController extends ChangeNotifier {
       if (!controller.isWinterCheckedToday && controller.noSpendStreak > 0) {
         pool.add(
           CapybaraInsight(
-            title: 'День ещё не отмечен',
+            title: tr('День ещё не отмечен'),
             body:
-                'Сейчас ${streakLabel(controller.noSpendStreak)}. '
-                'Отметьте сегодняшний, чтобы не прервать серию.',
+                tr('Сейчас {0}. '
+                'Отметьте сегодняшний, чтобы не прервать серию.', [streakLabel(controller.noSpendStreak)]),
             actionLabel: _checkInAction,
           ),
         );
@@ -266,18 +277,18 @@ class NotificationController extends ChangeNotifier {
       if (expense > income && expense > 0) {
         pool.add(
           CapybaraInsight(
-            title: 'Расходы больше доходов',
-            body: 'За период разница ${money(expense - income)}.',
+            title: tr('Расходы больше доходов'),
+            body: tr('За период разница {0}.', [money(expense - income)]),
             actionLabel: _addAction,
           ),
         );
       } else if (income > expense) {
         pool.add(
           CapybaraInsight(
-            title: 'Доходов больше, чем расходов',
+            title: tr('Доходов больше, чем расходов'),
             body:
-                'За период осталось ${money(income - expense)}. '
-                'Часть можно отложить.',
+                tr('За период осталось {0}. '
+                'Часть можно отложить.', [money(income - expense)]),
             actionLabel: _depositAction,
           ),
         );
@@ -291,8 +302,8 @@ class NotificationController extends ChangeNotifier {
             CapybaraInsight(
               title: goal.title,
               body:
-                  'Собрано ${money(goal.currentAmount)}, '
-                  'осталось ${money(left)}.',
+                  tr('Собрано {0}, '
+                  'осталось {1}.', [money(goal.currentAmount), money(left)]),
               actionLabel: _depositAction,
             ),
           );
@@ -303,7 +314,7 @@ class NotificationController extends ChangeNotifier {
     for (final tip in capybaraTips) {
       pool.add(
         CapybaraInsight(
-          title: 'Совет капибары',
+          title: tr('Совет капибары'),
           body: tip,
           actionLabel: _addAction,
         ),
@@ -387,9 +398,9 @@ class NotificationController extends ChangeNotifier {
       AppNotification(
         id: 'hourly_${DateTime.now().millisecondsSinceEpoch}',
         type: NotificationType.hourlyExpense,
-        title: 'Ничего не забыли записать?',
+        title: tr('Ничего не забыли записать?'),
         body:
-            'Кофе, такси, продукты: запишите, пока помните сумму.',
+            tr('Кофе, такси, продукты: запишите, пока помните сумму.'),
         actionLabel: _addAction,
         onAction: () {
           dismissActiveNotification();
@@ -406,9 +417,9 @@ class NotificationController extends ChangeNotifier {
       AppNotification(
         id: 'winter_${DateTime.now().millisecondsSinceEpoch}',
         type: NotificationType.winterArc,
-        title: 'День ещё не отмечен',
+        title: tr('День ещё не отмечен'),
         body:
-            'Если обошлось без импульсивных трат, отметьте день, чтобы серия не прервалась.',
+            tr('Если обошлось без импульсивных трат, отметьте день, чтобы серия не прервалась.'),
         actionLabel: _checkInAction,
         onAction: () {
           dismissActiveNotification();
@@ -425,9 +436,9 @@ class NotificationController extends ChangeNotifier {
       AppNotification(
         id: 'dream_${DateTime.now().millisecondsSinceEpoch}',
         type: NotificationType.dreamSavings,
-        title: 'Отложить на цель?',
+        title: tr('Отложить на цель?'),
         body:
-            'Даже 100 сом сегодня приближают её.',
+            tr('Даже 100 сом сегодня приближают её.'),
         actionLabel: _depositAction,
         onAction: () {
           dismissActiveNotification();
@@ -441,6 +452,7 @@ class NotificationController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    AppearanceSettings.instance.removeListener(_languageChanged);
     _initialEntranceTimer?.cancel();
     _dismissTimer?.cancel();
     _hourlyTimer?.cancel();

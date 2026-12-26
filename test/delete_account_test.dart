@@ -18,7 +18,7 @@ void main() {
       );
     await tester.pumpWidget(MaterialApp(home: SettingsScreen(controller: controller)));
     await tester.pump(const Duration(seconds: 1));
-    await tester.ensureVisible(find.text('Банки и счета'));
+    await tester.scrollUntilVisible(find.text('Банки и счета'), 200, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Банки и счета'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

@@ -3,6 +3,7 @@ import '../models/daily_allowance.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'surface_list.dart';
+import '../l10n/tr.dart';
 
 /// «Можно тратить в день»; a tap shows how it was counted.
 class DailyAllowanceRow extends StatelessWidget {
@@ -15,10 +16,10 @@ class DailyAllowanceRow extends StatelessWidget {
 
   /// «до зарплаты 5 января»
   static String until(DailyAllowance allowance) => allowance.isToSalary
-      ? 'до зарплаты ${AppDateFormatter.formatDayMonth(allowance.next)}'
-      : 'до конца месяца';
+      ? tr('до зарплаты {0}', [AppDateFormatter.formatDayMonth(allowance.next)])
+      : tr('до конца месяца');
 
-  static String _days(int days) => '$days ${plural(days, 'день', 'дня', 'дней')}';
+  static String _days(int days) => '$days ${plural(days, tr('день'), tr('дня'), tr('дней'))}';
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +39,7 @@ class DailyAllowanceRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isShort ? 'На платежи не хватает' : 'Можно тратить в день',
+                      isShort ? tr('На платежи не хватает') : tr('Можно тратить в день'),
                       style: TextStyle(fontSize: 14, color: AppColors.textLight),
                     ),
                     Text(
@@ -66,17 +67,17 @@ class DailyAllowanceRow extends StatelessWidget {
 
   void _explain(BuildContext context) => SheetFrame.show<void>(
     context,
-    title: 'Как это посчитано',
+    title: tr('Как это посчитано'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _line('Сейчас на счетах', CurrencyFormatter.shown(allowance.balance, showSign: CurrencyFormatter.isBelowZero(allowance.balance))),
-        _line('Подписки и платежи ${until(allowance)}', CurrencyFormatter.shown(allowance.upcoming)),
-        _line('Осталось дней, с сегодняшним', _days(allowance.daysLeft)),
+        _line(tr('Сейчас на счетах'), CurrencyFormatter.shown(allowance.balance, showSign: CurrencyFormatter.isBelowZero(allowance.balance))),
+        _line(tr('Подписки и платежи {0}', [until(allowance)]), CurrencyFormatter.shown(allowance.upcoming)),
+        _line(tr('Осталось дней, с сегодняшним'), _days(allowance.daysLeft)),
         const SizedBox(height: 10),
         Text(
-          'Из денег вычитаются платежи, остаток делится на дни. Будущая зарплата не '
-          'учитывается: когда придёт, сумма вырастет сама.',
+          tr('Из денег вычитаются платежи, остаток делится на дни. Будущая зарплата не '
+          'учитывается: когда придёт, сумма вырастет сама.'),
           style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
         ),
         if (onPayDay != null) ...[
@@ -86,7 +87,7 @@ class DailyAllowanceRow extends StatelessWidget {
               Navigator.of(context).pop();
               onPayDay!();
             },
-            child: Text(allowance.isToSalary ? 'Изменить день зарплаты' : 'Считать до зарплаты'),
+            child: Text(allowance.isToSalary ? tr('Изменить день зарплаты') : tr('Считать до зарплаты')),
           ),
         ],
       ],

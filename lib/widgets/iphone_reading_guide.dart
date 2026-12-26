@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/widget_launch_service.dart';
 import '../theme/app_colors.dart';
+import '../l10n/tr.dart';
 
 /// How payments get into the app on an iPhone, where no app may look at the
 /// screen of another: through «Команды», which the person sets up once.
@@ -67,13 +68,13 @@ class _IphoneReadingGuideState extends State<IphoneReadingGuide> {
         SegmentedButton<int>(
           showSelectedIcon: false,
           segments: [
-            for (final (i, w) in _ways.indexed) ButtonSegment(value: i, label: Text(w.name)),
+            for (final (i, w) in _ways.indexed) ButtonSegment(value: i, label: Text(tr(w.name))),
           ],
           selected: {_way},
           onSelectionChanged: (value) => setState(() => _way = value.first),
         ),
         const SizedBox(height: 20),
-        Text(way.about, style: TextStyle(fontSize: 16, height: 1.45, color: AppColors.textPrimary)),
+        Text(tr(way.about), style: TextStyle(fontSize: 16, height: 1.45, color: AppColors.textPrimary)),
         const SizedBox(height: 20),
         for (final (i, step) in way.steps.indexed)
           Padding(
@@ -95,7 +96,7 @@ class _IphoneReadingGuideState extends State<IphoneReadingGuide> {
                 ),
                 Expanded(
                   child: Text(
-                    step,
+                    tr(step),
                     style: TextStyle(fontSize: 15, height: 1.45, color: AppColors.textPrimary),
                   ),
                 ),
@@ -105,11 +106,11 @@ class _IphoneReadingGuideState extends State<IphoneReadingGuide> {
         const SizedBox(height: 6),
         ElevatedButton(
           onPressed: WidgetLaunchService.openShortcuts,
-          child: const Text('Открыть «Команды»'),
+          child: Text(tr('Открыть «Команды»')),
         ),
         const SizedBox(height: 14),
         Text(
-          '${way.note} Действия появляются в «Командах» на iOS 17 и новее.',
+          tr('{0} Действия появляются в «Командах» на iOS 17 и новее.', [tr(way.note)]),
           style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
         ),
       ],

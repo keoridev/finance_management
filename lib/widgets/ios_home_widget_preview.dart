@@ -8,6 +8,7 @@ import '../utils/formatters.dart';
 import 'capybara.dart';
 import 'felt_ornament.dart';
 import 'widget_installation_guide_modal.dart';
+import '../l10n/tr.dart';
 
 enum _HomeWidget {
   finance('finance', 'Баланс', '4×2', true),
@@ -18,11 +19,12 @@ enum _HomeWidget {
   capy('capy', 'Капибара', '2×2', false);
 
   final String type;
-  final String title;
+  final String _title;
+  String get title => tr(_title);
   final String size;
   final bool isWide;
 
-  const _HomeWidget(this.type, this.title, this.size, this.isWide);
+  const _HomeWidget(this.type, this._title, this.size, this.isWide);
 }
 
 // The widgets on the home screen have their own colours: res/values/colors.xml.
@@ -95,11 +97,11 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
         const SizedBox(height: 18),
         ElevatedButton(
           onPressed: _pin,
-          child: const Text('Добавить на рабочий стол'),
+          child: Text(tr('Добавить на рабочий стол')),
         ),
         TextButton(
           onPressed: () => WidgetInstallationGuideModal.show(context),
-          child: const Text('Как добавить вручную'),
+          child: Text(tr('Как добавить вручную')),
         ),
       ],
     );
@@ -169,7 +171,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
               children: [
                 Expanded(
                   child: _button(
-                    isWide ? 'Расход' : 'Добавить расход',
+                    isWide ? tr('Расход') : tr('Добавить расход'),
                     _onHoney,
                     _honey,
                   ),
@@ -178,7 +180,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _button(
-                      'Доход',
+                      tr('Доход'),
                       _honey,
                       _onHoney,
                     ),
@@ -206,14 +208,14 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _text('Можно в день', 13, _onHoney),
+                  _text(tr('Можно в день'), 13, _onHoney),
                   _text(CurrencyFormatter.format(allowance.perDay), 28, _onHoney, isBold: true),
                   Text(
                     allowance.perDay == 0
-                        ? 'Свободных денег ${allowance.isToSalary ? 'до зарплаты' : 'до конца месяца'} нет'
+                        ? tr('Свободных денег {0} нет', [allowance.isToSalary ? tr('до зарплаты') : tr('до конца месяца')])
                         : allowance.daysLeft == 1
-                        ? (allowance.isToSalary ? 'Зарплата завтра' : 'Последний день месяца')
-                        : '${allowance.isToSalary ? 'До зарплаты' : 'До конца месяца'} ${allowance.daysLeft}\u00A0${plural(allowance.daysLeft, 'день', 'дня', 'дней')}',
+                        ? (allowance.isToSalary ? tr('Зарплата завтра') : tr('Последний день месяца'))
+                        : '${allowance.isToSalary ? tr('До зарплаты') : tr('До конца месяца')} ${allowance.daysLeft}\u00A0${plural(allowance.daysLeft, tr('день'), tr('дня'), tr('дней'))}',
                     style: const TextStyle(fontSize: 13, color: _onHoney),
                   ),
                 ],
@@ -262,8 +264,8 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
             const SizedBox(height: 8),
             Row(
               children: [
-                for (final (i, day) in const [
-                  'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс', //
+                for (final (i, day) in [
+                  tr('Пн'), tr('Вт'), tr('Ср'), tr('Чт'), tr('Пт'), tr('Сб'), tr('Вс'), //
                 ].indexed)
                   Expanded(
                     child: Text(
@@ -307,12 +309,12 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
             const SizedBox(height: 10),
             isChecked
                 ? _button(
-                    'День отмечен',
+                    tr('День отмечен'),
                     _raised,
                     _muted,
                   )
                 : _button(
-                    'Отметить день',
+                    tr('Отметить день'),
                     _honey,
                     _onHoney,
                   ),
@@ -331,7 +333,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _text('Записать в один тап', 13, _muted),
+            _text(tr('Записать в один тап'), 13, _muted),
             _text(
               CurrencyFormatter.balance(widget.controller.totalBalance),
               20,
@@ -406,7 +408,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                   child: InkWell(
                     onTap: () => setState(() => _tipTaps++),
                     child: _button(
-                      'Ещё',
+                      tr('Ещё'),
                       _raised,
                       _honey,
                     ),

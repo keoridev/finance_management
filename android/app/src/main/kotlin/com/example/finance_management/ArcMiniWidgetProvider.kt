@@ -40,6 +40,7 @@ class ArcMiniWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_mini_balance_label, store.accountName)
             views.setTextViewText(R.id.widget_mini_balance, store.balance)
             views.setTextViewText(R.id.widget_mini_subtitle, store.todaySpent)
+            views.setTextViewText(R.id.widget_mini_btn_expense, context.tr("Добавить расход"))
 
             views.setOnClickPendingIntent(R.id.widget_mini_root, WidgetStore.openApp(context, 30))
             views.setOnClickPendingIntent(

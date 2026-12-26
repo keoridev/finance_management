@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import '../l10n/tr.dart';
 
 /// Parts of the main screen under the balance.
 enum HomeBlock {
@@ -13,8 +14,9 @@ enum HomeBlock {
   goals('Копилки'),
   subscriptions('Подписки');
 
-  final String title;
-  const HomeBlock(this.title);
+  final String _title;
+  String get title => tr(_title);
+  const HomeBlock(this._title);
 }
 
 /// How the app looks: the accent, tyiyn in sums, the parts of the main screen.
@@ -29,6 +31,7 @@ class AppearanceSettings extends ChangeNotifier {
   static const _sumsKey = 'arc_sums_hidden';
   static const _orderKey = 'arc_home_order';
   static const _hiddenKey = 'arc_home_hidden';
+  static const _languageKey = 'arc_language';
   static const Set<HomeBlock> _hiddenByDefault = {
     HomeBlock.limits,
     HomeBlock.goals,
@@ -40,6 +43,7 @@ class AppearanceSettings extends ChangeNotifier {
   AppAccent? _second;
   bool _showTyiyn = true;
   bool _areSumsHidden = false;
+  AppLanguage _language = AppLanguage.ru;
   List<HomeBlock> _order = HomeBlock.values;
   Set<HomeBlock> _hidden = _hiddenByDefault;
 
@@ -48,6 +52,7 @@ class AppearanceSettings extends ChangeNotifier {
   AppAccent get second => _second ?? _accent.pair;
   bool get showTyiyn => _showTyiyn;
   bool get areSumsHidden => _areSumsHidden;
+  AppLanguage get language => _language;
 
   /// All the parts, the hidden ones too, in the order of the person.
   List<HomeBlock> get order => List.unmodifiable(_order);
@@ -60,6 +65,9 @@ class AppearanceSettings extends ChangeNotifier {
     _second = AppAccent.values.asNameMap()[prefs.getString(_secondKey)];
     _showTyiyn = prefs.getBool(_tyiynKey) ?? true;
     _areSumsHidden = prefs.getBool(_sumsKey) ?? false;
+    _language = AppLanguage.values.asNameMap()[prefs.getString(_languageKey)] ?? _ofPhone;
+    // The widgets and notifications read it from here.
+    if (!prefs.containsKey(_languageKey)) await prefs.setString(_languageKey, _language.name);
     final byName = HomeBlock.values.asNameMap();
     final saved = [for (final name in prefs.getStringList(_orderKey) ?? <String>[]) ?byName[name]];
     // A part added by a newer version goes to the end.
@@ -77,6 +85,18 @@ class AppearanceSettings extends ChangeNotifier {
   /// The phone went from light to dark or back.
   void phoneBrightnessChanged() {
     if (_ground == AppGround.system) _apply();
+  }
+
+  /// Kyrgyz when the phone speaks it.
+  static AppLanguage get _ofPhone =>
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ky' ? AppLanguage.ky : AppLanguage.ru;
+
+  Future<void> setLanguage(AppLanguage value) async {
+    _language = value;
+    // First, because the widgets read it when they are told about the change.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_languageKey, value.name);
+    await _changed();
   }
 
   void setAccent(AppAccent value) {
@@ -121,6 +141,7 @@ class AppearanceSettings extends ChangeNotifier {
     };
     AppColors.accent = _accent;
     AppColors.second = second;
+    AppLanguage.current = _language;
     CurrencyFormatter.showTyiyn = _showTyiyn;
     CurrencyFormatter.isHidden = _areSumsHidden;
     notifyListeners();
@@ -134,6 +155,7 @@ class AppearanceSettings extends ChangeNotifier {
     if (_second case final second?) await prefs.setString(_secondKey, second.name);
     await prefs.setBool(_tyiynKey, _showTyiyn);
     await prefs.setBool(_sumsKey, _areSumsHidden);
+    await prefs.setString(_languageKey, _language.name);
     await prefs.setStringList(_orderKey, [for (final b in _order) b.name]);
     await prefs.setStringList(_hiddenKey, [for (final b in _hidden) b.name]);
   }

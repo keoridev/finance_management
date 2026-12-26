@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import '../l10n/tr.dart';
 
 class CurrencyFormatter {
   CurrencyFormatter._();
@@ -72,6 +73,11 @@ class CurrencyFormatter {
   }
 }
 
+/// The same day in two languages: «5 декабря» and «5-декабрь».
+DateFormat _date(String ru, String ky) => AppLanguage.current == AppLanguage.ky
+    ? DateFormat(ky, AppLanguage.ky.locale)
+    : DateFormat(ru, AppLanguage.ru.locale);
+
 /// Picks the Russian plural: 1 день, 2 дня, 5 дней.
 String plural(int count, String one, String few, String many) {
   final tens = count.abs() % 100;
@@ -83,8 +89,8 @@ String plural(int count, String one, String few, String many) {
 
 /// The length of the no-spend streak, as on the Android widget.
 String streakLabel(int days) => days <= 0
-    ? 'Начните серию'
-    : '$days ${plural(days, 'день', 'дня', 'дней')} подряд';
+    ? tr('Начните серию')
+    : tr('{0} {1} подряд', [days, plural(days, tr('день'), tr('дня'), tr('дней'))]);
 
 class AppDateFormatter {
   AppDateFormatter._();
@@ -97,24 +103,24 @@ class AppDateFormatter {
     final difference = today.difference(targetDate).inDays;
 
     if (difference == 0) {
-      return 'Сегодня';
+      return tr('Сегодня');
     } else if (difference == 1) {
-      return 'Вчера';
+      return tr('Вчера');
     } else if (difference == -1) {
-      return 'Завтра';
+      return tr('Завтра');
     }
 
-    return DateFormat('d MMMM', 'ru_RU').format(date);
+    return _date('d MMMM', 'd-MMMM').format(date);
   }
 
   /// «5 дек.» without «Сегодня»: for lists of an old period.
-  static String formatDay(DateTime date) => DateFormat('d MMM', 'ru_RU').format(date);
+  static String formatDay(DateTime date) => _date('d MMM', 'd-MMM').format(date);
 
   /// «5 декабря»
-  static String formatDayMonth(DateTime date) => DateFormat('d MMMM', 'ru_RU').format(date);
+  static String formatDayMonth(DateTime date) => _date('d MMMM', 'd-MMMM').format(date);
 
   static String formatFullDate(DateTime date) {
-    return DateFormat('d MMMM y', 'ru_RU').format(date);
+    return _date('d MMMM y', "y-'ж'., d-MMMM").format(date);
   }
 
   static String formatTime(DateTime date) {
@@ -122,7 +128,7 @@ class AppDateFormatter {
   }
 
   static String formatMonthYear(DateTime date) {
-    return DateFormat('LLLL y', 'ru_RU').format(date);
+    return _date('LLLL y', 'LLLL y').format(date);
   }
 
   static String formatDaysRemaining(DateTime date) {
@@ -132,15 +138,15 @@ class AppDateFormatter {
     final days = target.difference(today).inDays;
 
     if (days < 0) {
-      return 'Просрочено на ${days.abs()} дн.';
+      return tr('Просрочено на {0} дн.', [days.abs()]);
     } else if (days == 0) {
-      return 'Сегодня';
+      return tr('Сегодня');
     } else if (days == 1) {
-      return 'Завтра';
+      return tr('Завтра');
     } else if (days <= 4) {
-      return 'Через $days дня';
+      return tr('Через {0} дня', [days]);
     } else {
-      return 'Через $days дней';
+      return tr('Через {0} дней', [days]);
     }
   }
 }

@@ -4,6 +4,7 @@ import '../utils/formatters.dart';
 import 'animated_currency_text.dart';
 import 'felt_ornament.dart';
 import 'som_coin.dart';
+import '../l10n/tr.dart';
 
 /// The balance and the month, divided by the felt ornament.
 class BalanceCard extends StatelessWidget {
@@ -60,7 +61,7 @@ class BalanceCard extends StatelessWidget {
             if (onToggleSums != null)
               IconButton(
                 onPressed: onToggleSums,
-                tooltip: CurrencyFormatter.isHidden ? 'Показать суммы' : 'Скрыть суммы',
+                tooltip: CurrencyFormatter.isHidden ? tr('Показать суммы') : tr('Скрыть суммы'),
                 icon: Icon(
                   CurrencyFormatter.isHidden
                       ? Icons.visibility_off_outlined
@@ -88,9 +89,9 @@ class BalanceCard extends StatelessWidget {
         const SizedBox(height: 6),
         Row(
           children: [
-            Expanded(child: _buildFlow('Доходы', periodIncome)),
+            Expanded(child: _buildFlow(tr('Доходы'), periodIncome)),
             const SizedBox(width: 16),
-            Expanded(child: _buildFlow('Расходы', -periodExpense.abs())),
+            Expanded(child: _buildFlow(tr('Расходы'), -periodExpense.abs())),
           ],
         ),
       ],

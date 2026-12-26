@@ -6,6 +6,7 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'budget_progress_card.dart';
+import '../l10n/tr.dart';
 
 /// Monthly limits of the categories: what is spent and what is left.
 class BudgetLimitsSection extends StatelessWidget {
@@ -28,7 +29,7 @@ class BudgetLimitsSection extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Лимиты на месяц',
+                tr('Лимиты на месяц'),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -39,7 +40,7 @@ class BudgetLimitsSection extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 8)),
               onPressed: () => _LimitSheet.show(context, controller),
-              child: const Text('Добавить'),
+              child: Text(tr('Добавить')),
             ),
           ],
         ),
@@ -47,8 +48,8 @@ class BudgetLimitsSection extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
-              'Задайте, сколько можно тратить в категории за месяц. '
-              'Если выйдете за лимит, капибара напомнит.',
+              tr('Задайте, сколько можно тратить в категории за месяц. '
+              'Если выйдете за лимит, капибара напомнит.'),
               style: TextStyle(
                 fontSize: 14,
                 height: 1.4,
@@ -130,7 +131,7 @@ class _LimitSheetState extends State<_LimitSheet> {
     final limit = double.tryParse(_amount.text);
     if (category == null || limit == null || limit <= 0) {
       setState(() {
-        _error = category == null ? 'Выберите категорию' : 'Введите сумму больше нуля';
+        _error = category == null ? tr('Выберите категорию') : tr('Введите сумму больше нуля');
       });
       return;
     }
@@ -159,7 +160,7 @@ class _LimitSheetState extends State<_LimitSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              isNew ? 'Новый лимит' : widget.category!.name,
+              isNew ? tr('Новый лимит') : widget.category!.name,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -205,7 +206,7 @@ class _LimitSheetState extends State<_LimitSheet> {
               onSubmitted: (_) => _save(),
               style: TextStyle(fontSize: 18, color: AppColors.textPrimary),
               decoration: InputDecoration(
-                labelText: 'Лимит на месяц',
+                labelText: tr('Лимит на месяц'),
                 suffixText: CurrencyFormatter.defaultCurrency,
                 errorText: _error,
               ),
@@ -214,13 +215,13 @@ class _LimitSheetState extends State<_LimitSheet> {
             ElevatedButton(
               onPressed: _save,
               style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-              child: const Text('Сохранить лимит'),
+              child: Text(tr('Сохранить лимит')),
             ),
             if (!isNew)
               TextButton(
                 onPressed: _remove,
                 child: Text(
-                  'Убрать лимит',
+                  tr('Убрать лимит'),
                   style: TextStyle(color: AppColors.expense),
                 ),
               ),

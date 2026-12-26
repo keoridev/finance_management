@@ -85,7 +85,7 @@ class StorageService {
 
         final catList = categories.map((c) => {
           'id': c.id.toString(),
-          'name': c.name.toString(),
+          'name': c.storedName.toString(),
           'icon': c.icon.codePoint,
           'color': c.color.toARGB32(),
           'type': c.type.index,

@@ -9,6 +9,7 @@ import '../utils/formatters.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/recurring_sheet.dart';
 import '../widgets/surface_list.dart';
+import '../l10n/tr.dart';
 
 class RecurringPaymentsScreen extends StatelessWidget {
   final FinanceController controller;
@@ -26,7 +27,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
       final payments = [...controller.recurringPayments]..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
       final found = controller.foundSubscriptions;
       return GlassBackgroundScaffold(
-        appBar: AppBar(title: const Text('Подписки и платежи')),
+        appBar: AppBar(title: Text(tr('Подписки и платежи'))),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 580),
@@ -38,13 +39,13 @@ class RecurringPaymentsScreen extends StatelessWidget {
                     children: [
                       if (payments.isEmpty && found.isEmpty)
                         Text(
-                          'Аренда, интернет, Netflix. Эти суммы вычитаются из «Можно тратить в день». '
+                          tr('Аренда, интернет, Netflix. Эти суммы вычитаются из «Можно тратить в день». '
                           'Если одна и та же сумма списывается каждый месяц, приложение заметит это '
-                          'и предложит записать её сюда.',
+                          'и предложит записать её сюда.'),
                           style: TextStyle(fontSize: 15, height: 1.45, color: AppColors.textSecondary),
                         ),
                       if (payments.isNotEmpty) ...[
-                        Text('В месяц', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                        Text(tr('В месяц'), style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
                         Text(
                           CurrencyFormatter.shown(controller.totalMonthlyRecurring),
                           style: TextStyle(
@@ -57,9 +58,9 @@ class RecurringPaymentsScreen extends StatelessWidget {
                         const SizedBox(height: 6),
                       ],
                       if (found.isNotEmpty) ...[
-                        const SectionTitle('Похоже на подписки'),
+                        SectionTitle(tr('Похоже на подписки')),
                         for (final f in found) _FoundRow(found: f, controller: controller),
-                        if (payments.isNotEmpty) const SectionTitle('Записанные'),
+                        if (payments.isNotEmpty) SectionTitle(tr('Записанные')),
                       ],
                       for (final p in payments) _PaymentRow(payment: p, controller: controller),
                     ],
@@ -73,7 +74,7 @@ class RecurringPaymentsScreen extends StatelessWidget {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () => AddRecurringSheet.show(context, controller),
-                        child: const Text('Добавить платёж'),
+                        child: Text(tr('Добавить платёж')),
                       ),
                     ),
                   ),
@@ -120,8 +121,8 @@ class _FoundRow extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Списано $times ${plural(times, 'раз', 'раза', 'раз')} с промежутком в месяц, '
-            'последний ${AppDateFormatter.formatDayMonth(found.last.date)}',
+            tr('Списано {0} {1} с промежутком в месяц, '
+            'последний {2}', [times, plural(times, tr('раз'), tr('раза'), tr('раз')), AppDateFormatter.formatDayMonth(found.last.date)]),
             style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.textSecondary),
           ),
           Row(
@@ -132,7 +133,7 @@ class _FoundRow extends StatelessWidget {
                   controller.addFoundSubscription(found);
                 },
                 style: TextButton.styleFrom(padding: const EdgeInsets.only(right: 16)),
-                child: const Text('Добавить'),
+                child: Text(tr('Добавить')),
               ),
               TextButton(
                 onPressed: () {
@@ -140,7 +141,7 @@ class _FoundRow extends StatelessWidget {
                   controller.ignoreSubscription(found);
                 },
                 style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-                child: const Text('Это не подписка'),
+                child: Text(tr('Это не подписка')),
               ),
             ],
           ),
@@ -193,7 +194,7 @@ class _PaymentRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      isActive ? '${payment.frequency.label}, ${due.toLowerCase()}' : 'Не учитывается',
+                      isActive ? '${payment.frequency.label}, ${due.toLowerCase()}' : tr('Не учитывается'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

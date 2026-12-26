@@ -9,6 +9,7 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'surface_list.dart';
+import '../l10n/tr.dart';
 
 /// Looks like a field on the home screen and opens [PhraseSheet].
 class PhraseField extends StatelessWidget {
@@ -34,7 +35,7 @@ class PhraseField extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Напишите: такси 200',
+                  tr('Напишите: такси 200'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
@@ -57,7 +58,7 @@ class PhraseSheet extends StatefulWidget {
 
   static Future<void> show(BuildContext context, FinanceController controller) => SheetFrame.show<void>(
     context,
-    title: 'Записать фразой',
+    title: tr('Записать фразой'),
     child: PhraseSheet(controller: controller),
   );
 
@@ -98,7 +99,7 @@ class _PhraseSheetState extends State<PhraseSheet> {
       _read(_text.text);
     } catch (_) {
       if (mounted) {
-        setState(() => _problem = 'На телефоне нет распознавания речи. Попробуйте микрофон на клавиатуре.');
+        setState(() => _problem = tr('На телефоне нет распознавания речи. Попробуйте микрофон на клавиатуре.'));
       }
     }
   }
@@ -134,10 +135,10 @@ class _PhraseSheetState extends State<PhraseSheet> {
       SnackBar(
         content: Text(
           _entries.length == 1
-              ? 'Записано: ${_entries.single.title}, ${CurrencyFormatter.format(_entries.single.amount)}'
-              : 'Записано операций: ${_entries.length}',
+              ? tr('Записано: {0}, {1}', [_entries.single.title, CurrencyFormatter.format(_entries.single.amount)])
+              : tr('Записано операций: {0}', [_entries.length]),
         ),
-        action: SnackBarAction(label: 'Отменить', onPressed: () => ids.forEach(controller.deleteTransaction)),
+        action: SnackBarAction(label: tr('Отменить'), onPressed: () => ids.forEach(controller.deleteTransaction)),
       ),
     );
   }
@@ -159,10 +160,10 @@ class _PhraseSheetState extends State<PhraseSheet> {
           onSubmitted: (_) => _save(),
           style: TextStyle(fontSize: 18, color: AppColors.textPrimary),
           decoration: InputDecoration(
-            hintText: 'такси 200',
+            hintText: tr('такси 200'),
             suffixIcon: canListen
                 ? IconButton(
-                    tooltip: 'Сказать',
+                    tooltip: tr('Сказать'),
                     onPressed: _listen,
                     icon: Icon(Icons.mic_none_rounded, color: AppColors.accentText),
                   )
@@ -175,17 +176,17 @@ class _PhraseSheetState extends State<PhraseSheet> {
         else if (_entries.isEmpty)
           Text(
             _text.text.trim().isEmpty
-                ? 'Можно сразу несколько: «обед 350, вчера хлеб 35». '
+                ? tr('Можно сразу несколько: «обед 350, вчера хлеб 35». '
                       'Можно назвать счёт: «кофе 150 с MBank». Доход: «зарплата 45000» или «+500 от Айбека».'
-                      '${canListen ? '' : ' Чтобы сказать вслух, нажмите микрофон на клавиатуре.'}'
-                : 'Не хватает суммы',
+                      '{0}', [canListen ? '' : tr(' Чтобы сказать вслух, нажмите микрофон на клавиатуре.')])
+                : tr('Не хватает суммы'),
             style: TextStyle(fontSize: 14, height: 1.45, color: AppColors.textSecondary),
           ),
         for (final (index, e) in _entries.indexed) _entry(index, e),
         const SizedBox(height: 18),
         ElevatedButton(
           onPressed: _entries.isEmpty ? null : _save,
-          child: Text(_entries.length < 2 ? 'Записать' : 'Записать все'),
+          child: Text(_entries.length < 2 ? tr('Записать') : tr('Записать все')),
         ),
       ],
     );
@@ -245,7 +246,7 @@ class _PhraseSheetState extends State<PhraseSheet> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(child: Text(category?.name ?? 'Без категории', overflow: TextOverflow.ellipsis)),
+                Flexible(child: Text(category?.name ?? tr('Без категории'), overflow: TextOverflow.ellipsis)),
                 Icon(_choosing == index ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20),
               ],
             ),

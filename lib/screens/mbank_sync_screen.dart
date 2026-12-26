@@ -15,6 +15,7 @@ import '../widgets/iphone_reading_guide.dart';
 import '../widgets/edit_account_modal.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/surface_list.dart';
+import '../l10n/tr.dart';
 
 class MBankSyncScreen extends StatefulWidget {
   final FinanceController controller;
@@ -139,7 +140,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Записано операций: $count',
+                  tr('Записано операций: {0}', [count]),
                   style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -169,7 +170,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         amount: _parsedTestResult!.amount,
         type: _parsedTestResult!.type,
         categoryId: _parsedTestResult!.categoryId,
-        note: 'Введено вручную: ${_parsedTestResult!.rawText}',
+        note: tr('Введено вручную: {0}', [_parsedTestResult!.rawText]),
         balanceAfter: _parsedTestResult!.balanceAfter,
         isBalanceOnly: _parsedTestResult!.isBalanceOnly,
         bankName: _parsedTestResult!.bank?.name,
@@ -204,7 +205,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Записано: ${_parsedTestResult!.title} (${CurrencyFormatter.format(_parsedTestResult!.amount)})',
+                tr('Записано: {0} ({1})', [_parsedTestResult!.title, CurrencyFormatter.format(_parsedTestResult!.amount)]),
                 style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
               ),
             ),
@@ -223,8 +224,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
-        title: const Text(
-          'Чтение банков',
+        title: Text(
+          tr('Чтение банков'),
         ),
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: AppColors.textPrimary),
@@ -233,7 +234,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         actions: [
           IconButton(
             icon: Icon(Icons.refresh_rounded, color: AppColors.textSecondary),
-            tooltip: 'Проверить статус',
+            tooltip: tr('Проверить статус'),
             onPressed: _checkPermissionAndPending,
           ),
         ],
@@ -296,8 +297,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         Padding(
           padding: EdgeInsets.fromLTRB(4, 0, 4, 16),
           child: Text(
-            'Чем больше разрешено, тем меньше придётся вводить руками. '
-            'Достаточно первого пункта.',
+            tr('Чем больше разрешено, тем меньше придётся вводить руками. '
+            'Достаточно первого пункта.'),
             style: TextStyle(
               fontSize: 14,
               height: 1.4,
@@ -309,38 +310,38 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           children: [
             _buildPermission(
               icon: Icons.document_scanner_outlined,
-              title: 'Чтение чека с экрана',
+              title: tr('Чтение чека с экрана'),
               subtitle:
-                  'Когда MBank, Simbank, Bakai, Optima или другой банк '
+                  tr('Когда MBank, Simbank, Bakai, Optima или другой банк '
                   'показывает чек или остаток, операция и баланс записываются '
-                  'на счёт этого банка',
+                  'на счёт этого банка'),
               isGranted: _accessibilityState == 'on',
               onTap: WidgetLaunchService.openAccessibilitySettings,
             ),
             _buildPermission(
               icon: Icons.notifications_none_rounded,
-              title: 'Уведомления банка',
+              title: tr('Уведомления банка'),
               subtitle:
-                  'Для поступлений и списаний, когда банк закрыт или экран '
-                  'заблокирован',
+                  tr('Для поступлений и списаний, когда банк закрыт или экран '
+                  'заблокирован'),
               isGranted: _isListenerEnabled,
               onTap: WidgetLaunchService.openNotificationListenerSettings,
             ),
             _buildPermission(
               icon: Icons.pause_circle_outline_rounded,
-              title: 'Пауза перед переводом',
+              title: tr('Пауза перед переводом'),
               subtitle:
-                  'Окно поверх банка спросит, нужна ли эта трата, пока деньги '
-                  'ещё на счёте',
+                  tr('Окно поверх банка спросит, нужна ли эта трата, пока деньги '
+                  'ещё на счёте'),
               isGranted: _canDrawOverlays,
               onTap: WidgetLaunchService.requestOverlayPermission,
             ),
             SurfaceRow(
               icon: Icons.battery_saver_rounded,
-              title: 'Работа в фоне',
+              title: tr('Работа в фоне'),
               subtitle:
-                  'Xiaomi, Vivo и Samsung останавливают фоновые приложения. '
-                  'Включите автозапуск и снимите ограничение батареи',
+                  tr('Xiaomi, Vivo и Samsung останавливают фоновые приложения. '
+                  'Включите автозапуск и снимите ограничение батареи'),
               onTap: WidgetLaunchService.openBatterySettings,
             ),
           ],
@@ -365,10 +366,10 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           ? Icon(
               Icons.check_circle_rounded,
               color: AppColors.income,
-              semanticLabel: 'Разрешено',
+              semanticLabel: tr('Разрешено'),
             )
           : Text(
-              'Включить',
+              tr('Включить'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -392,7 +393,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Ждут записи: ${_pendingNotifications.length}',
+                  tr('Ждут записи: {0}', [_pendingNotifications.length]),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -404,7 +405,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 10),
           Text(
-            'Пришли, пока приложение было закрыто.',
+            tr('Пришли, пока приложение было закрыто.'),
             style: TextStyle(
               fontSize: 12,
               color: AppColors.textMuted,
@@ -451,7 +452,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                       borderRadius: BorderRadius.circular(5),
                     ),
                     child: Text(
-                      isScreen ? 'С экрана' : 'Уведомление',
+                      isScreen ? tr('С экрана') : tr('Уведомление'),
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
@@ -471,8 +472,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                 child: ElevatedButton.icon(
                   onPressed: _importPendingNotifications,
                   icon: const Icon(Icons.done_all_rounded, size: 16, color: AppColors.onHoney),
-                  label: const Text(
-                    'Записать все',
+                  label: Text(
+                    tr('Записать все'),
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.onHoney),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -490,7 +491,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   await _checkPermissionAndPending();
                 },
                 child: Text(
-                  'Очистить',
+                  tr('Очистить'),
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textMuted,
@@ -527,7 +528,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Проверить на примере',
+                  tr('Проверить на примере'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -540,7 +541,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 12),
           Text(
-            'Выберите пример или вставьте текст из банка. Так видно, что приложение запишет.',
+            tr('Выберите пример или вставьте текст из банка. Так видно, что приложение запишет.'),
             style: TextStyle(
               fontSize: 12,
               color: AppColors.textMuted,
@@ -592,7 +593,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
             maxLines: 3,
             style: TextStyle(fontSize: 13, color: AppColors.textPrimary),
             decoration: InputDecoration(
-              hintText: 'Вставьте текст квитанции или уведомления...',
+              hintText: tr('Вставьте текст квитанции или уведомления...'),
               hintStyle: TextStyle(color: AppColors.textMuted),
               filled: true,
               fillColor: AppColors.textPrimary.withValues(alpha: 0.05),
@@ -638,7 +639,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            parsed.type == TransactionType.income ? 'Доход' : 'Расход',
+                            parsed.type == TransactionType.income ? tr('Доход') : tr('Расход'),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
@@ -656,7 +657,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                'Зарплата',
+                                tr('Зарплата'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -681,20 +682,20 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Название: ${parsed.title}',
+                    tr('Название: {0}', [parsed.title]),
                     style: TextStyle(fontSize: 13, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                   ),
                   if (parsed.balanceAfter != null) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'Баланс после операции: ${CurrencyFormatter.format(parsed.balanceAfter!)}',
+                      tr('Баланс после операции: {0}', [CurrencyFormatter.format(parsed.balanceAfter!)]),
                       style: TextStyle(fontSize: 12, color: AppColors.textPrimary.withValues(alpha: 0.7)),
                     ),
                   ],
                   if (parsed.cardLastDigits != null) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'Карта: *${parsed.cardLastDigits}',
+                      tr('Карта: *{0}', [parsed.cardLastDigits]),
                       style: TextStyle(fontSize: 12, color: AppColors.textPrimary.withValues(alpha: 0.7)),
                     ),
                   ],
@@ -704,8 +705,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                     child: ElevatedButton.icon(
                       onPressed: _applyParsedToBalance,
                       icon: const Icon(Icons.add_task_rounded, size: 16, color: Colors.black),
-                      label: const Text(
-                        'Записать операцию',
+                      label: Text(
+                        tr('Записать операцию'),
                         style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.black),
                       ),
                       style: ElevatedButton.styleFrom(
@@ -731,7 +732,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Суммы в тексте нет. Попробуйте: «MBank: Оплата 1250 сом, Globus».',
+                      tr('Суммы в тексте нет. Попробуйте: «MBank: Оплата 1250 сом, Globus».'),
                       style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                     ),
                   ),
@@ -748,8 +749,8 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 4),
       child: Text(
-        'Приложение не знает паролей и не входит в банк. Чеки и уведомления '
-        'разбираются на телефоне и никуда не отправляются.',
+        tr('Приложение не знает паролей и не входит в банк. Чеки и уведомления '
+        'разбираются на телефоне и никуда не отправляются.'),
         style: TextStyle(
           fontSize: 13,
           height: 1.45,

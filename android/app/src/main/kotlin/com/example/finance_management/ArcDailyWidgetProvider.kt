@@ -40,29 +40,34 @@ class ArcDailyWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.arc_daily_widget)
             val days = store.daysLeft
             val isToSalary = store.isToSalary
+            views.setTextViewText(R.id.widget_daily_title, context.tr("Можно в день"))
             views.setTextViewText(
                 R.id.widget_daily_amount,
                 if (days == null) "—" else String.format(Locale.forLanguageTag("ru"), "%,d сом", store.perDay)
             )
             views.setTextViewText(
                 R.id.widget_daily_subtitle,
-                when {
+                if (days != null && days > 1 && store.perDay > 0L) {
+                    context.tr(if (isToSalary) "До зарплаты {0}" else "До конца месяца {0}", daysLabel(context, days))
+                } else context.tr(when {
                     days == null -> "Откройте ARC, чтобы посчитать"
                     store.perDay == 0L -> if (isToSalary) "Свободных денег до зарплаты нет" else "Свободных денег до конца месяца нет"
-                    days == 1 -> if (isToSalary) "Зарплата завтра" else "Последний день месяца"
-                    else -> "${if (isToSalary) "До зарплаты" else "До конца месяца"} ${daysLabel(days)}"
-                }
+                    isToSalary -> "Зарплата завтра"
+                    else -> "Последний день месяца"
+                })
             )
             views.setOnClickPendingIntent(R.id.widget_daily_root, WidgetStore.openApp(context, 60))
             views.setViewVisibility(R.id.widget_ornament, if (height >= 130) View.VISIBLE else View.GONE)
             return views
         }
 
-        fun daysLabel(days: Int): String = when {
-            days % 100 in 11..14 -> "$days\u00A0дней"
-            days % 10 == 1 -> "$days\u00A0день"
-            days % 10 in 2..4 -> "$days\u00A0дня"
-            else -> "$days\u00A0дней"
+        fun daysLabel(context: Context, days: Int): String = "$days\u00A0${context.tr(daysWord(days))}"
+
+        fun daysWord(days: Int): String = when {
+            days % 100 in 11..14 -> "дней"
+            days % 10 == 1 -> "день"
+            days % 10 in 2..4 -> "дня"
+            else -> "дней"
         }
     }
 }

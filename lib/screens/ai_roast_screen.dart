@@ -6,6 +6,7 @@ import '../theme/app_colors.dart';
 import '../widgets/capybara.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/surface_list.dart';
+import '../l10n/tr.dart';
 
 class AIRoastScreen extends StatefulWidget {
   final FinanceController controller;
@@ -41,7 +42,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
       totalBalance: widget.controller.totalBalance,
       streak: widget.controller.noSpendStreak,
       dreamGoal: goals.isEmpty
-          ? FinanceController.noGoalTitle
+          ? tr(FinanceController.noGoalTitle)
           : goals.first.title,
       remainingGoal: goals.isEmpty
           ? 0
@@ -63,14 +64,14 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
   void _showApiKey() {
     SheetFrame.show(
       context,
-      title: 'Ключ Gemini',
+      title: tr('Ключ Gemini'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'С ключом разбор пишет Gemini: туда уйдут баланс, цель и до 15 '
+            tr('С ключом разбор пишет Gemini: туда уйдут баланс, цель и до 15 '
             'операций за неделю. Без ключа приложение составит его само, '
-            'ничего не отправляя.',
+            'ничего не отправляя.'),
             style: TextStyle(
               fontSize: 14,
               height: 1.4,
@@ -90,7 +91,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
               navigator.pop();
               if (mounted) _generateRoast();
             },
-            child: const Text('Сохранить ключ'),
+            child: Text(tr('Сохранить ключ')),
           ),
         ],
       ),
@@ -102,11 +103,11 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
     final roast = _roast;
     return GlassBackgroundScaffold(
       appBar: AppBar(
-        title: const Text('Прожарка трат'),
+        title: Text(tr('Прожарка трат')),
         actions: [
           IconButton(
             icon: const Icon(Icons.key_rounded, size: 20),
-            tooltip: 'Ключ Gemini',
+            tooltip: tr('Ключ Gemini'),
             onPressed: _showApiKey,
           ),
           const SizedBox(width: 6),
@@ -130,7 +131,7 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
               const SizedBox(height: 8),
               if (_isLoading || roast == null)
                 Text(
-                  'Считаю траты за неделю…',
+                  tr('Считаю траты за неделю…'),
                   style: TextStyle(
                     fontSize: 16,
                     color: AppColors.textSecondary,
@@ -159,8 +160,8 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                 const SizedBox(height: 14),
                 Text(
                   roast.isFromApi
-                      ? 'Написал Gemini по операциям за неделю'
-                      : 'Составлено на телефоне по операциям за неделю',
+                      ? tr('Написал Gemini по операциям за неделю')
+                      : tr('Составлено на телефоне по операциям за неделю'),
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
@@ -172,15 +173,15 @@ class _AIRoastScreenState extends State<AIRoastScreen> {
                     HapticFeedback.lightImpact();
                     Clipboard.setData(ClipboardData(text: roast.roastText));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Скопировано')),
+                      SnackBar(content: Text(tr('Скопировано'))),
                     );
                   },
-                  child: const Text('Скопировать'),
+                  child: Text(tr('Скопировать')),
                 ),
                 if (roast.isFromApi)
                   TextButton(
                     onPressed: _generateRoast,
-                    child: const Text('Написать другой вариант'),
+                    child: Text(tr('Написать другой вариант')),
                   ),
               ],
             ],

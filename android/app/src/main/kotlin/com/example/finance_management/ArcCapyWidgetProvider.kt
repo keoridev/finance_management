@@ -69,7 +69,8 @@ class ArcCapyWidgetProvider : AppWidgetProvider() {
             val store = WidgetStore(context)
             val views = RemoteViews(context.packageName, R.layout.arc_capy_widget)
             val index = Math.floorMod(WidgetStore.dayNumber() + tapCount(context), TIPS.size.toLong()).toInt()
-            views.setTextViewText(R.id.capy_widget_quote, TIPS[index])
+            views.setTextViewText(R.id.capy_widget_quote, context.tr(TIPS[index]))
+            views.setTextViewText(R.id.capy_widget_btn_refresh, context.tr("Ещё"))
 
             views.setOnClickPendingIntent(R.id.capy_widget_root, WidgetStore.openApp(context, 20))
             views.setOnClickPendingIntent(

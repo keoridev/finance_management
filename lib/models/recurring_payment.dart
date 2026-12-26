@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/tr.dart';
 
 enum RecurringFrequency {
   daily('Ежедневно'),
@@ -6,8 +7,9 @@ enum RecurringFrequency {
   monthly('Ежемесячно'),
   yearly('Ежегодно');
 
-  final String label;
-  const RecurringFrequency(this.label);
+  final String _label;
+  String get label => tr(_label);
+  const RecurringFrequency(this._label);
 
   /// Next due date after [fromDate]. [anchorDay] is the day of month the payment
   /// was created for, so that a payment due on the 31st goes 31 Jan → 28 Feb →

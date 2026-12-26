@@ -35,16 +35,11 @@ class ArcWinterWidgetProvider : AppWidgetProvider() {
             R.id.sq_8, R.id.sq_9, R.id.sq_10, R.id.sq_11, R.id.sq_12, R.id.sq_13, R.id.sq_14
         )
 
-        fun streakLabel(days: Int): String {
-            if (days <= 0) return "Начните серию"
-            val word = when {
-                days % 100 in 11..14 -> "дней"
-                days % 10 == 1 -> "день"
-                days % 10 in 2..4 -> "дня"
-                else -> "дней"
-            }
-            return "$days $word подряд"
-        }
+        private val DAY_NAMES = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+
+        fun streakLabel(context: Context, days: Int): String =
+            if (days <= 0) context.tr("Начните серию")
+            else context.tr("{0} {1} подряд", days, context.tr(ArcDailyWidgetProvider.daysWord(days)))
 
         fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
             try {
@@ -61,10 +56,10 @@ class ArcWinterWidgetProvider : AppWidgetProvider() {
             val today = WidgetStore.dayNumber()
             val weekday = WidgetStore.weekday(today)
 
-            views.setTextViewText(R.id.winter_widget_streak_text, streakLabel(store.streak))
+            views.setTextViewText(R.id.winter_widget_streak_text, streakLabel(context, store.streak))
             views.setTextViewText(
                 R.id.winter_widget_btn_checkin,
-                if (store.isCheckedToday) "День отмечен" else "Отметить день"
+                context.tr(if (store.isCheckedToday) "День отмечен" else "Отметить день")
             )
             views.setInt(
                 R.id.winter_widget_btn_checkin,
@@ -77,6 +72,7 @@ class ArcWinterWidgetProvider : AppWidgetProvider() {
             )
 
             DAY_HEADERS.forEachIndexed { i, id ->
+                views.setTextViewText(id, context.tr(DAY_NAMES[i]))
                 views.setTextColor(
                     id,
                     context.getColor(if (i == weekday) R.color.arc_honey else R.color.arc_text_muted)

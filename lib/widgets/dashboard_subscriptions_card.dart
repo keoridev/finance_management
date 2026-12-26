@@ -6,6 +6,7 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'glass_container.dart';
+import '../l10n/tr.dart';
 
 class DashboardSubscriptionsCard extends StatelessWidget {
   final FinanceController controller;
@@ -21,9 +22,9 @@ class DashboardSubscriptionsCard extends StatelessWidget {
     final due = DateTime(date.year, date.month, date.day);
     final diff = due.difference(today).inDays;
 
-    if (diff == 0) return 'Сегодня';
-    if (diff == 1) return 'Завтра';
-    if (diff > 1 && diff <= 7) return 'Через $diff дн.';
+    if (diff == 0) return tr('Сегодня');
+    if (diff == 1) return tr('Завтра');
+    if (diff > 1 && diff <= 7) return tr('Через {0} дн.', [diff]);
     return AppDateFormatter.formatShortDate(date);
   }
 
@@ -62,7 +63,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Подписки и платежи',
+                    tr('Подписки и платежи'),
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
@@ -88,7 +89,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Все (${active.length})',
+                        tr('Все ({0})', [active.length]),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -120,7 +121,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'В месяц на подписки:',
+                    tr('В месяц на подписки:'),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -132,7 +133,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${CurrencyFormatter.format(monthlyTotal)}/мес',
+                  tr('{0}/мес', [CurrencyFormatter.format(monthlyTotal)]),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -158,7 +159,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Нет активных регулярных платежей',
+                    tr('Нет активных регулярных платежей'),
                     style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
@@ -176,7 +177,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                       );
                     },
                     child: Text(
-                      'Добавить подписку',
+                      tr('Добавить подписку'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -278,7 +279,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          'Подписка «${item.title}» оплачена: ${CurrencyFormatter.format(item.amount)}',
+                                          tr('Подписка «{0}» оплачена: {1}', [item.title, CurrencyFormatter.format(item.amount)]),
                                           style: TextStyle(color: AppColors.textPrimary, fontSize: 12),
                                         ),
                                       ),
@@ -295,7 +296,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                'Оплатить',
+                                tr('Оплатить'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,

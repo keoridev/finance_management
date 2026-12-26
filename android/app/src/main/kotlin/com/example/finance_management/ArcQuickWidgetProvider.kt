@@ -59,6 +59,8 @@ class ArcQuickWidgetProvider : AppWidgetProvider() {
             val store = WidgetStore(context)
             val views = RemoteViews(context.packageName, R.layout.arc_quick_widget)
             views.setTextViewText(R.id.quick_widget_balance, store.balance)
+            views.setTextViewText(R.id.quick_widget_title, context.tr("Записать в один тап"))
+            views.setTextViewText(R.id.btn_quick_custom, context.tr("Другая сумма"))
             views.setOnClickPendingIntent(R.id.quick_widget_root, WidgetStore.openApp(context, 10))
             views.setOnClickPendingIntent(
                 R.id.btn_quick_custom,
@@ -74,7 +76,7 @@ class ArcQuickWidgetProvider : AppWidgetProvider() {
                 val category =
                     (if (isSaved) store.string("arc_widget_btn_${i}_cat") else null) ?: button.category
 
-                views.setTextViewText(button.titleId, title)
+                views.setTextViewText(button.titleId, context.tr(title))
                 views.setTextViewText(button.amountId, formatAmount(amount))
                 views.setOnClickPendingIntent(
                     button.rootId,

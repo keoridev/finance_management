@@ -6,6 +6,7 @@ import '../models/transaction.dart';
 import '../models/transaction_type.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import '../l10n/tr.dart';
 
 class AIRoastResult {
   final String roastText;
@@ -146,7 +147,8 @@ class AIRoastService {
           'Формат ответа строго JSON:\n'
           '{"verdict": "Короткий вердикт обычными буквами (до 20 символов)", '
           '"roast": "Текст прожарки на 3-5 предложений. Без эмодзи, только чистый сарказм.", '
-          '"toxicity": число от 60 до 99}';
+          '"toxicity": число от 60 до 99}'
+          '${AppLanguage.current == AppLanguage.ky ? ' Тексты внутри JSON пиши на кыргызском языке.' : ''}';
 
       final url = Uri.parse(
         'https://generativelanguage.googleapis.com/v1beta/models/$geminiModel:generateContent?key=$apiKey',
@@ -192,8 +194,8 @@ class AIRoastService {
           final Map<String, dynamic> parsed = Map<String, dynamic>.from(jsonDecode(cleanedJson) as Map);
 
           return AIRoastResult(
-            roastText: parsed['roast'] as String? ?? 'За неделю набралось много трат.',
-            verdict: parsed['verdict'] as String? ?? 'Много трат',
+            roastText: parsed['roast'] as String? ?? tr('За неделю набралось много трат.'),
+            verdict: parsed['verdict'] as String? ?? tr('Много трат'),
             verdictColor: AppColors.expense,
             toxicityScore: (parsed['toxicity'] as num?)?.toInt() ?? 88,
             isFromApi: true,
@@ -247,54 +249,54 @@ class AIRoastService {
     final total = CurrencyFormatter.format(totalSpent);
     if (totalSpent == 0) {
       return result(
-        'Ни сома за неделю',
+        tr('Ни сома за неделю'),
         25,
-        'За семь дней не записано ни одной траты. Либо это сила воли, либо '
-            'кто-то забыл внести чеки. Если правда — снимаю мандарин.',
+        tr('За семь дней не записано ни одной траты. Либо это сила воли, либо '
+            'кто-то забыл внести чеки. Если правда — снимаю мандарин.'),
       );
     }
     if (taxiSpent > 800) {
       return result(
-        'Такси-олигарх',
+        tr('Такси-олигарх'),
         92,
-        '${CurrencyFormatter.format(taxiSpent)} на дорогу за неделю. '
+        tr('{0} на дорогу за неделю. '
             'Маршрутка едет туда же и стоит в разы меньше. Всего за неделю '
-            'ушло $total, и заметную часть увёз таксист.',
+            'ушло {1}, и заметную часть увёз таксист.', [CurrencyFormatter.format(taxiSpent), total]),
       );
     }
     if (cafeSpent > 1200) {
       return result(
-        'Почётный гость',
+        tr('Почётный гость'),
         95,
-        '${CurrencyFormatter.format(cafeSpent)} в кафе за неделю. Официанты '
+        tr('{0} в кафе за неделю. Официанты '
             'уже узнают вас по шагам, а холодильник дома — нет. Попробуйте '
-            'поужинать дома хотя бы дважды.',
+            'поужинать дома хотя бы дважды.', [CurrencyFormatter.format(cafeSpent)]),
       );
     }
     if (shoppingSpent > 1500) {
       return result(
-        'Друг пункта выдачи',
+        tr('Друг пункта выдачи'),
         89,
-        '${CurrencyFormatter.format(shoppingSpent)} на покупки за неделю. '
+        tr('{0} на покупки за неделю. '
             'Проверьте, сколько из этого уже распаковано.'
-            '${remainingGoal > 0 ? ' А до цели «$dreamGoal» ещё ${CurrencyFormatter.format(remainingGoal)}.' : ''}',
+            '{1}', [CurrencyFormatter.format(shoppingSpent), remainingGoal > 0 ? tr(' А до цели «{0}» ещё {1}.', [dreamGoal, CurrencyFormatter.format(remainingGoal)]) : '']),
       );
     }
     final biggest = weekExpenses.reduce((a, b) => a.amount >= b.amount ? a : b);
     if (biggest.amount >= totalSpent / 2) {
       return result(
-        'Один большой чек',
+        tr('Один большой чек'),
         60,
-        'За неделю ушло $total, и больше половины забрала одна запись: '
-            '«${biggest.title}», ${CurrencyFormatter.format(biggest.amount)}. '
-            'Остальное на её фоне почти незаметно.',
+        tr('За неделю ушло {0}, и больше половины забрала одна запись: '
+            '«{1}», {2}. '
+            'Остальное на её фоне почти незаметно.', [total, biggest.title, CurrencyFormatter.format(biggest.amount)]),
       );
     }
     return result(
-      'По мелочи',
+      tr('По мелочи'),
       60,
-      'За неделю ушло $total. Ничего крупного, просто много раз «всего-то '
-          'двести сом». Именно так деньги и заканчиваются.',
+      tr('За неделю ушло {0}. Ничего крупного, просто много раз «всего-то '
+          'двести сом». Именно так деньги и заканчиваются.', [total]),
     );
   }
 }

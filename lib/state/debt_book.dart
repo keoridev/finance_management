@@ -7,6 +7,7 @@ import '../models/transaction.dart';
 import '../models/transaction_type.dart';
 import '../services/widget_launch_service.dart';
 import '../utils/formatters.dart';
+import '../l10n/tr.dart';
 
 /// Who owes whom. The operations live apart: a debt never moves money itself.
 class DebtBook extends ChangeNotifier {
@@ -190,7 +191,7 @@ class DebtBook extends ChangeNotifier {
     WidgetLaunchService.scheduleAt(
       id: debt.id,
       at: at,
-      title: debt.isMine ? 'Сегодня вернуть долг' : 'Сегодня вам должны вернуть долг',
+      title: debt.isMine ? tr('Сегодня вернуть долг') : tr('Сегодня вам должны вернуть долг'),
       body: '${debt.person}: $sum',
       action: 'open_debts',
     );

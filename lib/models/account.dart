@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/tr.dart';
 
 enum AccountType {
   card,
@@ -9,13 +10,13 @@ enum AccountType {
   String get label {
     switch (this) {
       case AccountType.card:
-        return 'Банковская карта';
+        return tr('Банковская карта');
       case AccountType.cash:
-        return 'Наличные';
+        return tr('Наличные');
       case AccountType.savings:
-        return 'Накопительный счет';
+        return tr('Накопительный счет');
       case AccountType.investment:
-        return 'Инвестиции';
+        return tr('Инвестиции');
     }
   }
 

@@ -8,6 +8,7 @@ import '../utils/formatters.dart';
 import '../widgets/debt_sheets.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/surface_list.dart';
+import '../l10n/tr.dart';
 
 /// Who owes whom.
 class DebtsScreen extends StatelessWidget {
@@ -27,7 +28,7 @@ class DebtsScreen extends StatelessWidget {
       final mine = book.open(isMine: true);
       final closed = book.closed;
       return GlassBackgroundScaffold(
-        appBar: AppBar(title: const Text('Долги')),
+        appBar: AppBar(title: Text(tr('Долги'))),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 580),
@@ -39,13 +40,13 @@ class DebtsScreen extends StatelessWidget {
                     children: [
                       if (theirs.isEmpty && mine.isEmpty)
                         Text(
-                          'Запишите, кто вам должен и кому должны вы. Когда от этого человека '
-                          'придёт перевод, долг закроется сам. В день возврата придёт напоминание.',
+                          tr('Запишите, кто вам должен и кому должны вы. Когда от этого человека '
+                          'придёт перевод, долг закроется сам. В день возврата придёт напоминание.'),
                           style: TextStyle(fontSize: 15, height: 1.45, color: AppColors.textSecondary),
                         ),
                       if (theirs.isNotEmpty)
                         _Group(
-                          title: 'Вам должны',
+                          title: tr('Вам должны'),
                           total: book.total(isMine: false),
                           color: AppColors.income,
                           debts: theirs,
@@ -54,14 +55,14 @@ class DebtsScreen extends StatelessWidget {
                       if (theirs.isNotEmpty && mine.isNotEmpty) const SizedBox(height: 26),
                       if (mine.isNotEmpty)
                         _Group(
-                          title: 'Вы должны',
+                          title: tr('Вы должны'),
                           total: book.total(isMine: true),
                           color: AppColors.expense,
                           debts: mine,
                           controller: controller,
                         ),
                       if (closed.isNotEmpty) ...[
-                        const SectionTitle('Закрытые'),
+                        SectionTitle(tr('Закрытые')),
                         for (final debt in closed) DebtRow(debt: debt, controller: controller),
                       ],
                     ],
@@ -75,7 +76,7 @@ class DebtsScreen extends StatelessWidget {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () => AddDebtSheet.show(context, controller),
-                        child: const Text('Записать долг'),
+                        child: Text(tr('Записать долг')),
                       ),
                     ),
                   ),
@@ -127,16 +128,16 @@ class DebtRow extends StatelessWidget {
   const DebtRow({super.key, required this.debt, required this.controller});
 
   String _state(DateTime now) {
-    if (!debt.isOpen) return 'Закрыт ${AppDateFormatter.formatDay(debt.payments.last.date)}';
+    if (!debt.isOpen) return tr('Закрыт {0}', [AppDateFormatter.formatDay(debt.payments.last.date)]);
     final due = debt.due;
     final parts = [
       if (due != null)
         debt.isOverdue(now)
-            ? 'Надо было вернуть ${AppDateFormatter.formatDay(due)}'
-            : 'Вернуть ${AppDateFormatter.formatShortDate(due).toLowerCase()}',
+            ? tr('Надо было вернуть {0}', [AppDateFormatter.formatDay(due)])
+            : tr('Вернуть {0}', [AppDateFormatter.formatShortDate(due).toLowerCase()]),
       if (debt.note.isNotEmpty) debt.note,
     ];
-    return parts.isEmpty ? 'С ${AppDateFormatter.formatDay(debt.date)}' : parts.join(', ');
+    return parts.isEmpty ? tr('С {0}', [AppDateFormatter.formatDay(debt.date)]) : parts.join(', ');
   }
 
   @override
@@ -194,7 +195,7 @@ class DebtRow extends StatelessWidget {
                   ),
                   if (debt.isOpen && debt.paid > 0)
                     Text(
-                      'из ${CurrencyFormatter.shown(debt.amount)}',
+                      tr('из {0}', [CurrencyFormatter.shown(debt.amount)]),
                       style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                     ),
                 ],

@@ -7,6 +7,7 @@ import '../utils/formatters.dart';
 import '../utils/sound_player.dart';
 import 'glass_container.dart';
 import 'transaction_success_overlay.dart';
+import '../l10n/tr.dart';
 
 class SavingsGoalsCard extends StatelessWidget {
   final FinanceController controller;
@@ -23,16 +24,16 @@ class SavingsGoalsCard extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Не хватает денег'),
+        title: Text(tr('Не хватает денег')),
         content: Text(
-          'На счёте $bankName ${CurrencyFormatter.balance(balance)}. '
-          'До ${CurrencyFormatter.format(amount)} не хватает '
-          '${CurrencyFormatter.format(amount - balance)}.',
+          tr('На счёте {0} {1}. '
+          'До {2} не хватает '
+          '{3}.', [bankName, CurrencyFormatter.balance(balance), CurrencyFormatter.format(amount), CurrencyFormatter.format(amount - balance)]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Понятно'),
+            child: Text(tr('Понятно')),
           ),
         ],
       ),
@@ -79,7 +80,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Пополнить: ${goal.title}',
+                      tr('Пополнить: {0}', [tr(goal.title)]),
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -89,7 +90,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Накоплено: ${CurrencyFormatter.format(goal.currentAmount)} из ${CurrencyFormatter.format(goal.targetAmount)}',
+                      tr('Накоплено: {0} из {1}', [CurrencyFormatter.format(goal.currentAmount), CurrencyFormatter.format(goal.targetAmount)]),
                       style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textMuted,
@@ -99,7 +100,7 @@ class SavingsGoalsCard extends StatelessWidget {
 
                     // Account Selector
                     Text(
-                      'Списать со счета',
+                      tr('Списать со счета'),
                       style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 8),
@@ -203,7 +204,7 @@ class SavingsGoalsCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'На счете: ${CurrencyFormatter.balance(account.balance)}',
+                            tr('На счете: {0}', [CurrencyFormatter.balance(account.balance)]),
                             style: TextStyle(
                               fontSize: 13,
                               color: isShort ? AppColors.expense : AppColors.textMuted,
@@ -212,7 +213,7 @@ class SavingsGoalsCard extends StatelessWidget {
                           ),
                           if (isShort)
                             Text(
-                              'Не хватает: ${CurrencyFormatter.format(currentInputAmt - account.balance)}',
+                              tr('Не хватает: {0}', [CurrencyFormatter.format(currentInputAmt - account.balance)]),
                               style: TextStyle(
                                 fontSize: 13,
                                 color: AppColors.expense,
@@ -235,7 +236,7 @@ class SavingsGoalsCard extends StatelessWidget {
                         if (account == null || account.balance < amt) {
                           _showInsufficientFunds(
                             ctx,
-                            bankName: account?.bankName ?? 'Счет',
+                            bankName: account?.bankName ?? tr('Счет'),
                             balance: account?.balance ?? 0.0,
                             amount: amt,
                           );
@@ -253,7 +254,7 @@ class SavingsGoalsCard extends StatelessWidget {
                           Navigator.of(ctx).pop();
                           TransactionSuccessOverlay.show(
                             context,
-                            title: 'В копилку: ${goal.title}',
+                            title: tr('В копилку: {0}', [tr(goal.title)]),
                             amount: amt,
                             bankName: account.bankName,
                             isIncome: false,
@@ -262,7 +263,7 @@ class SavingsGoalsCard extends StatelessWidget {
                       },
                       child: Center(
                         child: Text(
-                          isShort ? 'Не хватает денег' : 'Пополнить цель',
+                          isShort ? tr('Не хватает денег') : tr('Пополнить цель'),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -315,7 +316,7 @@ class SavingsGoalsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Новая цель накопления',
+                  tr('Новая цель накопления'),
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -331,8 +332,8 @@ class SavingsGoalsCard extends StatelessWidget {
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: AppColors.textPrimary.withValues(alpha: 0.05),
-                    labelText: 'Название цели',
-                    hintText: 'Например: Поездка на Иссык-Куль',
+                    labelText: tr('Название цели'),
+                    hintText: tr('Например: Поездка на Иссык-Куль'),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.1)),
@@ -347,7 +348,7 @@ class SavingsGoalsCard extends StatelessWidget {
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: AppColors.textPrimary.withValues(alpha: 0.05),
-                    labelText: 'Целевая сумма',
+                    labelText: tr('Целевая сумма'),
                     suffixText: 'сом',
                     hintText: '50 000',
                     border: OutlineInputBorder(
@@ -376,7 +377,7 @@ class SavingsGoalsCard extends StatelessWidget {
                   },
                   child: Center(
                     child: Text(
-                      'Создать цель',
+                      tr('Создать цель'),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -403,15 +404,18 @@ class SavingsGoalsCard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Цели и копилка',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.3,
+            Expanded(
+              child: Text(
+                tr('Цели и копилка'),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                  letterSpacing: -0.3,
+                ),
               ),
             ),
+            const SizedBox(width: 12),
             InkWell(
               onTap: () => _showAddGoalModal(context),
               borderRadius: BorderRadius.circular(10),
@@ -426,7 +430,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     Icon(Icons.add, size: 13, color: AppColors.textPrimary),
                     SizedBox(width: 4),
                     Text(
-                      'Новая цель',
+                      tr('Новая цель'),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -473,7 +477,7 @@ class SavingsGoalsCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              goal.title,
+                              tr(goal.title),
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -484,7 +488,7 @@ class SavingsGoalsCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${CurrencyFormatter.format(goal.currentAmount)} из ${CurrencyFormatter.format(goal.targetAmount)}',
+                              tr('{0} из {1}', [CurrencyFormatter.format(goal.currentAmount), CurrencyFormatter.format(goal.targetAmount)]),
                               style: TextStyle(
                                 fontSize: 13,
                                 color: AppColors.textMuted,
@@ -505,8 +509,8 @@ class SavingsGoalsCard extends StatelessWidget {
                               color: AppColors.primary,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Text(
-                              'Пополнить',
+                            child: Text(
+                              tr('Пополнить'),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -544,7 +548,7 @@ class SavingsGoalsCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Осталось ${CurrencyFormatter.format(goal.targetAmount - goal.currentAmount)}',
+                        tr('Осталось {0}', [CurrencyFormatter.format(goal.targetAmount - goal.currentAmount)]),
                         style: TextStyle(
                           fontSize: 13,
                           color: AppColors.textMuted,

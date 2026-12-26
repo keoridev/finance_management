@@ -4,6 +4,7 @@ import '../models/transaction_category.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'glass_container.dart';
+import '../l10n/tr.dart';
 
 class BudgetProgressCard extends StatelessWidget {
   final CategoryBudget budget;
@@ -72,7 +73,7 @@ class BudgetProgressCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'из ${CurrencyFormatter.format(budget.monthlyLimit)}',
+                    tr('из {0}', [CurrencyFormatter.format(budget.monthlyLimit)]),
                     style: TextStyle(
                       fontSize: 11,
                       color: AppColors.textMuted,
@@ -99,7 +100,7 @@ class BudgetProgressCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${(ratio * 100).toInt()}% израсходовано',
+                tr('{0}% израсходовано', [(ratio * 100).toInt()]),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: isWarning ? FontWeight.w600 : FontWeight.w400,
@@ -112,8 +113,8 @@ class BudgetProgressCard extends StatelessWidget {
               ),
               Text(
                 isExceeded
-                    ? 'Превышен на ${CurrencyFormatter.format(remaining.abs())}'
-                    : 'Осталось ${CurrencyFormatter.format(remaining)}',
+                    ? tr('Превышен на {0}', [CurrencyFormatter.format(remaining.abs())])
+                    : tr('Осталось {0}', [CurrencyFormatter.format(remaining)]),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,

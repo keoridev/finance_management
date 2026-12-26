@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'transaction_type.dart';
+import '../l10n/tr.dart';
 
 class TransactionCategory {
   final String id;
-  final String name;
+  /// As it is stored: Russian for the built-in ones, or what the person wrote.
+  final String storedName;
+  String get name => tr(storedName);
   final IconData icon;
   final Color color;
   final TransactionType type;
 
   const TransactionCategory({
     required this.id,
-    required this.name,
+    required String name,
     required this.icon,
     required this.color,
     required this.type,
-  });
+  }) : storedName = name;
 
   /// Of transfers between the person's own accounts. Not in the lists: it is
   /// neither spending nor income.

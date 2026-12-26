@@ -9,6 +9,7 @@ import '../widgets/glass_container.dart';
 import '../widgets/surface_list.dart';
 import 'ai_roast_screen.dart';
 import 'receipt_scanner_screen.dart';
+import '../l10n/tr.dart';
 
 /// Helpers that work around the app: over the bank, over social networks,
 /// with receipts and the clipboard.
@@ -96,13 +97,13 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
   void _showBlockerPermissions() {
     SheetFrame.show(
       context,
-      title: 'Нужны разрешения',
+      title: tr('Нужны разрешения'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Без них приложение не узнает, что открыта соцсеть, и не сможет '
-            'показать паузу.',
+            tr('Без них приложение не узнает, что открыта соцсеть, и не сможет '
+            'показать паузу.'),
             style: TextStyle(
               fontSize: 14,
               height: 1.4,
@@ -115,15 +116,15 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
               if (!_isScreenReadingEnabled)
                 SurfaceRow(
                   icon: Icons.accessibility_new_rounded,
-                  title: 'Специальные возможности',
-                  subtitle: 'Чтобы заметить запуск соцсети',
+                  title: tr('Специальные возможности'),
+                  subtitle: tr('Чтобы заметить запуск соцсети'),
                   onTap: WidgetLaunchService.openAccessibilitySettings,
                 ),
               if (!_canDrawOverlays)
                 SurfaceRow(
                   icon: Icons.layers_outlined,
-                  title: 'Показ поверх других приложений',
-                  subtitle: 'Чтобы показать окно с паузой',
+                  title: tr('Показ поверх других приложений'),
+                  subtitle: tr('Чтобы показать окно с паузой'),
                   onTap: WidgetLaunchService.requestOverlayPermission,
                 ),
             ],
@@ -140,14 +141,14 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
   Widget build(BuildContext context) {
     final controller = widget.controller;
     return GlassBackgroundScaffold(
-      appBar: AppBar(title: const Text('Помощники')),
+      appBar: AppBar(title: Text(tr('Помощники'))),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 580),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
             children: [
-              SectionTitle('Во время покупок'),
+              SectionTitle(tr('Во время покупок')),
               if (!_canShowOverlay)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -156,9 +157,9 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                       SurfaceRow(
                         icon: Icons.layers_outlined,
                         iconColor: AppColors.accentText,
-                        title: 'Разрешите показ поверх приложений',
+                        title: tr('Разрешите показ поверх приложений'),
                         subtitle:
-                            'Нужно для кнопки поверх банка и паузы перед переводом',
+                            tr('Нужно для кнопки поверх банка и паузы перед переводом'),
                         onTap: WidgetLaunchService.requestOverlayPermission,
                       ),
                     ],
@@ -168,10 +169,10 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                 children: [
                   SurfaceRow.toggle(
                     icon: Icons.bubble_chart_outlined,
-                    title: 'Кнопка поверх банка',
+                    title: tr('Кнопка поверх банка'),
                     subtitle:
-                        'Плавающая капибара в приложении банка: нажмите, чтобы '
-                        'записать трату не выходя из банка',
+                        tr('Плавающая капибара в приложении банка: нажмите, чтобы '
+                        'записать трату не выходя из банка'),
                     value: controller.floatingCapyEnabled && _canShowOverlay,
                     onChanged: (enabled) => _toggleOverlayFeature(
                       enabled,
@@ -180,10 +181,10 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                   ),
                   SurfaceRow.toggle(
                     icon: Icons.pause_circle_outline_rounded,
-                    title: 'Пауза перед переводом',
+                    title: tr('Пауза перед переводом'),
                     subtitle:
-                        'При переводе от 50 сом приложение спросит, нужна ли '
-                        'эта трата, и напомнит о цели',
+                        tr('При переводе от 50 сом приложение спросит, нужна ли '
+                        'эта трата, и напомнит о цели'),
                     value: controller.capybaraFilterEnabled && _canShowOverlay,
                     onChanged: (enabled) => _toggleOverlayFeature(
                       enabled,
@@ -192,27 +193,27 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                   ),
                   SurfaceRow(
                     icon: Icons.receipt_long_outlined,
-                    title: 'Сканер чеков',
-                    subtitle: 'Снимите чек — позиции и сумма запишутся сами',
+                    title: tr('Сканер чеков'),
+                    subtitle: tr('Снимите чек — позиции и сумма запишутся сами'),
                     onTap: () =>
                         _open(ReceiptScannerScreen(controller: controller)),
                   ),
                   SurfaceRow(
                     icon: Icons.content_paste_rounded,
-                    title: 'Сумма из сообщения',
+                    title: tr('Сумма из сообщения'),
                     subtitle:
-                        'Скопируйте текст вроде «Закинь 1200 сом за обед» и '
-                        'откройте приложение: оно предложит записать трату',
+                        tr('Скопируйте текст вроде «Закинь 1200 сом за обед» и '
+                        'откройте приложение: оно предложит записать трату'),
                     action: RowAction(
-                      label: 'Скопировать пример',
+                      label: tr('Скопировать пример'),
                       onPressed: () {
                         Clipboard.setData(
-                          const ClipboardData(text: 'Закинь 1200 сом за обед'),
+                          ClipboardData(text: 'Закинь 1200 сом за обед'),
                         );
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                             content: Text(
-                              'Скопировано. Сверните приложение и откройте снова',
+                              tr('Скопировано. Сверните приложение и откройте снова'),
                             ),
                           ),
                         );
@@ -221,30 +222,30 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                   ),
                 ],
               ),
-              SectionTitle('Дисциплина'),
+              SectionTitle(tr('Дисциплина')),
               SurfaceList(
                 children: [
                   SurfaceRow.toggle(
                     icon: Icons.timer_outlined,
-                    title: 'Пауза в соцсетях',
+                    title: tr('Пауза в соцсетях'),
                     subtitle:
-                        'При открытии Instagram, TikTok, YouTube или X '
+                        tr('При открытии Instagram, TikTok, YouTube или X '
                         'появится напоминание о цели. Можно закрыть приложение '
-                        'или взять ещё 15 минут',
+                        'или взять ещё 15 минут'),
                     value: _socialBlockerEnabled,
                     onChanged: _toggleSocialBlocker,
                   ),
                   SurfaceRow(
                     icon: Icons.fitness_center_rounded,
-                    title: 'Подтягивания за перерасход',
+                    title: tr('Подтягивания за перерасход'),
                     subtitle:
-                        'Когда лимит на «Развлечения» превышен, приложение '
-                        'предложит 25 подтягиваний, чтобы сохранить серию',
+                        tr('Когда лимит на «Развлечения» превышен, приложение '
+                        'предложит 25 подтягиваний, чтобы сохранить серию'),
                   ),
                   SurfaceRow(
                     icon: Icons.local_fire_department_outlined,
-                    title: 'Прожарка трат',
-                    subtitle: 'Едкий разбор расходов за неделю',
+                    title: tr('Прожарка трат'),
+                    subtitle: tr('Едкий разбор расходов за неделю'),
                     onTap: () => _open(AIRoastScreen(controller: controller)),
                   ),
                 ],

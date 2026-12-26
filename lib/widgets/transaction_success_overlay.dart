@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'felt_ornament.dart';
+import '../l10n/tr.dart';
 
 class TransactionSuccessOverlay {
   TransactionSuccessOverlay._();
@@ -102,10 +103,10 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
     final color = widget.isIncome ? AppColors.income : AppColors.primary;
     final where = [
       widget.isTransfer
-          ? 'Перевод записан'
+          ? tr('Перевод записан')
           : widget.isIncome
-          ? 'Доход записан'
-          : 'Расход записан',
+          ? tr('Доход записан')
+          : tr('Расход записан'),
       ?widget.bankName,
     ].join(', ');
 

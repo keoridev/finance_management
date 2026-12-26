@@ -29,6 +29,7 @@ import 'recurring_payments_screen.dart';
 import 'profile_screen.dart';
 import 'statement_screen.dart';
 import 'transactions_screen.dart';
+import '../l10n/tr.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   final FinanceController controller;
@@ -143,10 +144,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   widget.controller.activeWorkoutPenalty ??
                   WorkoutPenalty(
                     id: 'dictator_wp',
-                    title: '20 подтягиваний',
+                    title: tr('20 подтягиваний'),
                     reps: 20,
-                    exercise: 'подтягиваний',
-                    reason: 'Пауза в соцсетях',
+                    exercise: tr('подтягиваний'),
+                    reason: tr('Пауза в соцсетях'),
                     excessAmount: 0.0,
                     timestamp: DateTime.now(),
                   );
@@ -285,7 +286,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             ),
             const SizedBox(height: 16),
             Text(
-              'Записывать платежи автоматически',
+              tr('Записывать платежи автоматически'),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -294,7 +295,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             ),
             const SizedBox(height: 8),
             Text(
-              'Разрешите доступ к уведомлениям, и оплаты через MBank, Simbank, Bakai и Google Pay будут попадать в список операций сами.',
+              tr('Разрешите доступ к уведомлениям, и оплаты через MBank, Simbank, Bakai и Google Pay будут попадать в список операций сами.'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -320,7 +321,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'В открывшихся настройках найдите ARC Finance и включите переключатель',
+                      tr('В открывшихся настройках найдите ARC Finance и включите переключатель'),
                       style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                     ),
                   ),
@@ -340,7 +341,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                       ),
                     ),
                     child: Text(
-                      'Позже',
+                      tr('Позже'),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -366,11 +367,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                       ),
                       elevation: 0,
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Включить доступ',
+                          tr('Включить доступ'),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -439,9 +440,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         id: 'clip_${DateTime.now().millisecondsSinceEpoch}',
         type: NotificationType.hourlyExpense,
         title:
-            'Добавить ${CurrencyFormatter.format(parsed.amount)} в ${parsed.categoryName}?',
+            tr('Добавить {0} в {1}?', [CurrencyFormatter.format(parsed.amount), parsed.categoryName]),
         body: '«${parsed.rawText}»',
-        actionLabel: 'Добавить',
+        actionLabel: tr('Добавить'),
         onAction: () {
           _notificationController.dismissActiveNotification();
           final targetAccount = widget.controller.accounts.isNotEmpty
@@ -454,7 +455,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             type: TransactionType.expense,
             categoryId: parsed.categoryId,
             accountId: targetAccount,
-            note: 'Из буфера: ${parsed.rawText}',
+            note: tr('Из буфера: {0}', [parsed.rawText]),
           );
         },
       ),
@@ -480,7 +481,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void _showBankBanner({
     required String title,
     required String body,
-    String actionLabel = 'К операциям',
+    String? actionLabel,
     int tab = 1,
     VoidCallback? onAction,
   }) {
@@ -490,7 +491,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         type: NotificationType.mbankAutoSync,
         title: title,
         body: body,
-        actionLabel: actionLabel,
+        actionLabel: actionLabel ?? tr('К операциям'),
         onAction: () {
           _notificationController.dismissActiveNotification();
           onAction?.call();
@@ -519,15 +520,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         return;
       case BankEventOutcome.balanceUpdated:
         _showBankBanner(
-          title: 'Баланс: ${CurrencyFormatter.format(parsed.balanceAfter!)}',
-          body: bank == null ? 'По уведомлению банка' : 'По уведомлению $bank',
-          actionLabel: 'Смотреть',
+          title: tr('Баланс: {0}', [CurrencyFormatter.format(parsed.balanceAfter!)]),
+          body: bank == null ? tr('По уведомлению банка') : tr('По уведомлению {0}', [bank]),
+          actionLabel: tr('Смотреть'),
           tab: 0,
         );
       case BankEventOutcome.verified:
         _showBankBanner(
-          title: 'Подтверждено банком: ${parsed.title}',
-          body: '$amount. Уже записано с экрана, второй раз не добавлено',
+          title: tr('Подтверждено банком: {0}', [parsed.title]),
+          body: tr('{0}. Уже записано с экрана, второй раз не добавлено', [amount]),
         );
       case BankEventOutcome.unknownRate:
         _showUnknownRate(parsed);
@@ -536,9 +537,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       case BankEventOutcome.added:
         final sign = parsed.type == TransactionType.income ? '+' : '−';
         _showBankBanner(
-          title: parsed.isSalary ? 'Зарплата зачислена' : parsed.title,
+          title: parsed.isSalary ? tr('Зарплата зачислена') : parsed.title,
           body: [?bank, '$sign$amount'].join(', '),
-          actionLabel: 'Смотреть',
+          actionLabel: tr('Смотреть'),
         );
     }
   }
@@ -546,9 +547,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void _showSettled(Debt debt, String amount) {
     final sign = debt.isMine ? '−' : '+';
     _showBankBanner(
-      title: debt.isOpen ? 'Часть долга вернулась: ${debt.person}' : 'Долг закрыт: ${debt.person}',
-      body: debt.isOpen ? '$sign$amount, осталось ${CurrencyFormatter.format(debt.left)}' : '$sign$amount',
-      actionLabel: 'К долгам',
+      title: debt.isOpen ? tr('Часть долга вернулась: {0}', [debt.person]) : tr('Долг закрыт: {0}', [debt.person]),
+      body: debt.isOpen ? tr('{0}{1}, осталось {2}', [sign, amount, CurrencyFormatter.format(debt.left)]) : '$sign$amount',
+      actionLabel: tr('К долгам'),
       tab: 3,
       onAction: () => DebtsScreen.open(context, widget.controller),
     );
@@ -558,13 +559,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void _showUnknownRate(ParsedMBankNotification parsed) {
     final sum = CurrencyFormatter.format(parsed.amount, currency: parsed.currency);
     _showBankBanner(
-      title: 'Не записано: $sum, ${parsed.title}',
-      body: 'Курс этой валюты неизвестен. Добавьте операцию вручную в сомах',
+      title: tr('Не записано: {0}, {1}', [sum, parsed.title]),
+      body: tr('Курс этой валюты неизвестен. Добавьте операцию вручную в сомах'),
     );
   }
 
   void _handleQuickShortcutExecution(String shortcutKey) {
-    String title = 'Платеж';
+    String title = tr('Платеж');
     double amount = 0.0;
     String categoryId = 'cat_restaurants';
 
@@ -582,8 +583,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             widget.controller,
             defaultType: TransactionType.income,
             initialAmount: parsedAmount,
-            initialTitle: 'Возврат долга / перевод',
-            initialNote: 'Из переписки: «$parsedPhrase»',
+            initialTitle: tr('Возврат долга / перевод'),
+            initialNote: tr('Из переписки: «{0}»', [parsedPhrase]),
           );
         }
       });
@@ -614,22 +615,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     } else {
       switch (shortcutKey) {
         case 'marshrutka':
-          title = 'Маршрутка';
+          title = tr('Маршрутка');
           amount = 25.0;
           categoryId = 'cat_transport';
           break;
         case 'coffee':
-          title = 'Кофе';
+          title = tr('Кофе');
           amount = 150.0;
           categoryId = 'cat_restaurants';
           break;
         case 'lunch':
-          title = 'Обед';
+          title = tr('Обед');
           amount = 350.0;
           categoryId = 'cat_restaurants';
           break;
         case 'taxi':
-          title = 'Такси';
+          title = tr('Такси');
           amount = 180.0;
           categoryId = 'cat_transport';
           break;
@@ -642,7 +643,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                 ? widget.controller.quickShortcuts.first
                 : QuickPaymentShortcut(
                     id: 'q_default',
-                    title: 'Быстрый расход',
+                    title: tr('Быстрый расход'),
                     amount: 50.0,
                     categoryId: 'cat_restaurants',
                     accountId: 'acc_mbank',
@@ -671,16 +672,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       type: TransactionType.expense,
       categoryId: categoryId,
       accountId: targetAccount,
-      note: 'Записано с виджета',
+      note: tr('Записано с виджета'),
     );
 
     _notificationController.showNotification(
       AppNotification(
         id: 'quick_widget_${DateTime.now().millisecondsSinceEpoch}',
         type: NotificationType.hourlyExpense,
-        title: 'Расход записан',
+        title: tr('Расход записан'),
         body: '$title, −${CurrencyFormatter.format(amount)}',
-        actionLabel: 'К операциям',
+        actionLabel: tr('К операциям'),
         onAction: () {
           _notificationController.dismissActiveNotification();
           _switchTab(1);
@@ -730,10 +731,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
     if (importedCount > 0 && mounted) {
       _showBankBanner(
-        title: 'Операции из банков',
+        title: tr('Операции из банков'),
         body: [
-          'Записано: $importedCount',
-          if (settled.isNotEmpty) 'возврат долга: ${settled.map((d) => d.person).toSet().join(', ')}',
+          tr('Записано: {0}', [importedCount]),
+          if (settled.isNotEmpty) tr('возврат долга: {0}', [settled.map((d) => d.person).toSet().join(', ')]),
         ].join(', '),
       );
     }
@@ -744,9 +745,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     final found = widget.controller.takeNewSubscription();
     if (found == null || !mounted) return;
     _showBankBanner(
-      title: 'Похоже на подписку: ${found.title}',
-      body: '${CurrencyFormatter.format(found.amount)} списывают каждый месяц',
-      actionLabel: 'Смотреть',
+      title: tr('Похоже на подписку: {0}', [found.title]),
+      body: tr('{0} списывают каждый месяц', [CurrencyFormatter.format(found.amount)]),
+      actionLabel: tr('Смотреть'),
       tab: 3,
       onAction: () => RecurringPaymentsScreen.open(context, widget.controller),
     );
@@ -766,24 +767,24 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     );
     if (updated && mounted) {
       _showBankBanner(
-        title: digits == null ? bank : '$bank, карта $digits',
-        body: 'Баланс ${CurrencyFormatter.format(balance)}',
-        actionLabel: 'Смотреть',
+        title: digits == null ? bank : tr('{0}, карта {1}', [bank, digits]),
+        body: tr('Баланс {0}', [CurrencyFormatter.format(balance)]),
+        actionLabel: tr('Смотреть'),
         tab: 0,
       );
     } else if (mounted && digits == null && widget.controller.isAccountUnclear(bank)) {
       _showBankBanner(
         title: '$bank: ${CurrencyFormatter.format(balance)}',
-        body: 'Счетов $bank несколько, и непонятно, чей это баланс. Удалите лишний в «Банки и счета»',
-        actionLabel: 'Смотреть',
+        body: tr('Счетов {0} несколько, и непонятно, чей это баланс. Удалите лишний в «Банки и счета»', [bank]),
+        actionLabel: tr('Смотреть'),
         tab: 0,
       );
     } else if (mounted && widget.controller.isRefusedAsDrop(balance)) {
       // Much less than before: a spent salary or a price read by mistake.
       _showBankBanner(
-        title: 'В $bank сейчас ${CurrencyFormatter.format(balance)}?',
-        body: 'Это намного меньше, чем записано в приложении',
-        actionLabel: 'Да, обновить',
+        title: tr('В {0} сейчас {1}?', [bank, CurrencyFormatter.format(balance)]),
+        body: tr('Это намного меньше, чем записано в приложении'),
+        actionLabel: tr('Да, обновить'),
         tab: 0,
         onAction: () => widget.controller.updateScrapedBankBalance(
           bank,
@@ -949,15 +950,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               height: 64,
               child: Row(
                 children: [
-                  _buildNavItem(0, Icons.home_outlined, 'Главная'),
-                  _buildNavItem(1, Icons.list_rounded, 'Операции'),
+                  _buildNavItem(0, Icons.home_outlined, tr('Главная')),
+                  _buildNavItem(1, Icons.list_rounded, tr('Операции')),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: ScaleTransition(
                       scale: _fabScaleAnimation,
                       child: FloatingActionButton(
                         heroTag: 'main_fab_add',
-                        tooltip: 'Добавить операцию',
+                        tooltip: tr('Добавить операцию'),
                         onPressed: () {
                           HapticFeedback.mediumImpact();
                           AddTransactionModal.show(context, widget.controller);
@@ -972,8 +973,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                       ),
                     ),
                   ),
-                  _buildNavItem(2, Icons.bar_chart_rounded, 'Аналитика'),
-                  _buildNavItem(3, Icons.person_outline_rounded, 'Профиль'),
+                  _buildNavItem(2, Icons.bar_chart_rounded, tr('Аналитика')),
+                  _buildNavItem(3, Icons.person_outline_rounded, tr('Профиль')),
                 ],
               ),
             ),

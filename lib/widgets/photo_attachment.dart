@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../theme/app_colors.dart';
+import '../l10n/tr.dart';
 
 /// The photo of a transaction, or the buttons to add one.
 class PhotoAttachment extends StatelessWidget {
@@ -33,8 +34,8 @@ class PhotoAttachment extends StatelessWidget {
         SnackBar(
           content: Text(
             source == ImageSource.camera
-                ? 'Камера недоступна. Разрешите доступ к ней в настройках телефона'
-                : 'Не удалось открыть галерею',
+                ? tr('Камера недоступна. Разрешите доступ к ней в настройках телефона')
+                : tr('Не удалось открыть галерею'),
           ),
         ),
       );
@@ -52,7 +53,7 @@ class PhotoAttachment extends StatelessWidget {
         if (photo != null) ...[
           Semantics(
             button: true,
-            label: 'Открыть фото',
+            label: tr('Открыть фото'),
             child: GestureDetector(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => _PhotoScreen(path: photo)),
@@ -64,9 +65,9 @@ class PhotoAttachment extends StatelessWidget {
                   height: 170,
                   fit: BoxFit.cover,
                   cacheWidth: 1000,
-                  errorBuilder: (_, _, _) => const SizedBox(
+                  errorBuilder: (_, _, _) => SizedBox(
                     height: 60,
-                    child: Center(child: Text('Фото не открывается')),
+                    child: Center(child: Text(tr('Фото не открывается'))),
                   ),
                 ),
               ),
@@ -80,18 +81,18 @@ class PhotoAttachment extends StatelessWidget {
             TextButton.icon(
               onPressed: () => _pick(context, ImageSource.camera),
               icon: const Icon(Icons.photo_camera_outlined, size: 20),
-              label: Text(photo == null ? 'Сфотографировать' : 'Переснять'),
+              label: Text(photo == null ? tr('Сфотографировать') : tr('Переснять')),
             ),
             TextButton.icon(
               onPressed: () => _pick(context, ImageSource.gallery),
               icon: const Icon(Icons.image_outlined, size: 20),
-              label: const Text('Из галереи'),
+              label: Text(tr('Из галереи')),
             ),
             if (photo != null)
               TextButton(
                 onPressed: onRemoved,
                 child: Text(
-                  'Убрать фото',
+                  tr('Убрать фото'),
                   style: TextStyle(color: AppColors.expense),
                 ),
               ),
@@ -114,7 +115,7 @@ class _PhotoScreen extends StatelessWidget {
       backgroundColor: Colors.black,
       foregroundColor: Colors.white,
       systemOverlayStyle: SystemUiOverlayStyle.light,
-      title: const Text('Фото', style: TextStyle(color: Colors.white)),
+      title: Text(tr('Фото'), style: TextStyle(color: Colors.white)),
     ),
     body: SafeArea(
       child: InteractiveViewer(

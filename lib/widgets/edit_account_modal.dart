@@ -4,6 +4,7 @@ import '../models/account.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import 'surface_list.dart';
+import '../l10n/tr.dart';
 
 /// Changes the name, the colour, the card number and the balance of an account.
 class EditAccountForm extends StatefulWidget {
@@ -15,7 +16,7 @@ class EditAccountForm extends StatefulWidget {
   static Future<void> show(BuildContext context, FinanceController controller, Account account) =>
       SheetFrame.show<void>(
         context,
-        title: 'Счёт',
+        title: tr('Счёт'),
         child: EditAccountForm(controller: controller, account: account),
       );
 
@@ -57,11 +58,11 @@ class _EditAccountFormState extends State<EditAccountForm> {
     final digits = _digits.text.trim();
     final balance = double.tryParse(_balance.text.replaceAll(RegExp(r'\s'), '').replaceAll(',', '.'));
     final error = name.isEmpty
-        ? 'Впишите название'
+        ? tr('Впишите название')
         : digits.isNotEmpty && digits.length != 4
-        ? 'Нужны последние 4 цифры карты'
+        ? tr('Нужны последние 4 цифры карты')
         : balance == null
-        ? 'Впишите сумму числом'
+        ? tr('Впишите сумму числом')
         : null;
     if (error != null) {
       setState(() => _error = error);
@@ -87,7 +88,7 @@ class _EditAccountFormState extends State<EditAccountForm> {
         controller: _name,
         maxLength: 30,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(labelText: 'Название', counterText: ''),
+        decoration: InputDecoration(labelText: tr('Название'), counterText: ''),
       ),
       const SizedBox(height: 12),
       TextField(
@@ -97,13 +98,13 @@ class _EditAccountFormState extends State<EditAccountForm> {
           FilteringTextInputFormatter.digitsOnly,
           LengthLimitingTextInputFormatter(4),
         ],
-        decoration: const InputDecoration(labelText: 'Последние 4 цифры карты, если есть'),
+        decoration: InputDecoration(labelText: tr('Последние 4 цифры карты, если есть')),
       ),
       const SizedBox(height: 12),
       TextField(
         controller: _balance,
         keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-        decoration: const InputDecoration(labelText: 'Баланс', suffixText: 'сом'),
+        decoration: InputDecoration(labelText: tr('Баланс'), suffixText: 'сом'),
       ),
       const SizedBox(height: 16),
       Wrap(
@@ -114,7 +115,7 @@ class _EditAccountFormState extends State<EditAccountForm> {
             Semantics(
               button: true,
               selected: color == _color,
-              label: 'Цвет счёта',
+              label: tr('Цвет счёта'),
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => setState(() => _color = color),
@@ -138,7 +139,7 @@ class _EditAccountFormState extends State<EditAccountForm> {
         Text(error, style: TextStyle(fontSize: 14, color: AppColors.expense)),
       ],
       const SizedBox(height: 18),
-      ElevatedButton(onPressed: _save, child: const Text('Сохранить')),
+      ElevatedButton(onPressed: _save, child: Text(tr('Сохранить'))),
     ],
   );
 }

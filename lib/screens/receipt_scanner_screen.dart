@@ -9,6 +9,7 @@ import '../services/ai_roast_service.dart';
 import '../services/receipt_vision_service.dart';
 import '../state/finance_controller.dart';
 import '../utils/formatters.dart';
+import '../l10n/tr.dart';
 
 class ReceiptScannerScreen extends StatefulWidget {
   final FinanceController controller;
@@ -84,7 +85,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Чек распознаёт Gemini. Вставьте ключ из Google AI Studio: он хранится только на этом телефоне.',
+                tr('Чек распознаёт Gemini. Вставьте ключ из Google AI Studio: он хранится только на этом телефоне.'),
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.3),
               ),
               const SizedBox(height: 14),
@@ -114,11 +115,11 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                     setState(() => _hasApiKey = false);
                   }
                 },
-                child: const Text('Удалить', style: TextStyle(color: Colors.redAccent)),
+                child: Text(tr('Удалить'), style: TextStyle(color: Colors.redAccent)),
               ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+              child: Text(tr('Отмена'), style: TextStyle(color: AppColors.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -134,7 +135,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                   setState(() => _hasApiKey = key.isNotEmpty);
                 }
               },
-              child: const Text('Сохранить', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(tr('Сохранить'), style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         );
@@ -145,7 +146,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
   void _loadPreset(String name) {
     final dreamGoal = widget.controller.savingsGoals.isNotEmpty
         ? widget.controller.savingsGoals.first.title
-        : FinanceController.noGoalTitle;
+        : tr(FinanceController.noGoalTitle);
     setState(() {
       _selectedPreset = name;
       _capturedImage = null;
@@ -173,7 +174,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
 
       final dreamGoal = widget.controller.savingsGoals.isNotEmpty
           ? widget.controller.savingsGoals.first.title
-          : FinanceController.noGoalTitle;
+          : tr(FinanceController.noGoalTitle);
 
       // Unified Vision: Gemini Flash and Google Cloud Vision OCR
       final visionResult = await ReceiptVisionService.analyzeReceiptImage(
@@ -209,7 +210,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Чек распознан',
+                      tr('Чек распознан'),
                       style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -237,8 +238,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
         behavior: SnackBarBehavior.floating,
         content: Text(
           _hasApiKey
-              ? 'Не удалось распознать чек. Проверьте интернет и API-ключ или введите расход вручную.'
-              : 'Чтобы распознавать фото чеков, введите API-ключ.',
+              ? tr('Не удалось распознать чек. Проверьте интернет и API-ключ или введите расход вручную.')
+              : tr('Чтобы распознавать фото чеков, введите API-ключ.'),
           style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
         ),
       ),
@@ -268,7 +269,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
       type: TransactionType.expense,
       categoryId: primaryItem.categoryId,
       accountId: targetAccount,
-      note: 'По чеку: ${_currentReceipt!.items.map((i) => "${i.name} (${i.price.toInt()} сом)").join(", ")}',
+      note: tr('По чеку: {0}', [_currentReceipt!.items.map((i) => tr("{0} ({1} сом)", [i.name, i.price.toInt()])).join(", ")]),
     );
     // The photo of a real receipt stays with the payment.
     final photo = _capturedImage;
@@ -289,7 +290,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Чек ${_currentReceipt!.merchant} на ${CurrencyFormatter.format(_currentReceipt!.totalAmount)} записан',
+                tr('Чек {0} на {1} записан', [_currentReceipt!.merchant, CurrencyFormatter.format(_currentReceipt!.totalAmount)]),
                 style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.bold),
               ),
             ),
@@ -331,7 +332,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         children: [
                           const SizedBox(height: 250),
                           Text(
-                            'Наведите камеру на чек или меню',
+                            tr('Наведите камеру на чек или меню'),
                             style: TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 14,
@@ -380,7 +381,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                                 ),
                                 const SizedBox(width: 5),
                                 Text(
-                                  _hasApiKey ? 'Ключ добавлен' : 'Ввести ключ',
+                                  _hasApiKey ? tr('Ключ добавлен') : tr('Ввести ключ'),
                                   style: TextStyle(
                                     color: _hasApiKey ? AppColors.iosGreen : AppColors.accentText,
                                     fontSize: 13,
@@ -397,7 +398,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               backgroundColor: AppColors.surface,
                               child: IconButton(
                                 icon: Icon(Icons.camera_alt_rounded, color: AppColors.textPrimary, size: 19),
-                                tooltip: 'Снять фото',
+                                tooltip: tr('Снять фото'),
                                 onPressed: () => _capturePhoto(ImageSource.camera),
                               ),
                             ),
@@ -406,7 +407,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               backgroundColor: AppColors.surface,
                               child: IconButton(
                                 icon: Icon(Icons.photo_library_rounded, color: AppColors.textPrimary, size: 19),
-                                tooltip: 'Из галереи',
+                                tooltip: tr('Из галереи'),
                                 onPressed: () => _capturePhoto(ImageSource.gallery),
                               ),
                             ),
@@ -426,7 +427,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
-                            label: Text('Пример: $preset'),
+                            label: Text(tr('Пример: {0}', [preset])),
                             selected: isSelected,
                             selectedColor: AppColors.primary,
                             labelStyle: TextStyle(
@@ -531,7 +532,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Можно было не брать',
+                                  tr('Можно было не брать'),
                                   style: TextStyle(
                                     color: AppColors.iosRed,
                                     fontSize: 12,
@@ -574,7 +575,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              receipt?.merchant ?? 'Сфотографируйте чек',
+                              receipt?.merchant ?? tr('Сфотографируйте чек'),
                               style: TextStyle(
                                 color: AppColors.textPrimary,
                                 fontSize: 16,
@@ -584,7 +585,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                             Text(
                               receipt == null
                                   ? ''
-                                  : '${receipt.items.length} ${plural(receipt.items.length, 'позиция', 'позиции', 'позиций')}',
+                                  : '${receipt.items.length} ${plural(receipt.items.length, tr('позиция'), tr('позиции'), tr('позиций'))}',
                               style: TextStyle(
                                 color: AppColors.textSecondary,
                                 fontSize: 12,
@@ -608,7 +609,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  '${item.name}, ${item.price.toInt()} сом',
+                                  tr('{0}, {1} сом', [item.name, item.price.toInt()]),
                                   style: TextStyle(
                                     color: isJunk ? AppColors.iosRed : AppColors.textSecondary,
                                     fontSize: 11,
@@ -629,7 +630,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Итого по чеку',
+                                  tr('Итого по чеку'),
                                   style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 2),
@@ -662,10 +663,10 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen>
                             ),
                             child: Text(
                               _isProcessing
-                                  ? 'Распознаю чек…'
+                                  ? tr('Распознаю чек…')
                                   : _selectedPreset != null
-                                  ? 'Пример: сфотографируйте свой чек'
-                                  : 'Записать расход',
+                                  ? tr('Пример: сфотографируйте свой чек')
+                                  : tr('Записать расход'),
                               style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
                             ),
                           ),

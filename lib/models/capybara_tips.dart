@@ -1,3 +1,5 @@
+import '../l10n/tr.dart';
+
 /// Tips shown by the capybara. The Android widget has the same list in
 /// ArcCapyWidgetProvider.kt.
 const capybaraTips = [
@@ -19,5 +21,5 @@ String capybaraTip({DateTime? now, int taps = 0}) {
   final day = DateTime.utc(date.year, date.month, date.day)
           .millisecondsSinceEpoch ~/
       Duration.millisecondsPerDay;
-  return capybaraTips[(day + taps) % capybaraTips.length];
+  return tr(capybaraTips[(day + taps) % capybaraTips.length]);
 }

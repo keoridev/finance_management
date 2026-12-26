@@ -6,6 +6,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'capybara.dart';
 import 'surface_list.dart';
+import '../l10n/tr.dart';
 
 class WorkoutPenaltyModal extends StatelessWidget {
   final WorkoutPenalty penalty;
@@ -25,7 +26,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
     HapticFeedback.heavyImpact();
     return SheetFrame.show(
       context,
-      title: 'Лимит превышен',
+      title: tr('Лимит превышен'),
       child: WorkoutPenaltyModal(penalty: penalty, controller: controller),
     );
   }
@@ -35,7 +36,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
     // Only a real overspend earns a shield, not the social network pause
     final earnsShield = controller.activeWorkoutPenalty != null;
     final excess = penalty.excessAmount > 0
-        ? ' Перерасход: ${CurrencyFormatter.format(penalty.excessAmount)}.'
+        ? tr(' Перерасход: {0}.', [CurrencyFormatter.format(penalty.excessAmount)])
         : '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,10 +46,10 @@ class WorkoutPenaltyModal extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                '${penalty.reason}.$excess Чтобы сохранить серию, сделайте '
-                '${penalty.reps} ${penalty.exercise} или вдвое больше '
+                tr('{0}.{1} Чтобы сохранить серию, сделайте '
+                '{2} {3} или вдвое больше '
                 'отжиманий.'
-                '${earnsShield ? ' За это добавится один щит.' : ''}',
+                '{4}', [tr(penalty.reason), excess, penalty.reps, tr(penalty.exercise), earnsShield ? tr(' За это добавится один щит.') : '']),
                 style: TextStyle(
                   fontSize: 15,
                   height: 1.45,
@@ -70,19 +71,19 @@ class WorkoutPenaltyModal extends StatelessWidget {
             messenger.showSnackBar(
               SnackBar(
                 content: Text(
-                  earnsShield ? 'Серия сохранена, щит добавлен' : 'Отлично',
+                  earnsShield ? tr('Серия сохранена, щит добавлен') : tr('Отлично'),
                 ),
               ),
             );
           },
-          child: Text('Сделано: ${penalty.reps} ${penalty.exercise}'),
+          child: Text(tr('Сделано: {0} {1}', [penalty.reps, tr(penalty.exercise)])),
         ),
         TextButton(
           onPressed: () {
             controller.dismissWorkoutPenalty();
             Navigator.of(context).pop();
           },
-          child: const Text('Пропустить'),
+          child: Text(tr('Пропустить')),
         ),
       ],
     );

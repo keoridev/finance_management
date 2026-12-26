@@ -1,3 +1,5 @@
+import '../l10n/tr.dart';
+
 enum TransactionType {
   expense,
   income,
@@ -6,11 +8,11 @@ enum TransactionType {
   String get label {
     switch (this) {
       case TransactionType.expense:
-        return 'Расход';
+        return tr('Расход');
       case TransactionType.income:
-        return 'Доход';
+        return tr('Доход');
       case TransactionType.transfer:
-        return 'Перевод';
+        return tr('Перевод');
     }
   }
 }

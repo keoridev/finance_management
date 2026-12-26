@@ -10,6 +10,7 @@ import 'add_bank_account_modal.dart';
 import 'create_category_modal.dart';
 import 'photo_attachment.dart';
 import 'transaction_success_overlay.dart';
+import '../l10n/tr.dart';
 
 class AddTransactionModal extends StatefulWidget {
   final FinanceController controller;
@@ -132,7 +133,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Пожалуйста, введите сумму'),
+          content: Text(tr('Пожалуйста, введите сумму')),
         ),
       );
       return;
@@ -145,7 +146,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
     if (title.isEmpty) {
       title =
           category?.name ??
-          ('Новая запись');
+          (tr('Новая запись'));
     }
 
     final id = FinanceController.newTransactionId();
@@ -168,7 +169,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       widget.controller.setTransactionPhoto(id, photo).then((isDone) {
         if (isDone) return;
         messenger?.showSnackBar(
-          const SnackBar(content: Text('Операция записана, но фото не сохранилось')),
+          SnackBar(content: Text(tr('Операция записана, но фото не сохранилось'))),
         );
       });
     }
@@ -205,7 +206,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       context,
       title: title,
       amount: amount,
-      bankName: 'с ${widget.controller.getAccountById(_selectedAccountId)?.bankName}',
+      bankName: tr('с {0}', [widget.controller.getAccountById(_selectedAccountId)?.bankName]),
       isTransfer: true,
     );
   }
@@ -259,7 +260,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               runSpacing: 10,
               children: [
                 Text(
-                  'Новая запись',
+                  tr('Новая запись'),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -279,18 +280,18 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       child: Row(
                         children: [
                           _buildTypePill(
-                            'Расход',
+                            tr('Расход'),
                             TransactionType.expense,
                             AppColors.iosRed,
                           ),
                           _buildTypePill(
-                            'Доход',
+                            tr('Доход'),
                             TransactionType.income,
                             AppColors.iosGreen,
                           ),
                           if (widget.controller.accounts.length > 1)
                             _buildTypePill(
-                              'Перевод',
+                              tr('Перевод'),
                               TransactionType.transfer,
                               AppColors.secondaryText,
                             ),
@@ -310,7 +311,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Частые траты',
+                    tr('Частые траты'),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -518,8 +519,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 filled: true,
                 fillColor: AppColors.surface,
                 hintText: _selectedType == TransactionType.income
-                    ? 'Название: зарплата, перевод'
-                    : 'Название: обед, такси, кофе',
+                    ? tr('Название: зарплата, перевод')
+                    : tr('Название: обед, такси, кофе'),
                 hintStyle: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 13,
@@ -545,7 +546,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               decoration: InputDecoration(
                 filled: true,
                 fillColor: AppColors.surface,
-                hintText: 'Комментарий, если нужен',
+                hintText: tr('Комментарий, если нужен'),
                 hintStyle: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 13,
@@ -576,10 +577,10 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               children: [
                 Text(
                   _isTransfer
-                      ? 'С какого счёта'
+                      ? tr('С какого счёта')
                       : _selectedType == TransactionType.expense
-                      ? 'Списать со счёта'
-                      : 'Зачислить на счёт',
+                      ? tr('Списать со счёта')
+                      : tr('Зачислить на счёт'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -601,7 +602,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        'Добавить банк',
+                        tr('Добавить банк'),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -624,7 +625,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
 
             if (_isTransfer) ...[
               Text(
-                'На какой счёт',
+                tr('На какой счёт'),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -639,7 +640,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Перевод меняет балансы, но не попадает ни в расходы, ни в доходы.',
+                tr('Перевод меняет балансы, но не попадает ни в расходы, ни в доходы.'),
                 style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
               ),
             ] else ...[
@@ -648,7 +649,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Категория',
+                  tr('Категория'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -670,7 +671,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        'Создать категорию',
+                        tr('Создать категорию'),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -742,9 +743,9 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             },
             child: Text(
               switch (_selectedType) {
-                TransactionType.expense => 'Записать расход',
-                TransactionType.income => 'Записать доход',
-                TransactionType.transfer => 'Записать перевод',
+                TransactionType.expense => tr('Записать расход'),
+                TransactionType.income => tr('Записать доход'),
+                TransactionType.transfer => tr('Записать перевод'),
               },
             ),
           ),

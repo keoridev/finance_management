@@ -4,6 +4,7 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'surface_list.dart';
+import '../l10n/tr.dart';
 
 /// The days of the month when the salary comes. There may be two: an advance
 /// and the rest.
@@ -15,13 +16,13 @@ class PayDaySheet extends StatelessWidget {
   static Future<void> show(BuildContext context, FinanceController controller) =>
       SheetFrame.show<void>(
         context,
-        title: 'Когда приходит зарплата',
+        title: tr('Когда приходит зарплата'),
         child: PayDaySheet(controller: controller),
       );
 
   /// «5 и 20 числа», or null when no day is chosen.
   static String? label(Set<int> days) =>
-      days.isEmpty ? null : '${(days.toList()..sort()).join(' и ')} числа';
+      days.isEmpty ? null : tr('{0} числа', [(days.toList()..sort()).join(tr(' и '))]);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -34,7 +35,7 @@ class PayDaySheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Отметьте один или два дня. Если в месяце нет такого числа, считается последний день.',
+            tr('Отметьте один или два дня. Если в месяце нет такого числа, считается последний день.'),
             style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
           ),
           if (days.isEmpty && known != null)
@@ -43,7 +44,7 @@ class PayDaySheet extends StatelessWidget {
               child: TextButton(
                 onPressed: () => controller.setPayDays({known}),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                child: Text('В прошлый раз пришла $known числа, отметить'),
+                child: Text(tr('В прошлый раз пришла {0} числа, отметить', [known])),
               ),
             ),
           const SizedBox(height: 12),
@@ -59,15 +60,15 @@ class PayDaySheet extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             days.isEmpty
-                ? 'Сейчас «Можно тратить в день» считается до конца месяца.'
-                : 'До зарплаты ${allowance.daysLeft} ${plural(allowance.daysLeft, 'день', 'дня', 'дней')}, '
-                      'можно тратить по ${CurrencyFormatter.format(allowance.perDay)} в день.',
+                ? tr('Сейчас «Можно тратить в день» считается до конца месяца.')
+                : tr('До зарплаты {0} {1}, '
+                      'можно тратить по {2} в день.', [allowance.daysLeft, plural(allowance.daysLeft, tr('день'), tr('дня'), tr('дней')), CurrencyFormatter.format(allowance.perDay)]),
             style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.textPrimary),
           ),
           if (days.isNotEmpty)
             TextButton(
               onPressed: () => controller.setPayDays(const {}),
-              child: const Text('Считать до конца месяца'),
+              child: Text(tr('Считать до конца месяца')),
             ),
         ],
       );

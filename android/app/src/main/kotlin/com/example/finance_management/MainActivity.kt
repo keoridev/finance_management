@@ -177,8 +177,8 @@ class MainActivity : FlutterActivity() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "ARC Finance Уведомления"
-            val descriptionText = "Напоминания о расходах, Winter Arc и целях"
+            val name = tr("ARC Finance Уведомления")
+            val descriptionText = tr("Напоминания о расходах, Winter Arc и целях")
             val importance = NotificationManager.IMPORTANCE_HIGH
             val channel = NotificationChannel(NOTIFICATION_CHANNEL_ID, name, importance).apply {
                 description = descriptionText

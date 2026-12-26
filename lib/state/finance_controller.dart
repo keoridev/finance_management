@@ -26,6 +26,7 @@ import '../services/subscription_finder.dart';
 import '../services/widget_launch_service.dart';
 import '../utils/formatters.dart';
 import 'debt_book.dart';
+import '../l10n/tr.dart';
 
 enum PeriodFilter {
   all('Все время'),
@@ -33,8 +34,9 @@ enum PeriodFilter {
   thisWeek('Эта неделя'),
   today('Сегодня');
 
-  final String label;
-  const PeriodFilter(this.label);
+  final String _label;
+  String get label => tr(_label);
+  const PeriodFilter(this._label);
 }
 
 /// What happened to an event received from the bank.
@@ -277,7 +279,7 @@ class FinanceController extends ChangeNotifier {
       final acc = getAccountById(_selectedAccountId!);
       if (acc != null) return acc.bankName;
     }
-    return 'Общий баланс';
+    return tr('Общий баланс');
   }
 
   double get totalMonthlyRecurring {
@@ -750,7 +752,7 @@ class FinanceController extends ChangeNotifier {
     final isIncome = debt.isMine != isGivenBack;
     addTransaction(
       id: id,
-      title: '${isGivenBack ? 'Возврат долга' : 'Долг'}: ${debt.person}',
+      title: '${isGivenBack ? tr('Возврат долга') : tr('Долг')}: ${debt.person}',
       amount: amount,
       date: DateTime.now(),
       type: isIncome ? TransactionType.income : TransactionType.expense,
@@ -785,7 +787,7 @@ class FinanceController extends ChangeNotifier {
         categoryId: savingsCategoryId,
         accountId: accountId,
         toAccountId: goal.id,
-        note: 'Сдача с расхода отложена в копилку',
+        note: tr('Сдача с расхода отложена в копилку'),
       ),
     );
     _lastRoundUpAmount = change;
@@ -1072,7 +1074,7 @@ class FinanceController extends ChangeNotifier {
         categoryId: savingsCategoryId,
         accountId: fromAccountId,
         toAccountId: goalId,
-        note: 'Пополнение цели',
+        note: tr('Пополнение цели'),
       ),
     );
 
@@ -1127,7 +1129,7 @@ class FinanceController extends ChangeNotifier {
       type: TransactionType.expense,
       categoryId: shortcut.categoryId,
       accountId: shortcut.accountId,
-      note: 'Быстрый 1-тап платеж',
+      note: tr('Быстрый 1-тап платеж'),
     );
   }
 
@@ -1241,7 +1243,7 @@ class FinanceController extends ChangeNotifier {
       type: TransactionType.expense,
       categoryId: shortcut.categoryId,
       accountId: shortcut.accountId,
-      note: 'Быстрый 1-тап платеж',
+      note: tr('Быстрый 1-тап платеж'),
     );
   }
 
@@ -1378,7 +1380,7 @@ class FinanceController extends ChangeNotifier {
       type: TransactionType.expense,
       categoryId: item.categoryId,
       accountId: item.accountId,
-      note: 'Оплата подписки (${item.frequency.label})',
+      note: tr('Оплата подписки ({0})', [item.frequency.label]),
     );
 
     item.nextDueDate = item.frequency.computeNextDate(
@@ -1492,10 +1494,10 @@ class FinanceController extends ChangeNotifier {
   }
 
   String get winterArcRankTitle {
-    if (_noSpendStreak < 8) return 'Начало';
-    if (_noSpendStreak < 22) return 'Фокус';
-    if (_noSpendStreak < 61) return 'Железная воля';
-    return 'Мастер зимы';
+    if (_noSpendStreak < 8) return tr('Начало');
+    if (_noSpendStreak < 22) return tr('Фокус');
+    if (_noSpendStreak < 61) return tr('Железная воля');
+    return tr('Мастер зимы');
   }
 
   void checkInWinterDay({bool force = false}) {
@@ -1673,23 +1675,23 @@ class FinanceController extends ChangeNotifier {
   }
 
   String get capybaraMoodTitle => switch (capybaraMood) {
-    CapybaraMoodState.zenHappy => 'Всё спокойно',
-    CapybaraMoodState.chillNormal => 'В пределах нормы',
-    CapybaraMoodState.shockedSpending => 'Много трат',
-    CapybaraMoodState.bankruptSad => 'Денег почти нет',
+    CapybaraMoodState.zenHappy => tr('Всё спокойно'),
+    CapybaraMoodState.chillNormal => tr('В пределах нормы'),
+    CapybaraMoodState.shockedSpending => tr('Много трат'),
+    CapybaraMoodState.bankruptSad => tr('Денег почти нет'),
   };
 
   String get capybaraMoodComment => switch (capybaraMood) {
     CapybaraMoodState.zenHappy =>
-      'Доходов хватает на расходы. Хороший момент, чтобы отложить часть.',
+      tr('Доходов хватает на расходы. Хороший момент, чтобы отложить часть.'),
     CapybaraMoodState.chillNormal =>
-      'Расходы под контролем. Следите за лимитами, чтобы так и осталось.',
+      tr('Расходы под контролем. Следите за лимитами, чтобы так и осталось.'),
     CapybaraMoodState.shockedSpending =>
-      'Траты растут быстрее, чем обычно. Посмотрите в аналитике, на что '
-          'уходит больше всего.',
+      tr('Траты растут быстрее, чем обычно. Посмотрите в аналитике, на что '
+          'уходит больше всего.'),
     CapybaraMoodState.bankruptSad =>
-      'Расходы обогнали доходы. Отложите необязательные покупки до '
-          'следующего поступления.',
+      tr('Расходы обогнали доходы. Отложите необязательные покупки до '
+          'следующего поступления.'),
   };
 
   // Dream Savings ("Деньги на мечту")
@@ -1724,7 +1726,7 @@ class FinanceController extends ChangeNotifier {
         categoryId: savingsCategoryId,
         accountId: targetAccId,
         toAccountId: goal.id,
-        note: 'Пополнение копилки мечты',
+        note: tr('Пополнение копилки мечты'),
       );
     }
     notifyListeners();
@@ -1930,12 +1932,18 @@ class FinanceController extends ChangeNotifier {
         .fold(0.0, (sum, t) => sum + t.amount);
   }
 
+  /// The widgets and the set reminders keep their texts, so they get new ones.
+  void languageChanged() {
+    debts.setReminders();
+    _saveToStorage();
+  }
+
   String get todaySpentLabel {
     final exp = todayExpense;
     if (exp <= 0.0) {
-      return 'Сегодня без трат';
+      return tr('Сегодня без трат');
     }
-    return 'Сегодня −${CurrencyFormatter.format(exp)}';
+    return tr('Сегодня −{0}', [CurrencyFormatter.format(exp)]);
   }
 
   /// Records an event captured by the Android services. The live broadcast and
@@ -1992,9 +2000,9 @@ class FinanceController extends ChangeNotifier {
     final note = [
       ?original,
       if (event['source'] == 'quick_sheet')
-        'Записано через кнопку поверх банка'
+        tr('Записано через кнопку поверх банка')
       else
-        '${isScreen ? 'Чек с экрана' : 'Уведомление банка'}: $text',
+        '${isScreen ? tr('Чек с экрана') : tr('Уведомление банка')}: $text',
     ].join('. ');
 
     if (_isBankHidden(bank)) {
@@ -2299,7 +2307,7 @@ class FinanceController extends ChangeNotifier {
               ? 'cat_other_income'
               : 'cat_other_expense'),
       accountId: account.id,
-      note: note ?? 'Из уведомления банка',
+      note: note ?? tr('Из уведомления банка'),
       isAutoBank: true,
     );
     // A new account starts from zero until the bank names its balance.

@@ -3,6 +3,7 @@ import '../models/account.dart';
 import '../theme/app_colors.dart';
 import 'animated_currency_text.dart';
 import 'felt_ornament.dart';
+import '../l10n/tr.dart';
 
 /// A bank card in the colour of the account. Tapping it shows only its money;
 /// the other cards step back.
@@ -25,10 +26,10 @@ class AccountCard extends StatelessWidget {
   });
 
   static String _typeName(AccountType type) => switch (type) {
-    AccountType.card => 'Карта',
-    AccountType.cash => 'Наличные',
-    AccountType.savings => 'Накопления',
-    AccountType.investment => 'Вложения',
+    AccountType.card => tr('Карта'),
+    AccountType.cash => tr('Наличные'),
+    AccountType.savings => tr('Накопления'),
+    AccountType.investment => tr('Вложения'),
   };
 
   @override
@@ -89,7 +90,7 @@ class AccountCard extends StatelessWidget {
                             ),
                             IconButton(
                               onPressed: onEdit,
-                              tooltip: 'Изменить счёт ${account.name}',
+                              tooltip: tr('Изменить счёт {0}', [account.name]),
                               icon: Icon(Icons.edit_outlined, size: 20, color: ink),
                             ),
                           ],

@@ -6,6 +6,7 @@ import '../utils/formatters.dart';
 import '../widgets/budget_limits_section.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/spending_calendar.dart';
+import '../l10n/tr.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   final FinanceController controller;
@@ -33,8 +34,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text(
-          'Аналитика расходов',
+        title: Text(
+          tr('Аналитика расходов'),
         ),
       ),
       body: ListView(
@@ -88,7 +89,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Поступления', style: TextStyle(color: AppColors.textLight)),
+                    Text(tr('Поступления'), style: TextStyle(color: AppColors.textLight)),
                     Text(
                       CurrencyFormatter.format(totalIncome, showSign: true),
                       style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.income),
@@ -99,7 +100,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Траты', style: TextStyle(color: AppColors.textLight)),
+                    Text(tr('Траты'), style: TextStyle(color: AppColors.textLight)),
                     Text(
                       '- ${CurrencyFormatter.format(totalExpense)}',
                       style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.expense),
@@ -114,7 +115,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Осталось',
+                      tr('Осталось'),
                       style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                     ),
                     Text(
@@ -131,17 +132,17 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ),
           const SizedBox(height: 28),
           Text(
-            'На что уходит',
+            tr('На что уходит'),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
           ),
           const SizedBox(height: 6),
           if (sortedBreakdown.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
               child: EmptyStateView(
                 icon: Icons.pie_chart_outline_rounded,
-                title: 'Пока нет расходов',
-                subtitle: 'За выбранный период трат нет. Выберите другой период.',
+                title: tr('Пока нет расходов'),
+                subtitle: tr('За выбранный период трат нет. Выберите другой период.'),
               ),
             )
           else

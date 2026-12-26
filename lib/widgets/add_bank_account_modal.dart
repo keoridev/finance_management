@@ -5,6 +5,7 @@ import '../models/bank.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import 'glass_container.dart';
+import '../l10n/tr.dart';
 
 class AddBankAccountModal extends StatefulWidget {
   final FinanceController controller;
@@ -81,13 +82,13 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
 
   void _save() {
     final name = _nameController.text.trim();
-    final bankName = _bankNameController.text.trim().isEmpty ? 'Банк' : _bankNameController.text.trim();
+    final bankName = _bankNameController.text.trim().isEmpty ? tr('Банк') : _bankNameController.text.trim();
     final balance = double.tryParse(_balanceController.text.replaceAll(',', '.')) ?? 0.0;
     final lastDigits = _lastDigitsController.text.trim();
 
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Введите название счета или карты')),
+        SnackBar(content: Text(tr('Введите название счета или карты'))),
       );
       return;
     }
@@ -105,7 +106,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Счёт «$name» добавлен'),
+        content: Text(tr('Счёт «{0}» добавлен', [name])),
         backgroundColor: _selectedColor,
       ),
     );
@@ -142,7 +143,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
             const SizedBox(height: 16),
 
             Text(
-              'Новый счёт',
+              tr('Новый счёт'),
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -153,7 +154,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
 
             // Bank Presets
             Text(
-              'Выберите банк или создайте свой',
+              tr('Выберите банк или создайте свой'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
@@ -174,7 +175,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      preset,
+                      tr(preset),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -195,7 +196,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
                     controller: _bankNameController,
                     style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
-                      labelText: 'Банк',
+                      labelText: tr('Банк'),
                       labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                       filled: true,
                       fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
@@ -212,7 +213,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
                     style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
                       counterText: '',
-                      labelText: 'Последние 4 цифры',
+                      labelText: tr('Последние 4 цифры'),
                       hintText: '4820',
                       labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                       filled: true,
@@ -230,8 +231,8 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
               controller: _nameController,
               style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
               decoration: InputDecoration(
-                labelText: 'Название счёта',
-                hintText: 'Например: Зарплатная MBank, Накопления',
+                labelText: tr('Название счёта'),
+                hintText: tr('Например: Зарплатная MBank, Накопления'),
                 labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                 filled: true,
                 fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
@@ -247,7 +248,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+[\.,]?\d{0,2}'))],
               style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
-                labelText: 'Начальный баланс',
+                labelText: tr('Начальный баланс'),
                 suffixText: 'сом',
                 suffixStyle: TextStyle(color: AppColors.iosBlue, fontWeight: FontWeight.w700),
                 labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13),
@@ -260,7 +261,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
 
             // Card Color
             Text(
-              'Цвет карты',
+              tr('Цвет карты'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
@@ -301,7 +302,7 @@ class _AddBankAccountModalState extends State<AddBankAccountModal> {
               onTap: _save,
               child: Center(
                 child: Text(
-                  'Добавить счёт',
+                  tr('Добавить счёт'),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,

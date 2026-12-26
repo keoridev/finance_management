@@ -9,6 +9,7 @@ import '../theme/app_colors.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/transaction_group.dart';
 import 'archived_transactions_screen.dart';
+import '../l10n/tr.dart';
 
 class TransactionsScreen extends StatefulWidget {
   final FinanceController controller;
@@ -42,8 +43,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text(
-          'История операций',
+        title: Text(
+          tr('История операций'),
         ),
         actions: [
           ListenableBuilder(
@@ -54,7 +55,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 alignment: Alignment.center,
                 children: [
                   IconButton(
-                    tooltip: 'Архив операций',
+                    tooltip: tr('Архив операций'),
                     icon: Icon(Icons.inventory_2_outlined, color: AppColors.textPrimary, size: 21),
                     onPressed: () {
                       HapticFeedback.lightImpact();
@@ -105,7 +106,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 controller: _searchController,
                 style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Поиск по названию или категории...',
+                  hintText: tr('Поиск по названию или категории...'),
                   hintStyle: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 13,
@@ -148,11 +149,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
               children: [
-                _buildTypeChip('Все', null),
+                _buildTypeChip(tr('Все'), null),
                 const SizedBox(width: 8),
-                _buildTypeChip('Расходы', TransactionType.expense),
+                _buildTypeChip(tr('Расходы'), TransactionType.expense),
                 const SizedBox(width: 8),
-                _buildTypeChip('Доходы', TransactionType.income),
+                _buildTypeChip(tr('Доходы'), TransactionType.income),
               ],
             ),
           ),
@@ -210,10 +211,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             child: transactions.isEmpty
                 ? EmptyStateView(
                     icon: Icons.receipt_long_rounded,
-                    title: 'Пока нет операций',
+                    title: tr('Пока нет операций'),
                     subtitle:
-                        'За выбранный период ничего не записано. Выберите другой период или добавьте операцию.',
-                    actionLabel: 'Добавить операцию',
+                        tr('За выбранный период ничего не записано. Выберите другой период или добавьте операцию.'),
+                    actionLabel: tr('Добавить операцию'),
                     onAction: () {
                       showModalBottomSheet(
                         context: context,

@@ -391,7 +391,7 @@ class DatabaseService {
       for (final c in categories) {
         batchCat.insert('categories', {
           'id': c.id,
-          'name': c.name,
+          'name': c.storedName,
           'icon': c.icon.codePoint,
           'color': c.color.toARGB32(),
           'type': c.type.index,

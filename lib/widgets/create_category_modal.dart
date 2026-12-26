@@ -3,6 +3,7 @@ import '../models/transaction_type.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import 'glass_container.dart';
+import '../l10n/tr.dart';
 
 class CreateCategoryModal extends StatefulWidget {
   final FinanceController controller;
@@ -82,7 +83,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Введите название категории')),
+        SnackBar(content: Text(tr('Введите название категории'))),
       );
       return;
     }
@@ -97,7 +98,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Категория «$name» создана'),
+        content: Text(tr('Категория «{0}» создана', [name])),
         backgroundColor: _selectedColor,
       ),
     );
@@ -139,7 +140,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Новая категория',
+                  tr('Новая категория'),
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -154,8 +155,8 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
                   ),
                   child: Row(
                     children: [
-                      _buildTypePill('Расход', TransactionType.expense),
-                      _buildTypePill('Доход', TransactionType.income),
+                      _buildTypePill(tr('Расход'), TransactionType.expense),
+                      _buildTypePill(tr('Доход'), TransactionType.income),
                     ],
                   ),
                 ),
@@ -181,7 +182,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
                     controller: _nameController,
                     style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w600),
                     decoration: InputDecoration(
-                      hintText: 'Название категории',
+                      hintText: tr('Название категории'),
                       hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 15),
                       filled: true,
                       fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
@@ -199,7 +200,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
 
             // Color Selector
             Text(
-              'Цвет категории',
+              tr('Цвет категории'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
@@ -234,7 +235,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
 
             // Icon Selector Grid
             Text(
-              'Иконка категории',
+              tr('Иконка категории'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
@@ -282,7 +283,7 @@ class _CreateCategoryModalState extends State<CreateCategoryModal> {
               onTap: _save,
               child: Center(
                 child: Text(
-                  'Создать категорию',
+                  tr('Создать категорию'),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,

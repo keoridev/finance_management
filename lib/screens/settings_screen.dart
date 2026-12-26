@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../models/account.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/transaction_type.dart';
+import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
@@ -28,6 +29,7 @@ import 'archived_transactions_screen.dart';
 import '../services/backup_service.dart';
 import '../services/ai_roast_service.dart';
 import '../services/widget_launch_service.dart';
+import '../l10n/tr.dart';
 
 class SettingsScreen extends StatelessWidget {
   final FinanceController controller;
@@ -45,8 +47,8 @@ class SettingsScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: const Text(
-            'Настройки',
+          title: Text(
+            tr('Настройки'),
           ),
           leading: IconButton(
             icon: Icon(
@@ -73,31 +75,38 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     SurfaceRow(
                       icon: Icons.palette_outlined,
-                      title: 'Оформление',
-                      subtitle: 'Фон, цвет, тыйыны и главный экран',
+                      title: tr('Оформление'),
+                      subtitle: tr('Фон, цвет, тыйыны и главный экран'),
                       onTap: () => Navigator.of(context).push(
                         CupertinoPageRoute(builder: (_) => const AppearanceScreen()),
                       ),
+                    ),
+                    // In both languages, to be found by anyone.
+                    SurfaceRow(
+                      icon: Icons.translate_rounded,
+                      title: 'Тил / Язык',
+                      subtitle: AppearanceSettings.instance.language.label,
+                      onTap: () => _chooseLanguage(context),
                     ),
                   ],
                 ),
                 const SizedBox(height: 22),
 
                 // 2. Раздел: Виджеты на рабочий стол
-                _buildSectionHeader('Рабочий стол'),
+                _buildSectionHeader(tr('Рабочий стол')),
                 const SizedBox(height: 8),
                 SurfaceList(
                   children: [
                     SurfaceRow(
                       icon: Icons.widgets_rounded,
-                      title: 'Виджеты на рабочий стол',
-                      subtitle: 'Посмотреть и добавить на экран',
+                      title: tr('Виджеты на рабочий стол'),
+                      subtitle: tr('Посмотреть и добавить на экран'),
                       onTap: () => _showWidgetsModal(context),
                     ),
                     SurfaceRow(
                       icon: Icons.phone_iphone_rounded,
-                      title: 'Как добавить вручную',
-                      subtitle: 'Шаги для Android и iPhone',
+                      title: tr('Как добавить вручную'),
+                      subtitle: tr('Шаги для Android и iPhone'),
                       onTap: () {
                         HapticFeedback.lightImpact();
                         WidgetInstallationGuideModal.show(context);
@@ -108,26 +117,26 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 22),
 
                 // 3. Раздел: Финансы и счета
-                _buildSectionHeader('Финансы и счета'),
+                _buildSectionHeader(tr('Финансы и счета')),
                 const SizedBox(height: 8),
                 SurfaceList(
                   children: [
                     SurfaceRow(
                       icon: Icons.account_balance_rounded,
-                      title: 'Банки и счета',
-                      subtitle: 'Счетов: ${controller.accounts.length}',
+                      title: tr('Банки и счета'),
+                      subtitle: tr('Счетов: {0}', [controller.accounts.length]),
                       onTap: () => _showAccountsModal(context),
                     ),
                     SurfaceRow(
                       icon: Icons.category_rounded,
-                      title: 'Категории расходов и доходов',
-                      subtitle: 'Категорий расходов: ${controller.categories.where((c) => c.type == TransactionType.expense).length}',
+                      title: tr('Категории расходов и доходов'),
+                      subtitle: tr('Категорий расходов: {0}', [controller.categories.where((c) => c.type == TransactionType.expense).length]),
                       onTap: () => _showCategoriesModal(context),
                     ),
                     SurfaceRow(
                       icon: Icons.autorenew_rounded,
-                      title: 'Подписки и регулярные платежи',
-                      subtitle: controller.recurringPayments.isEmpty ? 'Пока ничего не добавлено' : 'Всего: ${controller.recurringPayments.length}',
+                      title: tr('Подписки и регулярные платежи'),
+                      subtitle: controller.recurringPayments.isEmpty ? tr('Пока ничего не добавлено') : tr('Всего: {0}', [controller.recurringPayments.length]),
                       onTap: () {
                         HapticFeedback.lightImpact();
                         Navigator.of(context).push(
@@ -139,21 +148,21 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     SurfaceRow(
                       icon: Icons.event_available_outlined,
-                      title: 'День зарплаты',
+                      title: tr('День зарплаты'),
                       subtitle: PayDaySheet.label(controller.payDays) ??
-                          'До него считается, сколько можно тратить в день',
+                          tr('До него считается, сколько можно тратить в день'),
                       onTap: () => PayDaySheet.show(context, controller),
                     ),
                     SurfaceRow(
                       icon: Icons.receipt_long_outlined,
-                      title: 'Загрузить выписку банка',
-                      subtitle: 'Все операции из PDF сразу',
+                      title: tr('Загрузить выписку банка'),
+                      subtitle: tr('Все операции из PDF сразу'),
                       onTap: () => StatementScreen.pick(context, controller),
                     ),
                     SurfaceRow(
                       icon: Icons.sync_alt_rounded,
-                      title: 'Синхронизация с банком',
-                      subtitle: 'Платежи и баланс записываются сами',
+                      title: tr('Синхронизация с банком'),
+                      subtitle: tr('Платежи и баланс записываются сами'),
                       onTap: () {
                         HapticFeedback.lightImpact();
                         Navigator.of(context).push(
@@ -165,8 +174,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     SurfaceRow(
                       icon: Icons.key_rounded,
-                      title: 'Ключ Gemini',
-                      subtitle: 'Для сканера чеков и прожарки трат',
+                      title: tr('Ключ Gemini'),
+                      subtitle: tr('Для сканера чеков и прожарки трат'),
                       onTap: () => _showApiKeyModal(context),
                     ),
                   ],
@@ -174,14 +183,14 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 22),
 
                 // 4. Раздел: Уведомления и интерфейс
-                _buildSectionHeader('Уведомления и интерфейс'),
+                _buildSectionHeader(tr('Уведомления и интерфейс')),
                 const SizedBox(height: 8),
                 SurfaceList(
                   children: [
                     SurfaceRow.toggle(
                       icon: Icons.pets_rounded,
-                      title: 'Советы капибары',
-                      subtitle: 'Подсказки о тратах при запуске',
+                      title: tr('Советы капибары'),
+                      subtitle: tr('Подсказки о тратах при запуске'),
                       value: controller.capybaraWidgetEnabled,
                       onChanged: (val) {
                         controller.toggleCapybaraWidget(val);
@@ -189,22 +198,22 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     SurfaceRow.toggle(
                       icon: Icons.savings_rounded,
-                      title: 'Округление в копилку',
+                      title: tr('Округление в копилку'),
                       subtitle:
-                          'Сдача до ${controller.smartRoundUpStep} сом с расходов, записанных вручную, уходит в первую копилку',
+                          tr('Сдача до {0} сом с расходов, записанных вручную, уходит в первую копилку', [controller.smartRoundUpStep]),
                       value: controller.smartRoundUpEnabled,
                       onChanged: controller.toggleSmartRoundUp,
                     ),
                     SurfaceRow(
                       icon: Icons.notifications_active_rounded,
-                      title: 'Напоминания',
-                      subtitle: 'Записать траты, отметить день, отложить на цель',
+                      title: tr('Напоминания'),
+                      subtitle: tr('Записать траты, отметить день, отложить на цель'),
                       onTap: () => _showNotificationsModal(context),
                     ),
                     SurfaceRow(
                       icon: Icons.flash_on_rounded,
-                      title: 'Заставка',
-                      subtitle: 'Посмотреть ещё раз',
+                      title: tr('Заставка'),
+                      subtitle: tr('Посмотреть ещё раз'),
                       onTap: () {
                         HapticFeedback.heavyImpact();
                         Navigator.of(context).push(
@@ -216,8 +225,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     SurfaceRow(
                       icon: Icons.mark_chat_unread_rounded,
-                      title: 'Доступ к уведомлениям Android',
-                      subtitle: 'Чтобы записывать платежи по уведомлениям банка',
+                      title: tr('Доступ к уведомлениям Android'),
+                      subtitle: tr('Чтобы записывать платежи по уведомлениям банка'),
                       onTap: () async {
                         HapticFeedback.lightImpact();
                         await WidgetLaunchService.openNotificationListenerSettings();
@@ -229,7 +238,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 22),
 
                 // 5. Раздел: Данные и система
-                _buildSectionHeader('Данные'),
+                _buildSectionHeader(tr('Данные')),
                 const SizedBox(height: 8),
                 SurfaceList(
                   children: [
@@ -237,15 +246,15 @@ class SettingsScreen extends StatelessWidget {
                       listenable: BackupService.instance,
                       builder: (context, _) => SurfaceRow(
                         icon: Icons.save_outlined,
-                        title: 'Резервная копия',
+                        title: tr('Резервная копия'),
                         subtitle: BackupScreen.when(BackupService.instance.last),
                         onTap: () => BackupScreen.open(context, controller),
                       ),
                     ),
                     SurfaceRow(
                       icon: Icons.inventory_2_rounded,
-                      title: 'Архив удалённых операций',
-                      subtitle: 'Операций: ${controller.archivedTransactions.length}',
+                      title: tr('Архив удалённых операций'),
+                      subtitle: tr('Операций: {0}', [controller.archivedTransactions.length]),
                       onTap: () {
                         HapticFeedback.lightImpact();
                         Navigator.of(context).push(
@@ -257,8 +266,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     SurfaceRow(
                       icon: Icons.delete_outline_rounded,
-                      title: 'Сбросить данные приложения',
-                      subtitle: 'Операции, счета и цели будут удалены',
+                      title: tr('Сбросить данные приложения'),
+                      subtitle: tr('Операции, счета и цели будут удалены'),
                       onTap: () => _confirmResetData(context),
                     ),
                   ],
@@ -299,9 +308,40 @@ class SettingsScreen extends StatelessWidget {
 
   // --- Modals for organized subpages ---
 
+  void _chooseLanguage(BuildContext context) => SheetFrame.show<void>(
+    context,
+    title: 'Тил / Язык',
+    child: Builder(
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final language in AppLanguage.values)
+            Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  language.label,
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                ),
+                trailing: language == AppearanceSettings.instance.language
+                    ? Icon(Icons.check_rounded, color: AppColors.accentText)
+                    : null,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  AppearanceSettings.instance.setLanguage(language);
+                  Navigator.of(context).pop();
+                },
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
   void _showWidgetsModal(BuildContext context) => SheetFrame.show(
     context,
-    title: 'Виджеты',
+    title: tr('Виджеты'),
     child: IosHomeWidgetPreview(controller: controller),
   );
 
@@ -341,7 +381,7 @@ class SettingsScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Банки и счета',
+                      tr('Банки и счета'),
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -365,7 +405,7 @@ class SettingsScreen extends StatelessWidget {
                             Icon(Icons.add_rounded, size: 14, color: AppColors.accentText),
                             SizedBox(width: 4),
                             Text(
-                              'Добавить счет',
+                              tr('Добавить счет'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -413,7 +453,7 @@ class SettingsScreen extends StatelessWidget {
                               Text(
                                 [
                                   acc.bankName,
-                                  if (acc.lastDigits?.isNotEmpty ?? false) 'карта ${acc.lastDigits}',
+                                  if (acc.lastDigits?.isNotEmpty ?? false) tr('карта {0}', [acc.lastDigits]),
                                 ].join(', '),
                                 style: TextStyle(
                                   fontSize: 11.5,
@@ -432,7 +472,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Изменить счёт ${acc.name}',
+                          tooltip: tr('Изменить счёт {0}', [acc.name]),
                           icon: Icon(
                             Icons.edit_outlined,
                             size: 20,
@@ -442,7 +482,7 @@ class SettingsScreen extends StatelessWidget {
                         ),
                         if (controller.accounts.length > 1)
                           IconButton(
-                            tooltip: 'Удалить счёт ${acc.name}',
+                            tooltip: tr('Удалить счёт {0}', [acc.name]),
                             icon: Icon(
                               Icons.delete_outline_rounded,
                               size: 20,
@@ -468,20 +508,20 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surfaceElevated,
-        title: Text('Удалить счёт ${account.name}?'),
+        title: Text(tr('Удалить счёт {0}?', [account.name])),
         content: Text(
-          '${CurrencyFormatter.balance(account.balance)} уйдут из общего баланса. '
-          'Операции останутся в истории.',
+          tr('{0} уйдут из общего баланса. '
+          'Операции останутся в истории.', [CurrencyFormatter.balance(account.balance)]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Отмена'),
+            child: Text(tr('Отмена')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Удалить',
+              tr('Удалить'),
               style: TextStyle(color: AppColors.expense),
             ),
           ),
@@ -525,7 +565,7 @@ class SettingsScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Категории трат',
+                    tr('Категории трат'),
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
@@ -549,7 +589,7 @@ class SettingsScreen extends StatelessWidget {
                           Icon(Icons.add_rounded, size: 14, color: AppColors.accentText),
                           SizedBox(width: 4),
                           Text(
-                            'Создать',
+                            tr('Создать'),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -635,7 +675,7 @@ class SettingsScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Напоминания',
+                    tr('Напоминания'),
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
@@ -652,8 +692,8 @@ class SettingsScreen extends StatelessWidget {
               _buildNotificationToggle(
                 icon: Icons.access_time_filled_rounded,
                 iconColor: AppColors.iosBlue,
-                title: 'Записать траты',
-                subtitle: 'Каждый час',
+                title: tr('Записать траты'),
+                subtitle: tr('Каждый час'),
                 value: notifCtrl?.hourlyReminderEnabled ?? true,
                 onChanged: (val) {
                   notifCtrl?.toggleHourlyReminder(val);
@@ -667,8 +707,8 @@ class SettingsScreen extends StatelessWidget {
               _buildNotificationToggle(
                 icon: Icons.shield_rounded,
                 iconColor: AppColors.accentText,
-                title: 'Отметить день',
-                subtitle: 'В 21:00, если день ещё не отмечен',
+                title: tr('Отметить день'),
+                subtitle: tr('В 21:00, если день ещё не отмечен'),
                 value: notifCtrl?.winterArcReminderEnabled ?? true,
                 onChanged: (val) {
                   notifCtrl?.toggleWinterArcReminder(val);
@@ -682,8 +722,8 @@ class SettingsScreen extends StatelessWidget {
               _buildNotificationToggle(
                 icon: Icons.star_rounded,
                 iconColor: AppColors.iosGreen,
-                title: 'Отложить на цель',
-                subtitle: 'В 19:00',
+                title: tr('Отложить на цель'),
+                subtitle: tr('В 19:00'),
                 value: notifCtrl?.dreamSavingsReminderEnabled ?? true,
                 onChanged: (val) {
                   notifCtrl?.toggleDreamSavingsReminder(val);
@@ -698,7 +738,7 @@ class SettingsScreen extends StatelessWidget {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Готово'),
+                        content: Text(tr('Готово')),
                       ),
                     );
                   }
@@ -711,9 +751,9 @@ class SettingsScreen extends StatelessWidget {
                     color: AppColors.primary,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
-                      'Разрешить уведомления',
+                      tr('Разрешить уведомления'),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -797,17 +837,17 @@ class SettingsScreen extends StatelessWidget {
           side: BorderSide(color: AppColors.iosRed, width: 1),
         ),
         title: Text(
-          'Сбросить все данные?',
+          tr('Сбросить все данные?'),
           style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
         ),
         content: Text(
-          'Операции, счета, цели и серия будут удалены. Вернуть их можно только из резервной копии.',
+          tr('Операции, счета, цели и серия будут удалены. Вернуть их можно только из резервной копии.'),
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text(tr('Отмена'), style: TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -815,7 +855,7 @@ class SettingsScreen extends StatelessWidget {
               controller.resetAllData();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Данные удалены'),
+                  content: Text(tr('Данные удалены')),
                 ),
               );
             },
@@ -823,7 +863,7 @@ class SettingsScreen extends StatelessWidget {
               backgroundColor: AppColors.iosRed,
               foregroundColor: AppColors.onTone,
             ),
-            child: const Text('Сбросить'),
+            child: Text(tr('Сбросить')),
           ),
         ],
       ),
@@ -859,7 +899,7 @@ class SettingsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'С ним работают сканер чеков и прожарка трат. Ключ хранится только на этом телефоне.',
+              tr('С ним работают сканер чеков и прожарка трат. Ключ хранится только на этом телефоне.'),
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.3),
             ),
             const SizedBox(height: 14),
@@ -887,15 +927,15 @@ class SettingsScreen extends StatelessWidget {
                 await AIRoastService.saveApiKey('');
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Ключ удалён')),
+                    SnackBar(content: Text(tr('Ключ удалён'))),
                   );
                 }
               },
-              child: const Text('Удалить', style: TextStyle(color: Colors.redAccent)),
+              child: Text(tr('Удалить'), style: TextStyle(color: Colors.redAccent)),
             ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text(tr('Отмена'), style: TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -911,14 +951,14 @@ class SettingsScreen extends StatelessWidget {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      key.isNotEmpty ? 'Ключ сохранён' : 'Ключ удалён',
+                      key.isNotEmpty ? tr('Ключ сохранён') : tr('Ключ удалён'),
                       style: TextStyle(color: AppColors.iosGreen),
                     ),
                   ),
                 );
               }
             },
-            child: const Text('Сохранить', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(tr('Сохранить'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -963,8 +1003,8 @@ class _SocialBlockerSettingsTileState extends State<_SocialBlockerSettingsTile> 
           behavior: SnackBarBehavior.floating,
           content: Text(
             val
-                ? 'Пауза в соцсетях включена'
-                : 'Пауза в соцсетях выключена',
+                ? tr('Пауза в соцсетях включена')
+                : tr('Пауза в соцсетях выключена'),
             style: TextStyle(color: AppColors.textPrimary),
           ),
           duration: const Duration(seconds: 2),
@@ -977,7 +1017,7 @@ class _SocialBlockerSettingsTileState extends State<_SocialBlockerSettingsTile> 
   Widget build(BuildContext context) {
     return SurfaceRow.toggle(
       icon: Icons.timer_outlined,
-      title: 'Пауза в соцсетях',
+      title: tr('Пауза в соцсетях'),
       subtitle: 'Instagram, TikTok, YouTube, X',
       value: _enabled,
       onChanged: _toggle,

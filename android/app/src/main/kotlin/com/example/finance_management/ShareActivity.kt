@@ -40,7 +40,7 @@ class ShareActivity : Activity() {
         return true
     }
 
-    private fun fail() = Toast.makeText(this, "Не получилось открыть этот файл", Toast.LENGTH_LONG).show()
+    private fun fail() = Toast.makeText(this, tr("Не получилось открыть этот файл"), Toast.LENGTH_LONG).show()
 
     companion object {
         const val EXTRA_FILE = "arc_shared_file"

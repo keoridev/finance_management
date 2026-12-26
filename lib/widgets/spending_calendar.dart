@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'surface_list.dart';
 import 'transaction_group.dart';
+import '../l10n/tr.dart';
 
 /// A month of spending: the more was spent on a day, the denser its square.
 class SpendingCalendar extends StatefulWidget {
@@ -50,7 +51,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
           final transactions = _of(day);
           return transactions.isEmpty
               ? Text(
-                  'В этот день ничего не записано.',
+                  tr('В этот день ничего не записано.'),
                   style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
                 )
               : TransactionGroup(controller: widget.controller, transactions: transactions);
@@ -90,12 +91,12 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
               ),
             ),
             IconButton(
-              tooltip: 'Предыдущий месяц',
+              tooltip: tr('Предыдущий месяц'),
               onPressed: () => _move(-1),
               icon: const Icon(Icons.chevron_left_rounded),
             ),
             IconButton(
-              tooltip: 'Следующий месяц',
+              tooltip: tr('Следующий месяц'),
               onPressed: isThisMonth ? null : () => _move(1),
               icon: const Icon(Icons.chevron_right_rounded),
             ),
@@ -106,7 +107,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
             for (final name in _weekdays)
               Expanded(
                 child: Text(
-                  name,
+                  tr(name),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, color: AppColors.textMuted),
                 ),
@@ -147,7 +148,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
     final share = amount <= 0 ? 0.0 : 0.25 + 0.75 * (ranked.indexOf(amount) + 1) / ranked.length;
     return Semantics(
       button: !isFuture,
-      label: '$day, потрачено ${CurrencyFormatter.format(amount)}',
+      label: tr('{0}, потрачено {1}', [day, CurrencyFormatter.format(amount)]),
       excludeSemantics: true,
       child: Material(
         color: isFuture

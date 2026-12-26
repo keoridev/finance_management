@@ -23,6 +23,7 @@ import 'debts_screen.dart';
 import 'mbank_sync_screen.dart';
 import 'receipt_scanner_screen.dart';
 import 'settings_screen.dart';
+import '../l10n/tr.dart';
 
 class DashboardScreen extends StatefulWidget {
   final FinanceController controller;
@@ -56,7 +57,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       'Ноябрь',
       'Декабрь',
     ];
-    return months[month - 1];
+    return tr(months[month - 1]);
   }
 
   @override
@@ -67,8 +68,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: const Text(
-            'Загрузка...',
+          title: Text(
+            tr('Загрузка...'),
           ),
         ),
         body: const DashboardSkeleton(),
@@ -84,7 +85,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           IconButton(
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.all(6),
-            tooltip: 'Сканер чеков',
+            tooltip: tr('Сканер чеков'),
             icon: Icon(
               Icons.document_scanner_outlined,
               color: AppColors.textLight,
@@ -102,7 +103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           IconButton(
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.all(6),
-            tooltip: 'Настройки',
+            tooltip: tr('Настройки'),
             icon: Icon(Icons.settings_outlined, color: AppColors.textLight, size: 22),
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -181,8 +182,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildDebts() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _buildTitle('Долги', 'Все долги', () => DebtsScreen.open(context, widget.controller)),
-      for (final (isMine, label) in const [(false, 'Вам должны'), (true, 'Вы должны')])
+      _buildTitle(tr('Долги'), tr('Все долги'), () => DebtsScreen.open(context, widget.controller)),
+      for (final (isMine, label) in [(false, tr('Вам должны')), (true, tr('Вы должны'))])
         if (widget.controller.debts.total(isMine: isMine) case final total when total > 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -225,7 +226,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildTitle('Счета', 'Чтение банков', () {
+        _buildTitle(tr('Счета'), tr('Чтение банков'), () {
           Navigator.of(context).push(
             CupertinoPageRoute(builder: (_) => MBankSyncScreen(controller: controller)),
           );
@@ -270,15 +271,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildTitle('Последние операции', 'Все операции', widget.onSeeAllTransactions),
+          _buildTitle(tr('Последние операции'), tr('Все операции'), widget.onSeeAllTransactions),
           if (recentTransactions.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: EmptyStateView(
                 icon: Icons.receipt_long_rounded,
-                title: 'Пока нет операций',
+                title: tr('Пока нет операций'),
                 subtitle:
-                    'Нажмите кнопку «+» внизу, чтобы добавить первую операцию',
+                    tr('Нажмите кнопку «+» внизу, чтобы добавить первую операцию'),
               ),
             )
           else

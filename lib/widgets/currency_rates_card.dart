@@ -4,6 +4,7 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'glass_container.dart';
+import '../l10n/tr.dart';
 
 /// Official rates of the National Bank with a converter.
 class CurrencyRatesCard extends StatefulWidget {
@@ -52,7 +53,7 @@ class _CurrencyRatesCardState extends State<CurrencyRatesCard> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Курсы НБКР',
+                      tr('Курсы НБКР'),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -63,12 +64,12 @@ class _CurrencyRatesCardState extends State<CurrencyRatesCard> {
                   if (rates.isNotEmpty)
                     TextButton(
                       onPressed: () => _openConverter(rates.first),
-                      child: const Text('Конвертер'),
+                      child: Text(tr('Конвертер')),
                     )
                   else if (!widget.controller.isLoadingRates)
                     TextButton(
                       onPressed: widget.controller.refreshCurrencyRates,
-                      child: const Text('Повторить'),
+                      child: Text(tr('Повторить')),
                     )
                   else
                     const SizedBox(height: 48),
@@ -77,12 +78,12 @@ class _CurrencyRatesCardState extends State<CurrencyRatesCard> {
               if (rates.isEmpty)
                 _buildNote(
                   widget.controller.isLoadingRates
-                      ? 'Загружаем курсы'
-                      : 'Не удалось загрузить. Проверьте интернет.',
+                      ? tr('Загружаем курсы')
+                      : tr('Не удалось загрузить. Проверьте интернет.'),
                 )
               else ...[
                 _buildNote(
-                  'На ${AppDateFormatter.formatFullDate(rates.first.date)}',
+                  tr('На {0}', [AppDateFormatter.formatFullDate(rates.first.date)]),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
@@ -222,7 +223,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Конвертер в сомы',
+                tr('Конвертер в сомы'),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -338,7 +339,7 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _toKgs ? 'В сомах:' : 'В ${_selectedRate.code}:',
+                      _toKgs ? tr('В сомах:') : tr('В {0}:', [_selectedRate.code]),
                       style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 4),
@@ -355,8 +356,8 @@ class _CurrencyConverterSheetState extends State<_CurrencyConverterSheet> {
                   ],
                 ),
                 Text(
-                  '1 ${_selectedRate.code} = ${_selectedRate.label}\n'
-                  'на ${AppDateFormatter.formatFullDate(_selectedRate.date)}',
+                  tr('1 {0} = {1}\n'
+                  'на {2}', [_selectedRate.code, _selectedRate.label, AppDateFormatter.formatFullDate(_selectedRate.date)]),
                   textAlign: TextAlign.end,
                   style: TextStyle(
                     fontSize: 13,

@@ -59,7 +59,7 @@ class AlarmReceiver : BroadcastReceiver() {
             notificationManager.createNotificationChannel(
                 NotificationChannel(
                     NOTIFICATION_CHANNEL_ID,
-                    "ARC Finance Уведомления",
+                    context.tr("ARC Finance Уведомления"),
                     NotificationManager.IMPORTANCE_HIGH
                 )
             )

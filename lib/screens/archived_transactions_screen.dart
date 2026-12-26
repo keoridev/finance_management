@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/glass_container.dart';
+import '../l10n/tr.dart';
 
 /// Screen displaying all archived (deleted) transactions with 1-tap restore capabilities.
 class ArchivedTransactionsScreen extends StatelessWidget {
@@ -29,19 +30,19 @@ class ArchivedTransactionsScreen extends StatelessWidget {
             Icon(Icons.delete_forever_rounded, color: AppColors.expense, size: 24),
             SizedBox(width: 10),
             Text(
-              'Очистить весь архив?',
+              tr('Очистить весь архив?'),
               style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700),
             ),
           ],
         ),
         content: Text(
-          'Все удалённые операции будут стёрты навсегда. Балансы счетов не изменятся.',
+          tr('Все удалённые операции будут стёрты навсегда. Балансы счетов не изменятся.'),
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Отмена', style: TextStyle(color: AppColors.textMuted)),
+            child: Text(tr('Отмена'), style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -56,11 +57,11 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                 SnackBar(
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  content: Text('Архив полностью очищен', style: TextStyle(color: AppColors.textPrimary)),
+                  content: Text(tr('Архив полностью очищен'), style: TextStyle(color: AppColors.textPrimary)),
                 ),
               );
             },
-            child: const Text('Очистить', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(tr('Очистить'), style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -77,17 +78,17 @@ class ArchivedTransactionsScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.15)),
         ),
-        title: const Text(
-          'Удалить навсегда?',
+        title: Text(
+          tr('Удалить навсегда?'),
         ),
         content: Text(
-          'Операция «${tx.title}» (${CurrencyFormatter.format(tx.amount)}) будет удалена навсегда.',
+          tr('Операция «{0}» ({1}) будет удалена навсегда.', [tx.title, CurrencyFormatter.format(tx.amount)]),
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Отмена', style: TextStyle(color: AppColors.textMuted)),
+            child: Text(tr('Отмена'), style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -99,7 +100,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
               Navigator.of(ctx).pop();
               controller.permanentlyDeleteTransaction(tx.id);
             },
-            child: const Text('Удалить', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(tr('Удалить'), style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -113,7 +114,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           title: Text(
-            'Архив операций',
+            tr('Архив операций'),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -138,7 +139,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                   onPressed: () => _confirmClearArchive(context),
                   icon: Icon(Icons.delete_sweep_rounded, color: AppColors.expense, size: 18),
                   label: Text(
-                    'Очистить',
+                    tr('Очистить'),
                     style: TextStyle(
                       color: AppColors.expense,
                       fontWeight: FontWeight.w700,
@@ -156,12 +157,12 @@ class ArchivedTransactionsScreen extends StatelessWidget {
             final archived = controller.archivedTransactions;
 
             if (archived.isEmpty) {
-              return const Center(
+              return Center(
                 child: EmptyStateView(
                   icon: Icons.inventory_2_outlined,
-                  title: 'Архив пуст',
-                  subtitle: 'Сюда попадают операции, удалённые свайпом или вручную. '
-                      'Вы всегда сможете вернуть их обратно в один тап.',
+                  title: tr('Архив пуст'),
+                  subtitle: tr('Сюда попадают операции, удалённые свайпом или вручную. '
+                      'Вы всегда сможете вернуть их обратно в один тап.'),
                 ),
               );
             }
@@ -190,7 +191,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'В архиве: ${archived.length} ${plural(archived.length, 'операция', 'операции', 'операций')}',
+                              tr('В архиве: {0} {1}', [archived.length, plural(archived.length, tr('операция'), tr('операции'), tr('операций'))]),
                               style: TextStyle(
                                 color: AppColors.accentText,
                                 fontWeight: FontWeight.w700,
@@ -199,8 +200,8 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'При удалении свайпом сумма вернулась на баланс счета. '
-                              'Нажмите «Вернуть», чтобы вернуть запись в историю.',
+                              tr('При удалении свайпом сумма вернулась на баланс счета. '
+                              'Нажмите «Вернуть», чтобы вернуть запись в историю.'),
                               style: TextStyle(
                                 color: AppColors.textPrimary.withValues(alpha: 0.75),
                                 fontSize: 12,
@@ -335,7 +336,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                   onPressed: () => _confirmDeletePermanently(context, tx),
                   icon: Icon(Icons.delete_outline_rounded, color: AppColors.textMuted, size: 16),
                   label: Text(
-                    'Удалить',
+                    tr('Удалить'),
                     style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ),
@@ -366,7 +367,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                '«${tx.title}» возвращена в историю',
+                                tr('«{0}» возвращена в историю', [tx.title]),
                                 style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                               ),
                             ),
@@ -377,8 +378,8 @@ class ArchivedTransactionsScreen extends StatelessWidget {
                     );
                   },
                   icon: const Icon(Icons.restore_from_trash_rounded, size: 17),
-                  label: const Text(
-                    'Восстановить',
+                  label: Text(
+                    tr('Восстановить'),
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
                   ),
                 ),

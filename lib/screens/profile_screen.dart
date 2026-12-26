@@ -17,6 +17,7 @@ import 'debts_screen.dart';
 import 'killer_features_screen.dart';
 import 'recurring_payments_screen.dart';
 import 'settings_screen.dart';
+import '../l10n/tr.dart';
 
 class ProfileScreen extends StatelessWidget {
   final FinanceController controller;
@@ -38,9 +39,9 @@ class ProfileScreen extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     final accounts = controller.accounts;
     if (accounts.isEmpty || accounts.first.balance < _quickDeposit) {
-      final account = accounts.isEmpty ? '' : ' на счёте ${accounts.first.name}';
+      final account = accounts.isEmpty ? '' : tr(' на счёте {0}', [accounts.first.name]);
       messenger.showSnackBar(
-        SnackBar(content: Text('Не хватает денег$account')),
+        SnackBar(content: Text(tr('Не хватает денег{0}', [account]))),
       );
       return;
     }
@@ -48,8 +49,8 @@ class ProfileScreen extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          '${CurrencyFormatter.format(_quickDeposit)} отложено: '
-          '${controller.savingsGoals.first.title}',
+          tr('{0} отложено: '
+          '{1}', [CurrencyFormatter.format(_quickDeposit), controller.savingsGoals.first.title]),
         ),
       ),
     );
@@ -64,11 +65,11 @@ class ProfileScreen extends StatelessWidget {
   String _debtsLine() {
     final theirs = controller.debts.total(isMine: false);
     final mine = controller.debts.total(isMine: true);
-    if (theirs == 0 && mine == 0) return 'Кто должен вам и кому должны вы';
+    if (theirs == 0 && mine == 0) return tr('Кто должен вам и кому должны вы');
     return [
-      if (theirs > 0) 'Вам ${CurrencyFormatter.shown(theirs)}',
-      if (mine > 0) 'вы ${CurrencyFormatter.shown(mine)}',
-    ].join(', ').replaceFirst('вы', theirs > 0 ? 'вы' : 'Вы');
+      if (theirs > 0) tr('Вам {0}', [CurrencyFormatter.shown(theirs)]),
+      if (mine > 0) tr('вы {0}', [CurrencyFormatter.shown(mine)]),
+    ].join(', ').replaceFirst('вы', theirs > 0 ? tr('вы') : tr('Вы'));
   }
 
   Widget _buildScreen(BuildContext context) {
@@ -76,11 +77,11 @@ class ProfileScreen extends StatelessWidget {
     return GlassBackgroundScaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text('Профиль'),
+        title: Text(tr('Профиль')),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined, size: 22),
-            tooltip: 'Настройки',
+            tooltip: tr('Настройки'),
             onPressed: () => _open(
               context,
               SettingsScreen(
@@ -111,22 +112,22 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   SurfaceRow(
                     icon: Icons.widgets_outlined,
-                    title: 'Виджеты',
-                    subtitle: 'Баланс и быстрые траты на рабочем столе',
+                    title: tr('Виджеты'),
+                    subtitle: tr('Баланс и быстрые траты на рабочем столе'),
                     onTap: () => SheetFrame.show(
                       context,
-                      title: 'Виджеты',
+                      title: tr('Виджеты'),
                       child: IosHomeWidgetPreview(controller: controller),
                     ),
                   ),
                   SurfaceRow(
                     icon: Icons.autorenew_rounded,
-                    title: 'Подписки и платежи',
+                    title: tr('Подписки и платежи'),
                     subtitle: controller.foundSubscriptions.isNotEmpty
-                        ? 'Похоже на подписку: ${controller.foundSubscriptions.map((f) => f.title).join(', ')}'
+                        ? tr('Похоже на подписку: {0}', [controller.foundSubscriptions.map((f) => f.title).join(', ')])
                         : payments.isEmpty
-                        ? 'Пока ничего не добавлено'
-                        : '${CurrencyFormatter.format(controller.totalMonthlyRecurring)} в месяц',
+                        ? tr('Пока ничего не добавлено')
+                        : tr('{0} в месяц', [CurrencyFormatter.format(controller.totalMonthlyRecurring)]),
                     onTap: () => _open(
                       context,
                       RecurringPaymentsScreen(controller: controller),
@@ -134,14 +135,14 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   SurfaceRow(
                     icon: Icons.handshake_outlined,
-                    title: 'Долги',
+                    title: tr('Долги'),
                     subtitle: _debtsLine(),
                     onTap: () => DebtsScreen.open(context, controller),
                   ),
                   SurfaceRow(
                     icon: Icons.tune_rounded,
-                    title: 'Помощники',
-                    subtitle: 'Пауза перед переводом, сканер чеков, соцсети',
+                    title: tr('Помощники'),
+                    subtitle: tr('Пауза перед переводом, сканер чеков, соцсети'),
                     onTap: () => _open(
                       context,
                       KillerFeaturesScreen(
@@ -152,8 +153,8 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   SurfaceRow(
                     icon: Icons.local_fire_department_outlined,
-                    title: 'Прожарка трат',
-                    subtitle: 'Едкий разбор расходов за неделю',
+                    title: tr('Прожарка трат'),
+                    subtitle: tr('Едкий разбор расходов за неделю'),
                     onTap: () =>
                         _open(context, AIRoastScreen(controller: controller)),
                   ),
@@ -231,7 +232,7 @@ class _MoodCard extends StatelessWidget {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: onDeposit,
-                    child: const Text('Отложить 100 сом'),
+                    child: Text(tr('Отложить 100 сом')),
                   ),
                 ),
               ],

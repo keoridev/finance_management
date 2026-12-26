@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'transaction_success_overlay.dart';
 import 'transaction_tile.dart';
+import '../l10n/tr.dart';
 
 /// Transactions, one under another. Each can be opened, edited, repeated with a
 /// swipe right and archived with a swipe left.
@@ -29,12 +30,12 @@ class TransactionGroup extends StatelessWidget {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            '«${tx.title}» в архиве',
+            tr('«{0}» в архиве', [tx.title]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           action: SnackBarAction(
-            label: 'Вернуть',
+            label: tr('Вернуть'),
             onPressed: () {
               HapticFeedback.mediumImpact();
               controller.restoreTransaction(tx.id);
@@ -52,9 +53,9 @@ class TransactionGroup extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Теперь это перевод: не трата и не доход'),
+          content: Text(tr('Теперь это перевод: не трата и не доход')),
           action: SnackBarAction(
-            label: 'Вернуть',
+            label: tr('Вернуть'),
             onPressed: () => controller.splitTransfer(tx, other),
           ),
           duration: const Duration(seconds: 5),
@@ -66,7 +67,7 @@ class TransactionGroup extends StatelessWidget {
     controller.duplicateTransaction(tx);
     TransactionSuccessOverlay.show(
       context,
-      title: 'Операция повторена',
+      title: tr('Операция повторена'),
       amount: tx.amount,
       bankName: bankName,
       isIncome: tx.type == TransactionType.income,

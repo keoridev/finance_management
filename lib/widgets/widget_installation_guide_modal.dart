@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'surface_list.dart';
+import '../l10n/tr.dart';
 
 /// Steps for putting the app or its widgets on the home screen by hand.
 class WidgetInstallationGuideModal extends StatefulWidget {
@@ -9,7 +10,7 @@ class WidgetInstallationGuideModal extends StatefulWidget {
 
   static Future<void> show(BuildContext context) => SheetFrame.show(
     context,
-    title: 'Как добавить на экран',
+    title: tr('Как добавить на экран'),
     child: const WidgetInstallationGuideModal(),
   );
 
@@ -72,7 +73,7 @@ class _WidgetInstallationGuideModalState
                 ),
                 Expanded(
                   child: Text(
-                    step,
+                    tr(step),
                     style: TextStyle(
                       fontSize: 15,
                       height: 1.45,
@@ -87,13 +88,13 @@ class _WidgetInstallationGuideModalState
           Padding(
             padding: EdgeInsets.only(bottom: 16),
             child: Text(
-              'Виджеты с балансом есть только на Android.',
+              tr('Виджеты с балансом есть только на Android.'),
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
           ),
         ElevatedButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Понятно'),
+          child: Text(tr('Понятно')),
         ),
       ],
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/tr.dart';
 
 /// The main colour of buttons and of the balance, with its darker shade.
 enum AppAccent {
@@ -8,10 +9,11 @@ enum AppAccent {
   lavender('Лаванда', Color(0xFFC3A0D8), Color(0xFFA67EBF)),
   rose('Роза', Color(0xFFE58FA6), Color(0xFFCB6F88));
 
-  final String title;
+  final String _title;
+  String get title => tr(_title);
   final Color color;
   final Color shade;
-  const AppAccent(this.title, this.color, this.shade);
+  const AppAccent(this._title, this.color, this.shade);
 
   /// The second colour until the person chooses another.
   AppAccent get pair => switch (this) {
@@ -28,8 +30,9 @@ enum AppGround {
   light('Светлый'),
   dark('Тёмный');
 
-  final String title;
-  const AppGround(this.title);
+  final String _title;
+  String get title => tr(_title);
+  const AppGround(this._title);
 }
 
 /// Neutral ground, light or dark, and one accent chosen by the person.
