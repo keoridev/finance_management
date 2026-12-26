@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/transaction_category.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'felt_ornament.dart';
+import 'som_coin.dart';
 import '../l10n/tr.dart';
 
 class TransactionSuccessOverlay {
@@ -16,6 +19,7 @@ class TransactionSuccessOverlay {
     String? bankName,
     bool isIncome = false,
     bool isTransfer = false,
+    TransactionCategory? category,
   }) {
     HapticFeedback.mediumImpact();
 
@@ -29,6 +33,8 @@ class TransactionSuccessOverlay {
         bankName: bankName,
         isIncome: isIncome,
         isTransfer: isTransfer,
+        // The coin of an expense goes to its category.
+        category: isIncome || isTransfer ? null : category,
         onDismiss: () => entry.remove(),
       ),
     );
@@ -43,6 +49,7 @@ class _CelebrationBanner extends StatefulWidget {
   final String? bankName;
   final bool isIncome;
   final bool isTransfer;
+  final TransactionCategory? category;
   final VoidCallback onDismiss;
 
   const _CelebrationBanner({
@@ -51,6 +58,7 @@ class _CelebrationBanner extends StatefulWidget {
     this.bankName,
     required this.isIncome,
     required this.isTransfer,
+    required this.category,
     required this.onDismiss,
   });
 
@@ -62,9 +70,15 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: Duration(milliseconds: _hasCoin ? 1300 : 1100),
     reverseDuration: const Duration(milliseconds: 260),
   );
+
+  bool get _hasCoin => widget.category != null;
+  final _mark = GlobalKey();
+
+  /// When the coin is thrown and when the category takes it.
+  static const double _thrown = 0.10, _taken = 0.58;
 
   /// The card drops in, then the check is drawn and the horns grow.
   late final _enter = CurvedAnimation(
@@ -80,11 +94,23 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
     curve: const Interval(0.25, 1, curve: Curves.easeOutCubic),
   );
   Timer? _timer;
+  bool _hasStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasStarted) return;
+    _hasStarted = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _controller.forward();
     _timer = Timer(const Duration(milliseconds: 2600), () async {
       await _controller.reverse();
       if (mounted) widget.onDismiss();
@@ -110,7 +136,7 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
       ?widget.bankName,
     ].join(', ');
 
-    return Positioned(
+    final card = Positioned(
       top: MediaQuery.paddingOf(context).top + 10,
       left: 16,
       right: 16,
@@ -133,10 +159,13 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                   children: [
                     Row(
                       children: [
-                        CustomPaint(
-                          size: const Size(42, 42),
-                          painter: _CheckPainter(color, _check.value),
-                        ),
+                        if (widget.category case final category?)
+                          _buildCategory(category)
+                        else
+                          CustomPaint(
+                            size: const Size(42, 42),
+                            painter: _CheckPainter(color, _check.value),
+                          ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
@@ -191,6 +220,63 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
           ),
         ),
       ),
+    );
+    return Stack(
+      children: [
+        card,
+        if (_hasCoin)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: AnimatedBuilder(animation: _controller, builder: (context, _) => _buildCoin(context)),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCategory(TransactionCategory category) {
+    // It swells a little when the coin falls in
+    final gulp = ((_controller.value - _taken) / 0.16).clamp(0.0, 1.0);
+    return Transform.scale(
+      scale: 1 + math.sin(gulp * math.pi) * 0.24,
+      child: Container(
+        key: _mark,
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(color: category.color, shape: BoxShape.circle),
+        child: Icon(
+          category.icon,
+          size: 22,
+          color: category.color.computeLuminance() > 0.22 ? AppColors.onHoney : Colors.white,
+        ),
+      ),
+    );
+  }
+
+  /// From the button at the bottom up to the category, in an arc.
+  Widget _buildCoin(BuildContext context) {
+    final time = (_controller.value - _thrown) / (_taken - _thrown);
+    final mark = _mark.currentContext?.findRenderObject() as RenderBox?;
+    if (time <= 0 || time >= 1 || mark == null || _controller.status == AnimationStatus.reverse) {
+      return const SizedBox.shrink();
+    }
+    final size = MediaQuery.sizeOf(context);
+    final from = Offset(size.width / 2, size.height - MediaQuery.paddingOf(context).bottom - 34);
+    final to = mark.localToGlobal(mark.size.center(Offset.zero));
+    final bend = Offset(size.width * 0.92, size.height * 0.30);
+    final t = Curves.easeInOutQuad.transform(time);
+    final at = from * ((1 - t) * (1 - t)) + bend * (2 * t * (1 - t)) + to * (t * t);
+    final side = 38 - 16 * t;
+    return Stack(
+      children: [
+        Positioned(
+          left: at.dx - side / 2,
+          top: at.dy - side / 2,
+          child: SomCoinFace(size: side, turn: t * 4 * math.pi),
+        ),
+      ],
     );
   }
 }

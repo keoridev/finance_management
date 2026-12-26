@@ -25,7 +25,9 @@ class DebtBook extends ChangeNotifier {
   List<Debt> get all => List.unmodifiable(_debts);
 
   /// What has to be given back sooner comes first.
-  List<Debt> open({required bool isMine}) => _debts.where((d) => d.isOpen && d.isMine == isMine).toList()
+  List<Debt> open({required bool isMine}) => sorted(_debts.where((d) => d.isOpen && d.isMine == isMine));
+
+  static List<Debt> sorted(Iterable<Debt> debts) => debts.toList()
     ..sort((a, b) {
       if (a.due == null || b.due == null) return a.due == b.due ? b.date.compareTo(a.date) : (a.due == null ? 1 : -1);
       return a.due!.compareTo(b.due!);

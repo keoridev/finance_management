@@ -111,8 +111,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ),
           const SizedBox(height: 10),
           TundukChart(
-            // Another period winds the poles anew.
-            key: ValueKey((_month, _isYear)),
             values: report.parts,
             begun: report.begun,
             selected: _picked,

@@ -39,6 +39,7 @@ class QuickShortcutsSection extends StatelessWidget {
       amount: shortcut.amount,
       bankName: account?.bankName ?? tr('Счет'),
       isIncome: false,
+      category: controller.getCategoryById(shortcut.categoryId),
     );
   }
 

@@ -183,6 +183,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       amount: amount,
       bankName: acc?.bankName,
       isIncome: _selectedType == TransactionType.income,
+      category: category,
     );
   }
 

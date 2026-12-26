@@ -114,6 +114,7 @@ class TransactionGroup extends StatelessWidget {
       bankName: bankName,
       isIncome: tx.type == TransactionType.income,
       isTransfer: tx.type == TransactionType.transfer,
+      category: controller.getCategoryById(tx.categoryId),
     );
   }
 

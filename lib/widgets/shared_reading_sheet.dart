@@ -271,6 +271,8 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
       amount: amount,
       bankName: account?.bankName,
       isIncome: isIncome,
+      isTransfer: _parsed?.type == TransactionType.transfer,
+      category: widget.controller.getCategoryById(categoryId),
     );
     Navigator.of(context).pop();
   }
