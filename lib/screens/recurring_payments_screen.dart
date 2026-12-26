@@ -1,581 +1,221 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/recurring_payment.dart';
-import '../models/transaction_type.dart';
+import '../services/subscription_finder.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/recurring_sheet.dart';
+import '../widgets/surface_list.dart';
 
 class RecurringPaymentsScreen extends StatelessWidget {
   final FinanceController controller;
 
   const RecurringPaymentsScreen({super.key, required this.controller});
 
-  void _showAddRecurringDialog(BuildContext context) {
-    final titleCtrl = TextEditingController();
-    final amountCtrl = TextEditingController();
-    RecurringFrequency selectedFreq = RecurringFrequency.monthly;
-    String selectedCatId = controller.categories
-        .firstWhere((c) => c.type == TransactionType.expense)
-        .id;
-    String selectedAccId = controller.accounts.first.id;
-    DateTime selectedDate = DateTime.now().add(const Duration(days: 7));
+  static Future<void> open(BuildContext context, FinanceController controller) => Navigator.of(context).push(
+    CupertinoPageRoute(builder: (_) => RecurringPaymentsScreen(controller: controller)),
+  );
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setState) {
-          return Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
-            ),
-            padding: EdgeInsets.only(
-              top: 14,
-              left: 20,
-              right: 20,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.textPrimary.withValues(alpha: 0.25),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Новый регулярный платеж',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Title input
-                  TextField(
-                    controller: titleCtrl,
-                    style: TextStyle(color: AppColors.textPrimary),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
-                      labelText: 'Название подписки / платежа',
-                      hintText: 'Например: Аренда, Netflix, Акнет, Фитнес',
-                      hintStyle: TextStyle(color: AppColors.textMuted),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: AppColors.primary,
-                          width: 1.5,
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final payments = [...controller.recurringPayments]..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
+      final found = controller.foundSubscriptions;
+      return GlassBackgroundScaffold(
+        appBar: AppBar(title: const Text('Подписки и платежи')),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 580),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    children: [
+                      if (payments.isEmpty && found.isEmpty)
+                        Text(
+                          'Аренда, интернет, Netflix. Эти суммы вычитаются из «Можно тратить в день». '
+                          'Если одна и та же сумма списывается каждый месяц, приложение заметит это '
+                          'и предложит записать её сюда.',
+                          style: TextStyle(fontSize: 15, height: 1.45, color: AppColors.textSecondary),
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Amount input
-                  TextField(
-                    controller: amountCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d+[\.,]?\d{0,2}'),
-                      ),
-                    ],
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: AppColors.textPrimary.withValues(alpha: 0.06),
-                      labelText: 'Сумма (сом)',
-                      suffixText: 'сом',
-                      suffixStyle: TextStyle(
-                        color: AppColors.accentText,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: AppColors.primary,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Frequency Selector
-                  Text(
-                    'Периодичность',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: RecurringFrequency.values.map((f) {
-                      final isSelected = f == selectedFreq;
-                      return ChoiceChip(
-                        selected: isSelected,
-                        label: Text(f.label),
-                        selectedColor: AppColors.primary,
-                        backgroundColor: AppColors.textPrimary.withValues(alpha: 0.06),
-                        labelStyle: TextStyle(
-                          color: isSelected
-                              ? Colors.black
-                              : AppColors.textSecondary,
-                          fontSize: 12,
-                          fontWeight: isSelected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                        onSelected: (_) => setState(() => selectedFreq = f),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Account Selector
-                  Text(
-                    'Счет для списания',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: controller.accounts.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final acc = controller.accounts[index];
-                        final isSelected = acc.id == selectedAccId;
-                        return ChoiceChip(
-                          selected: isSelected,
-                          label: Text(acc.name),
-                          selectedColor: AppColors.primary,
-                          backgroundColor: AppColors.textPrimary.withValues(alpha: 0.06),
-                          labelStyle: TextStyle(
-                            color: isSelected
-                                ? Colors.black
-                                : AppColors.textSecondary,
-                            fontSize: 12,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                      if (payments.isNotEmpty) ...[
+                        Text('В месяц', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                        Text(
+                          CurrencyFormatter.shown(controller.totalMonthlyRecurring),
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.6,
+                            color: AppColors.textPrimary,
                           ),
-                          onSelected: (_) =>
-                              setState(() => selectedAccId = acc.id),
-                        );
-                      },
-                    ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      if (found.isNotEmpty) ...[
+                        const SectionTitle('Похоже на подписки'),
+                        for (final f in found) _FoundRow(found: f, controller: controller),
+                        if (payments.isNotEmpty) const SectionTitle('Записанные'),
+                      ],
+                      for (final p in payments) _PaymentRow(payment: p, controller: controller),
+                    ],
                   ),
-                  const SizedBox(height: 22),
-
-                  // Submit Button
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.black,
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      elevation: 0,
-                    ),
-                    onPressed: () {
-                      final title = titleCtrl.text.trim();
-                      final amount =
-                          double.tryParse(
-                            amountCtrl.text.replaceAll(',', '.'),
-                          ) ??
-                          0.0;
-                      if (title.isNotEmpty && amount > 0) {
-                        controller.addRecurringPayment(
-                          title: title,
-                          amount: amount,
-                          frequency: selectedFreq,
-                          categoryId: selectedCatId,
-                          accountId: selectedAccId,
-                          nextDueDate: selectedDate,
-                        );
-                        Navigator.of(ctx).pop();
-                      }
-                    },
-                    child: const Text(
-                      'Сохранить подписку',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
+                ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => AddRecurringSheet.show(context, controller),
+                        child: const Text('Добавить платёж'),
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          );
-        },
-      ),
-    );
-  }
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _FoundRow extends StatelessWidget {
+  final FoundSubscription found;
+  final FinanceController controller;
+
+  const _FoundRow({required this.found, required this.controller});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text(
-          'Подписки и платежи',
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Добавить платеж',
-            icon: Icon(
-              Icons.add_circle_rounded,
-              color: AppColors.accentText,
-              size: 26,
-            ),
-            onPressed: () => _showAddRecurringDialog(context),
+    final times = found.charges.length;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  found.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                CurrencyFormatter.shown(found.amount),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Списано $times ${plural(times, 'раз', 'раза', 'раз')} с промежутком в месяц, '
+            'последний ${AppDateFormatter.formatDayMonth(found.last.date)}',
+            style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.textSecondary),
+          ),
+          Row(
+            children: [
+              TextButton(
+                onPressed: () {
+                  HapticFeedback.mediumImpact();
+                  controller.addFoundSubscription(found);
+                },
+                style: TextButton.styleFrom(padding: const EdgeInsets.only(right: 16)),
+                child: const Text('Добавить'),
+              ),
+              TextButton(
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  controller.ignoreSubscription(found);
+                },
+                style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+                child: const Text('Это не подписка'),
+              ),
+            ],
           ),
         ],
       ),
-      body: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          final list = controller.recurringPayments;
-          final totalMonthly = controller.totalMonthlyRecurring;
+    );
+  }
+}
 
-          return ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+class _PaymentRow extends StatelessWidget {
+  final RecurringPayment payment;
+  final FinanceController controller;
+
+  const _PaymentRow({required this.payment, required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final isActive = payment.isActive;
+    final due = AppDateFormatter.formatDaysRemaining(payment.nextDueDate);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          RecurringSheet.show(context, controller, payment);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
             children: [
-              // Total Monthly Commitments Card (Clean Duotone: Onyx + Capybara Amber)
-              GlassContainer(
-                padding: const EdgeInsets.all(20),
-                borderRadius: BorderRadius.circular(22),
-                surfaceColor: AppColors.surfaceSubtle,
-                borderWidth: 1.1,
-                child: Row(
+              Icon(
+                controller.getCategoryById(payment.categoryId)?.icon ?? Icons.repeat_rounded,
+                size: 22,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        Icons.autorenew_rounded,
-                        color: AppColors.accentText,
-                        size: 28,
+                    Text(
+                      payment.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: isActive ? AppColors.textPrimary : AppColors.textSecondary,
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Обязательства в месяц',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            CurrencyFormatter.format(totalMonthly),
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Активных: ${list.where((r) => r.isActive).length}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 2),
+                    Text(
+                      isActive ? '${payment.frequency.label}, ${due.toLowerCase()}' : 'Не учитывается',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isActive && payment.daysUntilDue < 0 ? AppColors.expense : AppColors.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 22),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Ваши регулярные списания',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    '${list.length} всего',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              if (list.isEmpty)
-                GlassContainer(
-                  padding: const EdgeInsets.all(32),
-                  borderRadius: BorderRadius.circular(20),
-                  surfaceColor: AppColors.surfaceSubtle,
-                  child: Center(
-                    child: Text(
-                      'Нет запланированных регулярных платежей',
-                      style: TextStyle(color: AppColors.textSecondary),
-                    ),
-                  ),
-                )
-              else
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final item = list[index];
-                    final category = controller.getCategoryById(
-                      item.categoryId,
-                    );
-                    final account = controller.getAccountById(item.accountId);
-                    final daysText = AppDateFormatter.formatDaysRemaining(
-                      item.nextDueDate,
-                    );
-
-                    return GlassContainer(
-                      padding: const EdgeInsets.all(16),
-                      borderRadius: BorderRadius.circular(20),
-                      surfaceColor: AppColors.surfaceSubtle,
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(
-                                    alpha: 0.14,
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  category?.icon ?? Icons.repeat,
-                                  color: AppColors.accentText,
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.title,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${item.frequency.label}, ${account?.name ?? 'счёт удалён'}',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    CurrencyFormatter.format(item.amount),
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: item.isDueSoon
-                                          ? AppColors.primary.withValues(
-                                              alpha: 0.2,
-                                            )
-                                          : AppColors.textPrimary.withValues(
-                                              alpha: 0.08,
-                                            ),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      daysText,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
-                                        color: item.isDueSoon
-                                            ? AppColors.primary
-                                            : AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Actions Row: Quick Pay Now & Toggle Active
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Transform.scale(
-                                    scale: 0.8,
-                                    child: Switch(
-                                      value: item.isActive,
-                                      activeThumbColor: AppColors.primary,
-                                      activeTrackColor: AppColors.primary
-                                          .withValues(alpha: 0.35),
-                                      onChanged: (_) => controller
-                                          .toggleRecurringPayment(item.id),
-                                    ),
-                                  ),
-                                  Text(
-                                    item.isActive ? 'Активен' : 'Приостановлен',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: item.isActive
-                                          ? AppColors.textLight
-                                          : AppColors.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  IconButton(
-                                    icon: Icon(
-                                      Icons.delete_outline,
-                                      size: 18,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    onPressed: () => controller
-                                        .deleteRecurringPayment(item.id),
-                                  ),
-                                  OutlinedButton.icon(
-                                    onPressed: () {
-                                      controller.payRecurringNow(item.id);
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Платеж "${item.title}" оплачен',
-                                          ),
-                                          backgroundColor: const Color(
-                                            0xFF1C1C1E,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    icon: Icon(
-                                      Icons.check_circle_rounded,
-                                      size: 14,
-                                      color: AppColors.accentText,
-                                    ),
-                                    label: Text(
-                                      'Оплатить',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.accentText,
-                                      ),
-                                    ),
-                                    style: OutlinedButton.styleFrom(
-                                      side: BorderSide(
-                                        color: AppColors.primary
-                                            .withValues(alpha: 0.35),
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 6,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+              const SizedBox(width: 12),
+              Text(
+                CurrencyFormatter.shown(payment.amount),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: isActive ? AppColors.textPrimary : AppColors.textSecondary,
                 ),
-              const SizedBox(height: 100),
+              ),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }

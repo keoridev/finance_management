@@ -76,7 +76,7 @@ class MerchantMemoryService {
 
   /// The category the person chose for this shop.
   static String? learnedCategory(String merchant, {bool isIncome = false}) {
-    final words = _words(merchant);
+    final words = wordsOf(merchant);
     if (words.isEmpty) return null;
     final prefix = isIncome ? '+' : '';
 
@@ -122,7 +122,7 @@ class MerchantMemoryService {
     return best;
   }
 
-  static final RegExp _separators = RegExp(r'[^a-zа-яё0-9!]+');
+  static final RegExp _separators = RegExp(r'[^a-zа-яёңөү0-9!]+');
 
   /// Remembers the choice of the person for this shop.
   static Future<void> learnMerchant(
@@ -130,7 +130,7 @@ class MerchantMemoryService {
     String categoryId, {
     bool isIncome = false,
   }) async {
-    final words = _words(merchant);
+    final words = wordsOf(merchant);
     if (words.isEmpty) return;
     final key = '${isIncome ? '+' : ''}${(words.toList()..sort()).join(' ')}';
     if (_learned[key] == categoryId) return;
@@ -144,7 +144,7 @@ class MerchantMemoryService {
     }
   }
 
-  @visibleForTesting
+  /// The next [init] reads everything anew.
   static void reset() {
     _learned.clear();
     _isLoaded = false;
@@ -152,14 +152,15 @@ class MerchantMemoryService {
 
   /// Words that say nothing about the shop.
   static const Set<String> _generic = {
-    'оплата', 'оплаты', 'чек', 'платеж', 'платёж', 'покупка', 'покупки', 'перевод', 'расход', 'доход', 'поступление',
+    'оплата', 'оплаты', 'чек', 'платеж', 'платёж', 'регулярный', 'подписка', 'com', 'www', 'покупка', 'покупки', 'перевод', 'расход', 'доход', 'поступление',
     'пополнение', 'исходящий', 'входящий', 'кафе', 'магазин', 'магазине', 'аптека', 'аптеке', 'сом', 'kgs', 'банк',
     'mbank', 'счет', 'счёт', 'карта', 'осоо', 'зао', 'оао', 'для', 'экран', 'qr',
   };
 
-  static Set<String> _words(String text) => text
+  /// What is left of the name of a shop: no numbers, no general words.
+  static Set<String> wordsOf(String text) => text
       .toLowerCase()
-      .replaceAll(RegExp(r'[^a-zа-яё0-9]+'), ' ')
+      .replaceAll(RegExp(r'[^a-zа-яёңөү0-9]+'), ' ')
       .split(' ')
       .where((w) => w.length >= 2 && !_generic.contains(w) && !RegExp(r'^\d+$').hasMatch(w))
       .toSet();

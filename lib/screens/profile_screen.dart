@@ -122,7 +122,9 @@ class ProfileScreen extends StatelessWidget {
                   SurfaceRow(
                     icon: Icons.autorenew_rounded,
                     title: 'Подписки и платежи',
-                    subtitle: payments.isEmpty
+                    subtitle: controller.foundSubscriptions.isNotEmpty
+                        ? 'Похоже на подписку: ${controller.foundSubscriptions.map((f) => f.title).join(', ')}'
+                        : payments.isEmpty
                         ? 'Пока ничего не добавлено'
                         : '${CurrencyFormatter.format(controller.totalMonthlyRecurring)} в месяц',
                     onTap: () => _open(

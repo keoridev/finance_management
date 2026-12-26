@@ -245,7 +245,7 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
       categoryId: categoryId,
       accountId: _accountId,
     );
-    widget.controller.debts.settleWith(
+    widget.controller.noteImported(
       widget.controller.transactions.firstWhere((t) => t.id == id),
     );
     TransactionSuccessOverlay.show(

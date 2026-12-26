@@ -22,6 +22,7 @@ import '../services/mbank_parser_service.dart';
 import '../services/merchant_memory_service.dart';
 import '../services/nbkr_rates_service.dart';
 import '../services/storage_service.dart';
+import '../services/subscription_finder.dart';
 import '../services/widget_launch_service.dart';
 import '../utils/formatters.dart';
 import 'debt_book.dart';
@@ -479,7 +480,7 @@ class FinanceController extends ChangeNotifier {
     }
     if (balance != null) getAccountById(accountId)?.balance = balance * rate;
     for (final id in ids) {
-      debts.settleWith(_transactions.firstWhere((t) => t.id == id));
+      noteImported(_transactions.firstWhere((t) => t.id == id));
     }
     _statementChanged();
     return ids;
@@ -1256,7 +1257,7 @@ class FinanceController extends ChangeNotifier {
     IconData? icon,
   }) {
     final payment = RecurringPayment(
-      id: 'rec_${DateTime.now().millisecondsSinceEpoch}',
+      id: 'rec_${DateTime.now().microsecondsSinceEpoch}',
       title: title,
       amount: amount,
       frequency: frequency,
@@ -1269,6 +1270,84 @@ class FinanceController extends ChangeNotifier {
     _recurringPayments.add(payment);
     _saveToStorage();
     notifyListeners();
+  }
+
+  /// A payment goes to a debt or to a subscription when it is about them. For
+  /// what came from a bank, not for what is written by hand.
+  Debt? noteImported(Transaction tx) {
+    if (tx.type == TransactionType.expense) _noteCharge(tx);
+    return debts.settleWith(tx);
+  }
+
+  /// The bank has taken the money of a subscription: the next one is in a month.
+  void _noteCharge(Transaction tx) {
+    for (final p in _recurringPayments) {
+      final early = switch (p.frequency) {
+        RecurringFrequency.daily => 0,
+        RecurringFrequency.weekly => 2,
+        _ => 7,
+      };
+      if (tx.date.isBefore(p.nextDueDate.subtract(Duration(days: early)))) continue;
+      if ((tx.amount - p.amount).abs() > p.amount * 0.1) continue;
+      if (!SubscriptionFinder.isSame(p.title, tx.title)) continue;
+      do {
+        p.nextDueDate = p.frequency.computeNextDate(p.nextDueDate, anchorDay: p.anchorDay);
+      } while (!p.nextDueDate.isAfter(tx.date));
+      _saveToStorage();
+      notifyListeners();
+      return;
+    }
+  }
+
+  static const String _ignoredSubscriptionsKey = 'arc_ignored_subscriptions';
+  static const String _toldSubscriptionsKey = 'arc_told_subscriptions';
+  Set<String> _ignoredSubscriptions = {};
+  Set<String> _toldSubscriptions = {};
+  List<FoundSubscription>? _found;
+
+  /// The same sum every month that is not among the regular payments.
+  List<FoundSubscription> get foundSubscriptions => _found ??= SubscriptionFinder.find(
+    _transactions,
+    known: _recurringPayments,
+    now: DateTime.now(),
+    ignored: _ignoredSubscriptions,
+  );
+
+  /// A found one the person has not been told about. Gives each only once.
+  FoundSubscription? takeNewSubscription() {
+    final found = foundSubscriptions.where((f) => !_toldSubscriptions.contains(f.key)).firstOrNull;
+    if (found == null) return null;
+    _toldSubscriptions.add(found.key);
+    _saveToStorage();
+    return found;
+  }
+
+  void addFoundSubscription(FoundSubscription found) => addRecurringPayment(
+    title: found.title,
+    amount: found.amount,
+    frequency: RecurringFrequency.monthly,
+    categoryId: found.last.categoryId,
+    accountId: found.last.accountId,
+    nextDueDate: found.nextDate,
+  );
+
+  void ignoreSubscription(FoundSubscription found) {
+    _ignoredSubscriptions.add(found.key);
+    _saveToStorage();
+    notifyListeners();
+  }
+
+  /// The category of a new payment, by its name.
+  String expenseCategoryFor(String title) {
+    final guess = MerchantMemoryService.learnedCategory(title) ?? MerchantMemoryService.guessCategory(title);
+    final expenses = _categories.where((c) => c.type == TransactionType.expense);
+    return (expenses.where((c) => c.id == guess).firstOrNull ?? expenses.first).id;
+  }
+
+  @override
+  void notifyListeners() {
+    _found = null;
+    super.notifyListeners();
   }
 
   void toggleRecurringPayment(String id) {
@@ -1457,6 +1536,8 @@ class FinanceController extends ChangeNotifier {
     invalidateCapybaraHealthCache();
     _savingsGoals = [];
     _payDays = {};
+    _ignoredSubscriptions = {};
+    _toldSubscriptions = {};
     debts.clear();
     await StorageService.clearAll();
     await AttachmentService.clear();
@@ -1704,18 +1785,7 @@ class FinanceController extends ChangeNotifier {
       ),
     ];
 
-    // Recurring payments / Subscriptions
-    _recurringPayments = [
-      RecurringPayment(
-        id: 'rec_yandex',
-        title: 'Яндекс',
-        amount: 200.0,
-        frequency: RecurringFrequency.monthly,
-        categoryId: 'cat_entertainment',
-        accountId: 'acc_mbank',
-        nextDueDate: DateTime(now.year, now.month, now.day + 15),
-      ),
-    ];
+    _recurringPayments = [];
 
     // Clean transactions list to start from scratch
     _transactions = [];
@@ -1782,6 +1852,8 @@ class FinanceController extends ChangeNotifier {
       final first = _accounts.indexWhere((a) => a.id == 'acc_mbank' && a.lastDigits == '4820');
       if (first != -1) _accounts[first] = _accounts[first].copyWith(lastDigits: '');
       _payDays = {for (final d in prefs.getStringList(_payDaysKey) ?? <String>[]) ?int.tryParse(d)};
+      _ignoredSubscriptions = {...?prefs.getStringList(_ignoredSubscriptionsKey)};
+      _toldSubscriptions = {...?prefs.getStringList(_toldSubscriptionsKey)};
       _hiddenAccounts = (prefs.getStringList(_hiddenAccountsKey) ?? []).toSet();
       _joinedBankEvents = (prefs.getStringList(_joinedKey) ?? []).toSet();
       // Needed at once for queued payments in a foreign currency.
@@ -1946,7 +2018,7 @@ class FinanceController extends ChangeNotifier {
     return BankEventResult(
       added ? BankEventOutcome.added : BankEventOutcome.duplicate,
       parsed,
-      recorded == null ? null : debts.settleWith(recorded),
+      recorded == null ? null : noteImported(recorded),
     );
   }
 
@@ -2354,6 +2426,8 @@ class FinanceController extends ChangeNotifier {
         await prefs.setBool('arc_floating_capy_enabled', _floatingCapyEnabled);
         await prefs.setBool('arc_capybara_widget_enabled', _capybaraWidgetEnabled);
         await prefs.setStringList(_payDaysKey, [for (final d in _payDays) '$d']);
+        await prefs.setStringList(_ignoredSubscriptionsKey, _ignoredSubscriptions.toList());
+        await prefs.setStringList(_toldSubscriptionsKey, _toldSubscriptions.toList());
         await prefs.setStringList(_hiddenAccountsKey, _hiddenAccounts.toList());
         await prefs.setStringList(_joinedKey, _joinedBankEvents.toList());
         await prefs.setInt(_disciplineStepsKey, _dailyDisciplineSteps);

@@ -1,7 +1,9 @@
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:finance_management/models/recurring_payment.dart';
 import 'package:finance_management/main.dart';
 import 'package:finance_management/models/app_notification.dart';
 import 'package:finance_management/models/capybara_tips.dart';
@@ -385,6 +387,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    await initializeDateFormatting('ru_RU');
     final controller = FinanceController();
     await tester.pumpWidget(
       MaterialApp(
@@ -409,6 +412,14 @@ void main() {
     expect(find.text('В пределах нормы'), findsNothing);
 
     // 3. Subscriptions render properly on their own dedicated screen
+    controller.addRecurringPayment(
+      title: 'Яндекс',
+      amount: 200,
+      frequency: RecurringFrequency.monthly,
+      categoryId: 'cat_entertainment',
+      accountId: 'acc_mbank',
+      nextDueDate: DateTime.now().add(const Duration(days: 15)),
+    );
     await tester.pumpWidget(
       MaterialApp(
         home: RecurringPaymentsScreen(controller: controller),
@@ -417,7 +428,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Подписки и платежи'), findsOneWidget);
     expect(find.text('Яндекс'), findsOneWidget);
-    expect(find.text('Оплатить'), findsWidgets);
+    await tester.tap(find.text('Яндекс'));
+    await tester.pumpAndSettle();
+    expect(find.text('Записать оплату'), findsOneWidget);
   });
 
   testWidgets('IosHomeWidgetPreview allows switching widgets and falls back to the manual steps', (WidgetTester tester) async {
