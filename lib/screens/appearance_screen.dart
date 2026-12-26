@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../state/appearance_settings.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import '../widgets/app_icon_picker.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/dress_sheet.dart';
 import '../widgets/surface_list.dart';
@@ -103,6 +104,7 @@ class AppearanceScreen extends StatelessWidget {
                 ),
               ],
             ),
+            const AppIconPicker(),
             const SizedBox(height: 24),
             _header(tr('Суммы')),
             const SizedBox(height: 8),

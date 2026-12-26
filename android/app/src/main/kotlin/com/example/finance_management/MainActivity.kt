@@ -197,6 +197,8 @@ class MainActivity : FlutterActivity() {
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_CHANNEL)
         methodChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
+                "getAppIcon" -> result.success(AppIcon.current(this))
+                "setAppIcon" -> result.success(AppIcon.choose(this, call.argument<String>("name") ?: ""))
                 "clientReady" -> {
                     isDartReady = true
                     sendPendingQuickAction()

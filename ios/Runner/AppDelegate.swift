@@ -112,6 +112,15 @@ import UserNotifications
       let id = (call.arguments as? [String: Any])?["id"] as? Int ?? 0
       UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["\(id)"])
       result(true)
+    case "getAppIcon":
+      guard UIApplication.shared.supportsAlternateIcons else { return result(nil) }
+      result(UIApplication.shared.alternateIconName?.replacingOccurrences(of: "AppIcon", with: "").lowercased() ?? "capybara")
+    case "setAppIcon":
+      let name = (call.arguments as? [String: Any])?["name"] as? String ?? ""
+      // The asset is called AppIconKalpak, the first icon has no name.
+      UIApplication.shared.setAlternateIconName(name == "capybara" ? nil : "AppIcon" + name.capitalized) { error in
+        DispatchQueue.main.async { result(error == nil) }
+      }
     case "openShortcuts":
       UIApplication.shared.open(URL(string: "shortcuts://")!) { result($0) }
     default:

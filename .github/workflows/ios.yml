@@ -34,6 +34,9 @@ jobs:
           APP=build/ios/iphoneos/Runner.app
           find "$APP" -name "*.appintents" -o -name "*.appex" -o -name "extract.actionsdata"
           test -d "$APP/PlugIns/ArcLive.appex"
+          for ICON in AppIconKalpak AppIconTunduk AppIconCoin; do
+            /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$ICON" "$APP/Info.plist"
+          done
           for NAME in $(grep -rhoE "struct [A-Za-z]+Intent" ios/Runner ios/Shared | awk '{print $2}'); do
             grep -q "$NAME" "$APP/Metadata.appintents/extract.actionsdata" || { echo "missing $NAME"; exit 1; }
             echo "found $NAME"

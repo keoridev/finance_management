@@ -48,6 +48,23 @@ class WidgetLaunchService {
     } catch (_) {}
   }
 
+  /// The icon on the home screen. Null where it cannot be changed.
+  static Future<String?> appIcon() async {
+    try {
+      return await _channel.invokeMethod<String>('getAppIcon');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> setAppIcon(String name) async {
+    try {
+      return await _channel.invokeMethod<bool>('setAppIcon', {'name': name}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> hasShared() async {
     try {
       return await _channel.invokeMethod<bool>('hasShared') ?? false;

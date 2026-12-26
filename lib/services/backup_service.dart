@@ -107,6 +107,9 @@ class BackupService extends ChangeNotifier {
   }
 
   Future<bool> restore(BackupSummary copy, FinanceController controller) async {
+    // A change made a moment ago is written with a delay. Later it would land on
+    // top of the copy and wipe it.
+    await controller.saveToStorage();
     if (!await StorageService.importBackup(copy.text)) return false;
     final settings = (jsonDecode(copy.text) as Map<String, dynamic>)['settings'];
     // An old copy knows nothing about them: then they stay as they are.

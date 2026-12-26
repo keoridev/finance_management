@@ -11,4 +11,8 @@
     <color name="arc_green">#8BD3A0</color>
     <color name="arc_text">#FFFFFF</color>
     <color name="arc_text_muted">#9DB7BA</color>
+    <!-- The icons that can be chosen, drawn by tool/app_icons.dart -->
+    <color name="icon_kalpak">#7FC3CF</color>
+    <color name="icon_tunduk">#B4362B</color>
+    <color name="icon_coin">#1F5F49</color>
 </resources>
