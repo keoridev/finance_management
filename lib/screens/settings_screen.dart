@@ -8,6 +8,7 @@ import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import '../widgets/pay_day_sheet.dart';
 import '../widgets/add_bank_account_modal.dart';
 import '../widgets/create_category_modal.dart';
 import '../widgets/currency_rates_card.dart';
@@ -134,6 +135,13 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         );
                       },
+                    ),
+                    SurfaceRow(
+                      icon: Icons.event_available_outlined,
+                      title: 'День зарплаты',
+                      subtitle: PayDaySheet.label(controller.payDays) ??
+                          'До него считается, сколько можно тратить в день',
+                      onTap: () => PayDaySheet.show(context, controller),
                     ),
                     SurfaceRow(
                       icon: Icons.receipt_long_outlined,

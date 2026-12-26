@@ -210,10 +210,10 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                   _text(CurrencyFormatter.format(allowance.perDay), 28, _onHoney, isBold: true),
                   Text(
                     allowance.perDay == 0
-                        ? 'Свободных денег до конца месяца нет'
+                        ? 'Свободных денег ${allowance.isToSalary ? 'до зарплаты' : 'до конца месяца'} нет'
                         : allowance.daysLeft == 1
-                        ? 'Последний день месяца'
-                        : 'До конца месяца ${allowance.daysLeft}\u00A0${plural(allowance.daysLeft, 'день', 'дня', 'дней')}',
+                        ? (allowance.isToSalary ? 'Зарплата завтра' : 'Последний день месяца')
+                        : '${allowance.isToSalary ? 'До зарплаты' : 'До конца месяца'} ${allowance.daysLeft}\u00A0${plural(allowance.daysLeft, 'день', 'дня', 'дней')}',
                     style: const TextStyle(fontSize: 13, color: _onHoney),
                   ),
                 ],

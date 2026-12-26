@@ -50,6 +50,26 @@ void main() {
     expect((short.free, short.perDay), (-900, 0));
   });
 
+  test('with a pay day the money has to last until its eve', () {
+    DailyAllowance on(DateTime now, Set<int> days) => DailyAllowance.of(
+      balance: 1000,
+      payments: [payment(100, RecurringFrequency.monthly, DateTime(2026, 7, 4))],
+      now: now,
+      payDays: days,
+    );
+    final june = on(DateTime(2026, 6, 26, 9), {5});
+    expect((june.isToSalary, june.daysLeft, june.upcoming, june.perDay), (true, 9, 100, 100));
+    expect((june.until, june.next), (DateTime(2026, 7, 4), DateTime(2026, 7, 5)));
+    // The nearest of two; on the day itself the next one is counted.
+    expect(on(DateTime(2026, 6, 10), {5, 20}).next, DateTime(2026, 6, 20));
+    expect(on(DateTime(2026, 6, 20), {5, 20}).next, DateTime(2026, 7, 5));
+    // The 31st in a short month and over the new year.
+    expect(on(DateTime(2027, 2, 10), {31}).next, DateTime(2027, 2, 28));
+    expect(on(DateTime(2026, 12, 31), {31}).next, DateTime(2027, 1, 31));
+    expect(on(DateTime(2026, 12, 26), {5}).next, DateTime(2027, 1, 5));
+    expect(on(DateTime(2026, 6, 26), {}).isToSalary, isFalse);
+  });
+
   testWidgets('the coin replaces the word but is still read aloud', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(

@@ -8,7 +8,15 @@ import 'surface_list.dart';
 class DailyAllowanceRow extends StatelessWidget {
   final DailyAllowance allowance;
 
-  const DailyAllowanceRow({super.key, required this.allowance});
+  /// Opens the choice of the salary days.
+  final VoidCallback? onPayDay;
+
+  const DailyAllowanceRow({super.key, required this.allowance, this.onPayDay});
+
+  /// «до зарплаты 5 января»
+  static String until(DailyAllowance allowance) => allowance.isToSalary
+      ? 'до зарплаты ${AppDateFormatter.formatDayMonth(allowance.next)}'
+      : 'до конца месяца';
 
   static String _days(int days) => '$days ${plural(days, 'день', 'дня', 'дней')}';
 
@@ -26,9 +34,18 @@ class DailyAllowanceRow extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  isShort ? 'На платежи до конца месяца не хватает' : 'Можно тратить в день',
-                  style: TextStyle(fontSize: 14, color: AppColors.textLight),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isShort ? 'На платежи не хватает' : 'Можно тратить в день',
+                      style: TextStyle(fontSize: 14, color: AppColors.textLight),
+                    ),
+                    Text(
+                      until(allowance),
+                      style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 10),
@@ -54,7 +71,7 @@ class DailyAllowanceRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _line('Сейчас на счетах', CurrencyFormatter.shown(allowance.balance, showSign: CurrencyFormatter.isBelowZero(allowance.balance))),
-        _line('Подписки и платежи до конца месяца', CurrencyFormatter.shown(allowance.upcoming)),
+        _line('Подписки и платежи ${until(allowance)}', CurrencyFormatter.shown(allowance.upcoming)),
         _line('Осталось дней, с сегодняшним', _days(allowance.daysLeft)),
         const SizedBox(height: 10),
         Text(
@@ -62,6 +79,16 @@ class DailyAllowanceRow extends StatelessWidget {
           'учитывается: когда придёт, сумма вырастет сама.',
           style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
         ),
+        if (onPayDay != null) ...[
+          const SizedBox(height: 14),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              onPayDay!();
+            },
+            child: Text(allowance.isToSalary ? 'Изменить день зарплаты' : 'Считать до зарплаты'),
+          ),
+        ],
       ],
     ),
   );

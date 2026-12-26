@@ -9,7 +9,7 @@ import android.view.View
 import android.widget.RemoteViews
 import java.util.Locale
 
-/** How much can be spent a day until the end of the month (2x2). */
+/** How much can be spent a day until the salary or the end of the month (2x2). */
 class ArcDailyWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -39,6 +39,7 @@ class ArcDailyWidgetProvider : AppWidgetProvider() {
             val store = WidgetStore(context)
             val views = RemoteViews(context.packageName, R.layout.arc_daily_widget)
             val days = store.daysLeft
+            val isToSalary = store.isToSalary
             views.setTextViewText(
                 R.id.widget_daily_amount,
                 if (days == null) "—" else String.format(Locale.forLanguageTag("ru"), "%,d сом", store.perDay)
@@ -47,9 +48,9 @@ class ArcDailyWidgetProvider : AppWidgetProvider() {
                 R.id.widget_daily_subtitle,
                 when {
                     days == null -> "Откройте ARC, чтобы посчитать"
-                    store.perDay == 0L -> "Свободных денег до конца месяца нет"
-                    days == 1 -> "Последний день месяца"
-                    else -> "До конца месяца ${daysLabel(days)}"
+                    store.perDay == 0L -> if (isToSalary) "Свободных денег до зарплаты нет" else "Свободных денег до конца месяца нет"
+                    days == 1 -> if (isToSalary) "Зарплата завтра" else "Последний день месяца"
+                    else -> "${if (isToSalary) "До зарплаты" else "До конца месяца"} ${daysLabel(days)}"
                 }
             )
             views.setOnClickPendingIntent(R.id.widget_daily_root, WidgetStore.openApp(context, 60))

@@ -15,6 +15,7 @@ import '../widgets/daily_allowance_row.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/glass_skeleton.dart';
 import '../widgets/transaction_group.dart';
+import '../widgets/pay_day_sheet.dart';
 import '../widgets/quick_shortcuts_section.dart';
 import '../widgets/savings_goals_card.dart';
 import 'debts_screen.dart';
@@ -142,7 +143,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             if (widget.controller.activeBalance > 0) ...[
               const SizedBox(height: 18),
-              DailyAllowanceRow(allowance: widget.controller.dailyAllowance),
+              DailyAllowanceRow(
+                allowance: widget.controller.dailyAllowance,
+                onPayDay: () => PayDaySheet.show(context, widget.controller),
+              ),
             ],
             const SizedBox(height: 28),
 

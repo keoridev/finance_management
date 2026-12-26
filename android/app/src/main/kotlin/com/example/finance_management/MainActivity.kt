@@ -225,7 +225,8 @@ class MainActivity : FlutterActivity() {
                     val lastCheckIn = call.argument<Number>("lastCheckIn")?.toLong()
                     val free = call.argument<Number>("free")?.toLong()
                     val until = call.argument<Number>("until")?.toLong()
-                    updateWidgetData(balance, streak, isWinterChecked, lastCheckIn, accountName, todaySpent, quickButtons, free, until)
+                    val toSalary = call.argument<Boolean>("toSalary") ?: false
+                    updateWidgetData(balance, streak, isWinterChecked, lastCheckIn, accountName, todaySpent, quickButtons, free, until, toSalary)
                     result.success(true)
                 }
                 "requestNotificationPermission" -> {
@@ -405,7 +406,8 @@ class MainActivity : FlutterActivity() {
         todaySpent: String? = null,
         quickButtons: List<Map<String, Any>>? = null,
         free: Long? = null,
-        until: Long? = null
+        until: Long? = null,
+        toSalary: Boolean = false
     ) {
         try {
             val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -425,6 +427,7 @@ class MainActivity : FlutterActivity() {
             if (free != null && until != null) {
                 editor.putLong("flutter.${WidgetStore.KEY_FREE}", free)
                 editor.putLong("flutter.${WidgetStore.KEY_UNTIL}", until)
+                editor.putBoolean("flutter.${WidgetStore.KEY_TO_SALARY}", toSalary)
             }
             if (!accountName.isNullOrEmpty()) {
                 editor.putString("flutter.arc_widget_account_name", accountName)

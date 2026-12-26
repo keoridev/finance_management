@@ -36,9 +36,12 @@ class WidgetStore(context: Context, private val today: Long = dayNumber()) {
             return if (boolean("arc_widget_winter_checked")) today else -1L
         }
 
-    /** With today; null when the app has not counted this month yet. */
+    /** With today; null when the counted days are over. */
     val daysLeft: Int?
         get() = (long(KEY_UNTIL, -1L) - today + 1).takeIf { it in 1..31 }?.toInt()
+
+    /** Whether the days are left to the salary, not to the end of the month. */
+    val isToSalary: Boolean get() = boolean(KEY_TO_SALARY)
 
     /** Counted from today's date: right also on days when the app is not opened. */
     val perDay: Long
@@ -68,6 +71,7 @@ class WidgetStore(context: Context, private val today: Long = dayNumber()) {
         const val KEY_DAY = "arc_widget_day"
         const val KEY_FREE = "arc_widget_free"
         const val KEY_UNTIL = "arc_widget_until"
+        const val KEY_TO_SALARY = "arc_widget_to_salary"
         const val KEY_LAST_CHECK_IN = "arc_widget_last_check_in_day"
 
         private const val DAY_MS = 24 * 60 * 60 * 1000L

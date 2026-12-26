@@ -372,8 +372,28 @@ class FinanceController extends ChangeNotifier {
       balance: spendable.values.fold(0, (sum, b) => sum + b),
       payments: _recurringPayments.where((p) => spendable.containsKey(p.accountId)),
       now: DateTime.now(),
+      payDays: _payDays,
     );
   }
+
+  static const String _payDaysKey = 'arc_pay_days';
+  Set<int> _payDays = {};
+
+  /// The days of the month when the salary comes. Empty: not told.
+  Set<int> get payDays => Set.unmodifiable(_payDays);
+
+  void setPayDays(Set<int> days) {
+    _payDays = {...days};
+    _saveToStorage();
+    notifyListeners();
+  }
+
+  /// The day of the month of the last salary written down.
+  int? get lastSalaryDay => _transactions
+      .where((t) => t.type == TransactionType.income && t.categoryId == 'cat_salary')
+      .firstOrNull
+      ?.date
+      .day;
 
   /// Whether a payment of this sum was written down lately, so that a shared
   /// receipt of an already imported push is not counted twice.
@@ -1436,6 +1456,7 @@ class FinanceController extends ChangeNotifier {
     _selectedAccountId = null;
     invalidateCapybaraHealthCache();
     _savingsGoals = [];
+    _payDays = {};
     debts.clear();
     await StorageService.clearAll();
     await AttachmentService.clear();
@@ -1760,6 +1781,7 @@ class FinanceController extends ChangeNotifier {
       // Earlier versions gave the first account a made-up card number.
       final first = _accounts.indexWhere((a) => a.id == 'acc_mbank' && a.lastDigits == '4820');
       if (first != -1) _accounts[first] = _accounts[first].copyWith(lastDigits: '');
+      _payDays = {for (final d in prefs.getStringList(_payDaysKey) ?? <String>[]) ?int.tryParse(d)};
       _hiddenAccounts = (prefs.getStringList(_hiddenAccountsKey) ?? []).toSet();
       _joinedBankEvents = (prefs.getStringList(_joinedKey) ?? []).toSet();
       // Needed at once for queued payments in a foreign currency.
@@ -2331,6 +2353,7 @@ class FinanceController extends ChangeNotifier {
         await prefs.setBool('arc_capybara_filter_enabled', _capybaraFilterEnabled);
         await prefs.setBool('arc_floating_capy_enabled', _floatingCapyEnabled);
         await prefs.setBool('arc_capybara_widget_enabled', _capybaraWidgetEnabled);
+        await prefs.setStringList(_payDaysKey, [for (final d in _payDays) '$d']);
         await prefs.setStringList(_hiddenAccountsKey, _hiddenAccounts.toList());
         await prefs.setStringList(_joinedKey, _joinedBankEvents.toList());
         await prefs.setInt(_disciplineStepsKey, _dailyDisciplineSteps);
