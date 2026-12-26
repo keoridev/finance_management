@@ -53,21 +53,32 @@ class _SomCoinState extends State<SomCoin> with SingleTickerProviderStateMixin {
       animation: _turn,
       builder: (context, _) {
         final angle = Curves.easeInOutCubic.transform(_turn.value) * 2 * math.pi;
-        return Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.004)
-            ..rotateY(angle),
-          child: CustomPaint(
-            size: Size.square(widget.size),
-            painter: _CoinPainter(
-              metal: AppColors.primary,
-              rim: AppColors.primaryShade,
-              isBack: math.cos(angle) < 0,
-            ),
-          ),
-        );
+        return SomCoinFace(size: widget.size, turn: angle);
       },
+    ),
+  );
+}
+
+/// The coin turned by [turn] around its upright axis.
+class SomCoinFace extends StatelessWidget {
+  final double size;
+  final double turn;
+
+  const SomCoinFace({super.key, required this.size, this.turn = 0});
+
+  @override
+  Widget build(BuildContext context) => Transform(
+    alignment: Alignment.center,
+    transform: Matrix4.identity()
+      ..setEntry(3, 2, 0.004)
+      ..rotateY(turn),
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _CoinPainter(
+        metal: AppColors.primary,
+        rim: AppColors.primaryShade,
+        isBack: math.cos(turn) < 0,
+      ),
     ),
   );
 }

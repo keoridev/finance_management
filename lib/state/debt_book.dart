@@ -18,6 +18,9 @@ class DebtBook extends ChangeNotifier {
 
   List<Debt> _debts = [];
 
+  /// The last som of a debt has come back.
+  VoidCallback? onClosed;
+
   /// The newest first, the closed ones too.
   List<Debt> get all => List.unmodifiable(_debts);
 
@@ -95,7 +98,9 @@ class DebtBook extends ChangeNotifier {
   void update(Debt debt) {
     final index = _debts.indexWhere((d) => d.id == debt.id);
     if (index == -1) return;
+    final isClosing = _debts[index].isOpen && !debt.isOpen;
     _debts[index] = debt;
+    if (isClosing) onClosed?.call();
     _remind(debt);
     _changed();
   }

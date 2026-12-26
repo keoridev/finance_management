@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'card_background.dart';
 import '../l10n/tr.dart';
 
 enum AccountType {
@@ -43,6 +44,7 @@ class Account {
   final String currency;
   final AccountType type;
   final Color color;
+  final CardBackground background;
 
   Account({
     required this.id,
@@ -53,7 +55,11 @@ class Account {
     this.currency = 'сом',
     required this.type,
     required this.color,
+    this.background = CardBackground.horns,
   });
+
+  /// The own photo of the card among the attachments.
+  String get photoId => 'card_$id';
 
   Account copyWith({
     String? id,
@@ -64,6 +70,7 @@ class Account {
     String? currency,
     AccountType? type,
     Color? color,
+    CardBackground? background,
   }) {
     return Account(
       id: id ?? this.id,
@@ -74,6 +81,7 @@ class Account {
       currency: currency ?? this.currency,
       type: type ?? this.type,
       color: color ?? this.color,
+      background: background ?? this.background,
     );
   }
 }

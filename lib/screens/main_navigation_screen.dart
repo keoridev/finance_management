@@ -19,6 +19,7 @@ import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/add_transaction_modal.dart';
+import '../widgets/capybara_reaction_stage.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/ios_push_banner.dart';
 import '../widgets/workout_penalty_modal.dart';
@@ -192,6 +193,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
     _wasStorageLoaded = widget.controller.isStorageLoaded;
     widget.controller.addListener(_onControllerChanged);
+    widget.controller.reaction.addListener(_onReaction);
     GeoshameService.init();
 
     // Process any background MBank notifications, scraped balances, and clipboard expenses
@@ -397,12 +399,34 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     _clipboardTimer?.cancel();
     _permissionTimer?.cancel();
     widget.controller.removeListener(_onControllerChanged);
+    widget.controller.reaction.removeListener(_onReaction);
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     _tab.dispose();
     _notificationController.dispose();
     super.dispose();
   }
+
+  /// The capybara looks out from behind the dock, or from the edge of the screen
+  /// that is open over it.
+  void _onReaction() {
+    if (widget.controller.reaction.value == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final reaction = widget.controller.reaction.value;
+      if (reaction == null) return;
+      widget.controller.reaction.value = null;
+      final isOnTop = ModalRoute.of(context)?.isCurrent ?? true;
+      CapybaraReactionStage.show(
+        context,
+        reaction,
+        bottom: isOnTop ? _dockHeight + MediaQuery.paddingOf(context).bottom : 0,
+      );
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  static const double _dockHeight = 64;
 
   bool _wasStorageLoaded = false;
 
@@ -934,7 +958,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 580),
             child: SizedBox(
-              height: 64,
+              height: _dockHeight,
               child: Row(
                 children: [
                   _buildNavItem(0, Icons.home_outlined, tr('Главная')),

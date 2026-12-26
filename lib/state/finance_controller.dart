@@ -9,6 +9,10 @@ import '../models/money_forecast.dart';
 import '../models/debt.dart';
 import '../models/bank.dart';
 import '../models/bank_statement.dart';
+import '../models/capybara_reaction.dart';
+import '../models/card_background.dart';
+import '../models/goal_pace.dart';
+import '../models/goal_picture.dart';
 import '../models/category_budget.dart';
 import '../models/currency_rate.dart';
 import '../models/quick_payment_shortcut.dart';
@@ -104,9 +108,19 @@ class FinanceController extends ChangeNotifier {
 
   final DebtBook debts = DebtBook();
 
+  /// What the capybara has to play. The one who shows it empties it.
+  final ValueNotifier<CapybaraReaction?> reaction = ValueNotifier(null);
+
   FinanceController() {
     _initData();
     debts.addListener(notifyListeners);
+    debts.onClosed = () => _react(CapybaraReaction.joy);
+  }
+
+  /// Of several at once the most important one stays.
+  void _react(CapybaraReaction? next) {
+    final waiting = reaction.value;
+    if (next != null && (waiting == null || waiting.index < next.index)) reaction.value = next;
   }
 
   // Getters
@@ -740,6 +754,7 @@ class FinanceController extends ChangeNotifier {
       );
     }
 
+    _react(CapybaraReaction.to(newTransaction, _transactions, DateTime.now()));
     invalidateCapybaraHealthCache();
     HapticFeedback.mediumImpact();
     _saveToStorage();
@@ -874,7 +889,7 @@ class FinanceController extends ChangeNotifier {
 
     final goal = _savingsGoals.first;
     account.balance -= change;
-    _savingsGoals[0] = goal.copyWith(currentAmount: goal.currentAmount + change);
+    _putInto(0, change);
     _insertTransaction(
       Transaction(
         id: newTransactionId(),
@@ -1140,6 +1155,40 @@ class FinanceController extends ChangeNotifier {
   }
 
   // Savings Goals & Winter Arc Streak Actions
+  void _putInto(int index, double amount) {
+    final goal = _savingsGoals[index];
+    final fuller = goal.copyWith(currentAmount: goal.currentAmount + amount);
+    _savingsGoals[index] = fuller;
+    if (fuller.isCompleted && !goal.isCompleted) _react(CapybaraReaction.joy);
+  }
+
+  /// When [goal] is reached at the pace of the last months, null while unknown.
+  GoalPace? paceOf(SavingsGoal goal) => GoalPace.of(goal, _transactions, DateTime.now());
+
+  void editSavingsGoal(
+    String id, {
+    required String title,
+    required double targetAmount,
+    required GoalPicture picture,
+  }) {
+    final index = _savingsGoals.indexWhere((g) => g.id == id);
+    if (index == -1) return;
+    _savingsGoals[index] = _savingsGoals[index].copyWith(
+      title: title,
+      targetAmount: targetAmount,
+      picture: picture,
+    );
+    _saveToStorage();
+    notifyListeners();
+  }
+
+  /// The records of what was put aside stay among the operations.
+  void deleteSavingsGoal(String id) {
+    _savingsGoals.removeWhere((g) => g.id == id);
+    _saveToStorage();
+    notifyListeners();
+  }
+
   bool depositToGoal({
     required String goalId,
     required double amount,
@@ -1157,9 +1206,7 @@ class FinanceController extends ChangeNotifier {
 
     _accounts[accIndex].balance -= amount;
     final current = _savingsGoals[goalIndex];
-    _savingsGoals[goalIndex] = current.copyWith(
-      currentAmount: current.currentAmount + amount,
-    );
+    _putInto(goalIndex, amount);
 
     _transactions.insert(
       0,
@@ -1187,6 +1234,7 @@ class FinanceController extends ChangeNotifier {
     required double targetAmount,
     required IconData icon,
     required Color color,
+    GoalPicture? picture,
   }) {
     _savingsGoals.add(
       SavingsGoal(
@@ -1197,6 +1245,7 @@ class FinanceController extends ChangeNotifier {
         icon: icon,
         color: color,
         targetDate: DateTime.now().add(const Duration(days: 60)),
+        picture: picture,
       ),
     );
     HapticFeedback.mediumImpact();
@@ -1506,6 +1555,7 @@ class FinanceController extends ChangeNotifier {
     required String lastDigits,
     required Color color,
     double? balance,
+    CardBackground? background,
   }) {
     final index = _accounts.indexWhere((a) => a.id == id);
     if (index == -1) return;
@@ -1514,6 +1564,7 @@ class FinanceController extends ChangeNotifier {
       lastDigits: lastDigits,
       color: color,
       balance: balance,
+      background: background,
     );
     _saveToStorage();
     notifyListeners();
@@ -1812,8 +1863,7 @@ class FinanceController extends ChangeNotifier {
     final targetAccId =
         accountId ?? (_accounts.isNotEmpty ? _accounts.first.id : '');
     final goal = _savingsGoals.first;
-    final updated = goal.copyWith(currentAmount: goal.currentAmount + amount);
-    _savingsGoals[0] = updated;
+    _putInto(0, amount);
 
     if (targetAccId.isNotEmpty) {
       addTransaction(
@@ -2587,6 +2637,7 @@ class FinanceController extends ChangeNotifier {
     _isDisposed = true;
     _saveDebounceTimer?.cancel();
     debts.dispose();
+    reaction.dispose();
     super.dispose();
   }
 }

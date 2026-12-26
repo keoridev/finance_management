@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' hide Transaction;
 import '../models/account.dart';
+import '../models/card_background.dart';
+import '../models/goal_picture.dart';
 import '../models/category_budget.dart';
 import '../models/quick_payment_shortcut.dart';
 import '../models/recurring_payment.dart';
@@ -18,7 +20,7 @@ class DatabaseService {
   DatabaseService._internal();
 
   static const String dbName = 'arc_finance_v2.db';
-  static const int dbVersion = 3;
+  static const int dbVersion = 4;
 
   Database? _db;
 
@@ -105,16 +107,21 @@ class DatabaseService {
       await db.execute('ALTER TABLE recurring_payments ADD COLUMN icon INTEGER');
       await db.execute('ALTER TABLE recurring_payments ADD COLUMN anchor_day INTEGER');
     }
+    // A table can be missing: the archive is, in the oldest databases.
+    final tables = {
+      for (final row in await db.query('sqlite_master', columns: ['name'], where: "type = 'table'")) row['name'],
+    };
+    Future<void> add(String table, String column) async {
+      if (tables.contains(table)) await db.execute('ALTER TABLE $table ADD COLUMN $column TEXT');
+    }
+
     if (oldVersion < 3) {
-      // The archive is missing in the oldest databases and is created later.
-      final tables = await db.query(
-        'sqlite_master',
-        columns: ['name'],
-        where: "type = 'table' AND name IN ('transactions', 'archived_transactions')",
-      );
-      for (final table in tables) {
-        await db.execute('ALTER TABLE ${table['name']} ADD COLUMN comment TEXT');
-      }
+      await add('transactions', 'comment');
+      await add('archived_transactions', 'comment');
+    }
+    if (oldVersion < 4) {
+      await add('accounts', 'background');
+      await add('savings_goals', 'picture');
     }
   }
 
@@ -139,7 +146,8 @@ class DatabaseService {
         balance REAL NOT NULL DEFAULT 0.0,
         currency TEXT NOT NULL DEFAULT 'сом',
         type INTEGER NOT NULL DEFAULT 0,
-        color INTEGER NOT NULL DEFAULT 4278854911
+        color INTEGER NOT NULL DEFAULT 4278854911,
+        background TEXT
       )
     ''');
 
@@ -207,7 +215,8 @@ class DatabaseService {
         current_amount REAL NOT NULL DEFAULT 0.0,
         icon INTEGER NOT NULL,
         color INTEGER NOT NULL,
-        target_date INTEGER NOT NULL
+        target_date INTEGER NOT NULL,
+        picture TEXT
       )
     ''');
 
@@ -343,6 +352,7 @@ class DatabaseService {
           'currency': a.currency,
           'type': a.type.index,
           'color': a.color.toARGB32(),
+          'background': a.background.name,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       await batchAcc.commit(noResult: true);
@@ -397,6 +407,7 @@ class DatabaseService {
           'icon': g.icon.codePoint,
           'color': g.color.toARGB32(),
           'target_date': g.targetDate.millisecondsSinceEpoch,
+          'picture': g.picture.name,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       await batchG.commit(noResult: true);
@@ -560,6 +571,7 @@ class DatabaseService {
         currency: m['currency'] as String? ?? 'сом',
         type: AccountType.values[typeIndex.clamp(0, AccountType.values.length - 1)],
         color: Color(colorInt),
+        background: CardBackground.of(m['background'] as String?),
       );
     }).toList();
 
@@ -632,6 +644,7 @@ class DatabaseService {
         icon: iconFromCode(iconCode),
         color: Color(colorInt),
         targetDate: DateTime.fromMillisecondsSinceEpoch(dateMs),
+        picture: GoalPicture.values.asNameMap()[m['picture']],
       );
     }).toList();
 

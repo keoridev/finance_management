@@ -7,6 +7,7 @@ import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../utils/clock.dart';
 import '../utils/formatters.dart';
 import '../widgets/capybara.dart';
 import '../widgets/dress_sheet.dart';
@@ -219,10 +220,10 @@ class _Hero extends StatelessWidget {
     listenable: AppearanceSettings.instance,
     builder: (context, _) {
       final settings = AppearanceSettings.instance;
-      final scene = settings.scene;
+      final scene = Clock.isBedtime ? Scenery.night : settings.scene;
       final top = MediaQuery.paddingOf(context).top;
       final height = 286.0 + top;
-      final face = switch (controller.capybaraMood) {
+      final face = Clock.isBedtime ? CapybaraFace.asleep : switch (controller.capybaraMood) {
         CapybaraMoodState.zenHappy => CapybaraFace.happy,
         CapybaraMoodState.chillNormal => CapybaraFace.calm,
         CapybaraMoodState.shockedSpending => CapybaraFace.surprised,
@@ -260,7 +261,8 @@ class _Hero extends StatelessWidget {
                     // The mandarin stays on only while things are calm
                     hasMandarin:
                         settings.clothes.contains(CapybaraItem.mandarin) &&
-                        (face == CapybaraFace.happy || face == CapybaraFace.calm),
+                        face != CapybaraFace.surprised &&
+                        face != CapybaraFace.sad,
                   ),
                 ),
               ),
@@ -380,6 +382,8 @@ class _BreathingCapybaraState extends State<_BreathingCapybara>
     duration: const Duration(milliseconds: 4200),
   );
 
+  bool get _isAsleep => widget.face == CapybaraFace.asleep;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -412,8 +416,10 @@ class _BreathingCapybaraState extends State<_BreathingCapybara>
               size: 176,
               clothes: widget.clothes,
               face: widget.face,
-              blink: t > 0.93 && t < 0.965 ? 1 : 0,
-              squash: wave * 0.018,
+              blink: !_isAsleep && t > 0.93 && t < 0.965 ? 1 : 0,
+              // A sleeping one lies lower and breathes deeper
+              squash: _isAsleep ? 0.07 + wave * 0.035 : wave * 0.018,
+              bubble: _isAsleep ? 1 - wave : 0,
               mandarinHeight: widget.hasMandarin ? 0 : null,
             );
           },

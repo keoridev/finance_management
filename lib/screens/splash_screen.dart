@@ -4,6 +4,7 @@ import '../services/widget_launch_service.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../utils/clock.dart';
 import '../widgets/capybara.dart';
 import '../widgets/felt_ornament.dart';
 import 'main_navigation_screen.dart';
@@ -155,7 +156,12 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Capybara(
       size: SplashScreen.capybaraSize,
-      face: _timeline.value > 0.50 ? CapybaraFace.happy : CapybaraFace.calm,
+      face: _timeline.value > 0.50
+          ? CapybaraFace.happy
+          // At night the mandarin wakes it up
+          : Clock.isBedtime && fall < 1
+          ? CapybaraFace.asleep
+          : CapybaraFace.calm,
       blink: _timeline.value > _landing && _timeline.value < 0.38 ? 1 : 0,
       squash: squash,
       mandarinHeight: height,

@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
+import '../models/card_background.dart';
+import '../models/goal_picture.dart';
 import '../models/category_budget.dart';
 import '../models/quick_payment_shortcut.dart';
 import '../models/recurring_payment.dart';
@@ -69,6 +71,7 @@ class StorageService {
           'currency': a.currency.toString(),
           'type': a.type.index,
           'color': a.color.toARGB32(),
+          'background': a.background.name,
         }).toList();
 
         // The long history is copied only when there is time for it.
@@ -106,6 +109,7 @@ class StorageService {
           'icon': g.icon.codePoint,
           'color': g.color.toARGB32(),
           'targetDate': g.targetDate.toIso8601String(),
+          'picture': g.picture.name,
         }).toList();
 
         final recList = recurringPayments.map((r) => {
@@ -251,6 +255,7 @@ class StorageService {
             currency: m['currency'] as String? ?? 'сом',
             type: AccountType.values[typeIndex.clamp(0, AccountType.values.length - 1)],
             color: Color(colorInt),
+            background: CardBackground.of(m['background'] as String?),
           );
         }).toList();
       }
@@ -358,6 +363,7 @@ class StorageService {
             icon: DatabaseService.iconFromCode(iconCode),
             color: Color(colorInt),
             targetDate: gDate,
+            picture: GoalPicture.values.asNameMap()[m['picture']],
           );
         }).toList();
       }

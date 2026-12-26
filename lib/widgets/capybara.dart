@@ -4,7 +4,7 @@ import '../theme/app_colors.dart';
 import 'felt_ornament.dart';
 import '../l10n/tr.dart';
 
-enum CapybaraFace { calm, happy, surprised, sad }
+enum CapybaraFace { calm, happy, surprised, sad, asleep }
 
 /// What the capybara can wear.
 enum CapybaraItem {
@@ -36,8 +36,16 @@ class Capybara extends StatelessWidget {
   /// drawing; null for none.
   final double? mandarinHeight;
 
+  /// Where the mandarin has rolled from its place on the head, and how far it
+  /// has turned.
+  final Offset mandarinShift;
+  final double mandarinTurn;
+
   /// How much of the curl is drawn, from 0 to 1.
   final double curl;
+
+  /// The size of the bubble at the nose of a sleeping one, from 0 to 1.
+  final double bubble;
 
   /// Besides the mandarin, which has its own height.
   final Set<CapybaraItem> clothes;
@@ -49,7 +57,10 @@ class Capybara extends StatelessWidget {
     this.blink = 0,
     this.squash = 0,
     this.mandarinHeight = 0,
+    this.mandarinShift = Offset.zero,
+    this.mandarinTurn = 0,
     this.curl = 1,
+    this.bubble = 0,
     this.clothes = const {},
   });
 
@@ -65,7 +76,10 @@ class Capybara extends StatelessWidget {
           blink: blink,
           squash: squash,
           mandarinHeight: mandarinHeight,
+          mandarinShift: mandarinShift,
+          mandarinTurn: mandarinTurn,
           curl: curl,
+          bubble: bubble,
           clothes: clothes,
         ),
       ),
@@ -78,7 +92,10 @@ class _CapybaraPainter extends CustomPainter {
   final double blink;
   final double squash;
   final double? mandarinHeight;
+  final Offset mandarinShift;
+  final double mandarinTurn;
   final double curl;
+  final double bubble;
   final Set<CapybaraItem> clothes;
 
   const _CapybaraPainter({
@@ -86,7 +103,10 @@ class _CapybaraPainter extends CustomPainter {
     required this.blink,
     required this.squash,
     required this.mandarinHeight,
+    required this.mandarinShift,
+    required this.mandarinTurn,
     required this.curl,
+    required this.bubble,
     required this.clothes,
   });
 
@@ -188,9 +208,23 @@ class _CapybaraPainter extends CustomPainter {
     if (clothes.contains(CapybaraItem.glasses)) _paintGlasses(canvas);
     if (clothes.contains(CapybaraItem.kalpak)) _paintKalpak(canvas);
 
+    if (bubble > 0) {
+      final radius = 1 + bubble * 6.5;
+      final center = const Offset(107, 34) + Offset(radius * 0.8, -radius * 0.7);
+      canvas
+        ..drawCircle(center, radius, Paint()..color = const Color(0xFFBFE3E8))
+        ..drawCircle(center + Offset(-radius * 0.3, -radius * 0.35), radius * 0.24, Paint()..color = Colors.white);
+    }
+
     final height = mandarinHeight;
     if (height != null) {
-      canvas.translate(0, -height);
+      canvas.translate(mandarinShift.dx, mandarinShift.dy - height);
+      if (mandarinTurn != 0) {
+        canvas
+          ..translate(80, 13)
+          ..rotate(mandarinTurn)
+          ..translate(-80, -13);
+      }
       canvas.drawCircle(
         const Offset(80, 13),
         9.5,
@@ -286,7 +320,7 @@ class _CapybaraPainter extends CustomPainter {
     ..strokeJoin = StrokeJoin.round;
 
   void _paintMouth(Canvas canvas) {
-    final smiles = face == CapybaraFace.calm || face == CapybaraFace.happy;
+    final smiles = face != CapybaraFace.surprised && face != CapybaraFace.sad;
     canvas.drawPath(
       Path()
         ..moveTo(109, smiles ? 48 : 50)
@@ -303,6 +337,13 @@ class _CapybaraPainter extends CustomPainter {
       return;
     }
     switch (face) {
+      case CapybaraFace.asleep:
+        canvas.drawPath(
+          Path()
+            ..moveTo(82, 33.5)
+            ..cubicTo(83.5, 37.5, 88, 37.5, 89.5, 33.5),
+          line,
+        );
       case CapybaraFace.happy:
         canvas.drawPath(
           Path()
@@ -340,6 +381,9 @@ class _CapybaraPainter extends CustomPainter {
       old.blink != blink ||
       old.squash != squash ||
       old.mandarinHeight != mandarinHeight ||
+      old.mandarinShift != mandarinShift ||
+      old.mandarinTurn != mandarinTurn ||
+      old.bubble != bubble ||
       old.curl != curl ||
       old.clothes != clothes;
 }
