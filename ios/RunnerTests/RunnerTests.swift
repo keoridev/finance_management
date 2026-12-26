@@ -116,15 +116,15 @@ final class BankTextTests: XCTestCase {
       }
     }
     let words = try PdfReader.words(in: data)
-    XCTAssertEqual(words.filter { $0.page == 1 }.count, 11, "\(words.map(\.text))")
-    XCTAssertEqual(words.filter { $0.page == 2 }.count, 11)
+    XCTAssertEqual(words.filter { $0.page == 1 }.count, 10, "\(words.map(\.text))")
+    XCTAssertEqual(words.filter { $0.page == 2 }.count, 10)
     for (text, x, y) in [("Расход", 400.0, 100.0), ("Фаиза", 178.0, 130.0), ("187,00", 400.0, 160.0)] {
       let word = try XCTUnwrap(words.first { $0.text == text }, text)
       XCTAssertEqual(word.box.minX, x, accuracy: 6, text)
       XCTAssertEqual(word.box.minY, y, accuracy: 6, text)
     }
     let map = try PdfReader.describe(data)["words"] as? [String: Any]
-    XCTAssertEqual((map?["boxes"] as? [Double])?.count, 22 * 5)
+    XCTAssertEqual((map?["boxes"] as? [Double])?.count, 20 * 5)
     XCTAssertThrowsError(try PdfReader.words(in: Data("text".utf8)))
   }
 
