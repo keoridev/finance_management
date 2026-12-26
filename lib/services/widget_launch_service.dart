@@ -259,6 +259,13 @@ class WidgetLaunchService {
     } catch (_) {}
   }
 
+  /// Opens the speech window of the phone. Null when it was closed; throws when
+  /// there is none.
+  static Future<String?> listen() => _channel.invokeMethod<String>('listen', {
+    'language': 'ru-RU',
+    'prompt': 'Например: такси 200',
+  });
+
   /// One reminder at the given moment. It survives a restart of the phone. A tap
   /// opens the app with [action].
   static Future<void> scheduleAt({

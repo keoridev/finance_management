@@ -16,6 +16,7 @@ import '../widgets/empty_state_view.dart';
 import '../widgets/glass_skeleton.dart';
 import '../widgets/transaction_group.dart';
 import '../widgets/pay_day_sheet.dart';
+import '../widgets/phrase_sheet.dart';
 import '../widgets/quick_shortcuts_section.dart';
 import '../widgets/savings_goals_card.dart';
 import 'debts_screen.dart';
@@ -210,7 +211,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ],
   );
 
-  Widget _buildShortcuts() => QuickShortcutsSection(controller: widget.controller);
+  Widget _buildShortcuts() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PhraseField(controller: widget.controller),
+      const SizedBox(height: 20),
+      QuickShortcutsSection(controller: widget.controller),
+    ],
+  );
 
   Widget _buildAccounts() {
     final controller = widget.controller;

@@ -57,6 +57,25 @@ class MerchantMemoryService {
     'cat_groceries': ['магазин*', 'маркет', 'market'],
   };
 
+  /// What people call a purchase themselves. Banks write the name of the shop
+  /// instead, so these words do not take part in reading of their messages.
+  static const Map<String, List<String>> _spoken = {
+    'cat_restaurants': [
+      'чай', 'перекус*', 'завтрак*', 'самс*', 'плов', 'лагман*', 'манты', 'фастфуд', 'бар', 'тамак', 'түшкү тамак',
+    ],
+    'cat_groceries': [
+      'хлеб*', 'лепешк*', 'лепёшк*', 'молок*', 'мясо', 'овощ*', 'фрукт*', 'вода', 'воду', 'сахар', 'яйц*', 'мука',
+      'азык*', 'нан', 'эт', 'сүт', 'суу', 'жемиш*',
+    ],
+    'cat_transport': ['метро', 'поезд*', 'билет*', 'заправк*', 'мойк*', 'проездн*', 'жол кире', 'унаа', 'май куюу'],
+    'cat_housing': ['квартир*', 'свет', 'газ', 'связь', 'телефон', 'отоплени*', 'ижара', 'үй акы', 'жарык', 'байланыш'],
+    'cat_health': ['врач*', 'лекарств*', 'зуб*', 'витамин*', 'таблетк*', 'дары*', 'врачу', 'доктур*'],
+    'cat_shopping': ['куртк*', 'джинс*', 'футболк*', 'плать*', 'кроссовк*', 'подарок', 'подарки', 'кийим*', 'белек*'],
+    'cat_entertainment': ['концерт*', 'игр*', 'театр*', 'подписк*', 'оюн*'],
+  };
+
+  static String? categoryOfWord(String text) => _match(_spoken, text);
+
   static Future<void> init() async {
     if (_isLoaded) return;
     _isLoaded = true;

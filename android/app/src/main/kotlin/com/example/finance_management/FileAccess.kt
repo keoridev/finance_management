@@ -1,6 +1,5 @@
 package com.example.finance_management
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,9 +9,7 @@ import java.io.File
  * Files the person picks in the system window. It needs no permission: the
  * system gives the right to the picked file only.
  */
-class FileAccess(private val activity: Activity) {
-
-    private var onPicked: ((Uri?) -> Unit)? = null
+class FileAccess(private val window: SystemWindow) {
 
     /** Calls [then] with the file, or with null when the window was closed. */
     fun open(types: Array<String>, then: (Uri?) -> Unit) = start(
@@ -42,28 +39,10 @@ class FileAccess(private val activity: Activity) {
     )
 
     private fun start(intent: Intent, then: (Uri?) -> Unit) {
-        // The answer to the previous window, if it never came.
-        onPicked?.invoke(null)
-        onPicked = then
-        try {
-            @Suppress("DEPRECATION")
-            activity.startActivityForResult(intent, REQUEST)
-        } catch (_: Exception) {
-            onPicked = null
-            then(null)
-        }
-    }
-
-    fun onResult(request: Int, code: Int, data: Intent?): Boolean {
-        if (request != REQUEST) return false
-        val then = onPicked
-        onPicked = null
-        then?.invoke(if (code == Activity.RESULT_OK) data?.data else null)
-        return true
+        if (!window.ask(intent) { then(it?.data) }) then(null)
     }
 
     companion object {
-        private const val REQUEST = 7301
         private const val MAX_BYTES = 20L * 1024 * 1024
 
         /** Copies what another app gives into our cache. Null when it is too big. */

@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.RecognizerIntent
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -37,7 +38,8 @@ class MainActivity : FlutterActivity() {
     private var methodChannel: MethodChannel? = null
     private var isDartReady: Boolean = false
     private var bankReceiver: BroadcastReceiver? = null
-    private val files = FileAccess(this)
+    private val systemWindow = SystemWindow(this)
+    private val files = FileAccess(systemWindow)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,7 +102,7 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("The only way a FlutterActivity gets the picked file")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (!files.onResult(requestCode, resultCode, data)) super.onActivityResult(requestCode, resultCode, data)
+        if (!systemWindow.onResult(requestCode, resultCode, data)) super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -235,6 +237,18 @@ class MainActivity : FlutterActivity() {
                         if (uri == null) return@open result.success(null)
                         away(result) { FileAccess.copyToCache(this, uri, "backup.json")?.readText() ?: "" }
                     }
+                }
+                "listen" -> {
+                    val language = call.argument<String>("language") ?: "ru-RU"
+                    val isOpen = systemWindow.ask(
+                        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+                            .putExtra(RecognizerIntent.EXTRA_PROMPT, call.argument<String>("prompt"))
+                    ) {
+                        result.success(it?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull())
+                    }
+                    if (!isOpen) result.error("no_speech", null, null)
                 }
                 "pickBackupFolder" -> {
                     files.openFolder { uri ->
