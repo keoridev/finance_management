@@ -290,7 +290,7 @@ class _DebtSheetState extends State<DebtSheet> {
           style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
         ),
         Text(
-          CurrencyFormatter.format(debt.isOpen ? debt.left : debt.amount),
+          CurrencyFormatter.shown(debt.isOpen ? debt.left : debt.amount),
           style: TextStyle(
             fontSize: 34,
             fontWeight: FontWeight.w700,
@@ -301,12 +301,12 @@ class _DebtSheetState extends State<DebtSheet> {
         if (debt.note.isNotEmpty)
           Text(debt.note, style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary)),
         const SizedBox(height: 10),
-        _line(tr('Записан'), AppDateFormatter.formatFullDate(debt.date), CurrencyFormatter.format(debt.amount)),
+        _line(tr('Записан'), AppDateFormatter.formatFullDate(debt.date), CurrencyFormatter.shown(debt.amount)),
         for (final p in debt.payments)
           _line(
             p.transactionId == null ? tr('Возврат') : tr('Возврат, есть в операциях'),
             AppDateFormatter.formatFullDate(p.date),
-            '- ${CurrencyFormatter.format(p.amount)}',
+            '- ${CurrencyFormatter.shown(p.amount)}',
           ),
         if (debt.isOpen && _isPaying) ...[
           const SizedBox(height: 10),
@@ -320,7 +320,7 @@ class _DebtSheetState extends State<DebtSheet> {
             decoration: InputDecoration(
               suffixText: 'сом',
               errorText: sum != null && sum > debt.left + 0.005
-                  ? tr('Больше, чем осталось: {0}', [CurrencyFormatter.format(debt.left)])
+                  ? tr('Больше, чем осталось: {0}', [CurrencyFormatter.shown(debt.left)])
                   : null,
             ),
           ),

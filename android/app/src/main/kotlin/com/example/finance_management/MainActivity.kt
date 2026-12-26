@@ -278,6 +278,10 @@ class MainActivity : FlutterActivity() {
                     val free = call.argument<Number>("free")?.toLong()
                     val until = call.argument<Number>("until")?.toLong()
                     val toSalary = call.argument<Boolean>("toSalary") ?: false
+                    call.argument<Boolean>("isHidden")?.let { isHidden ->
+                        getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                            .edit().putBoolean("flutter.arc_sums_hidden", isHidden).apply()
+                    }
                     updateWidgetData(balance, streak, isWinterChecked, lastCheckIn, accountName, todaySpent, quickButtons, free, until, toSalary)
                     result.success(true)
                 }

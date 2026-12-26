@@ -460,18 +460,25 @@ class FinanceController extends ChangeNotifier {
     if (rate == null || rows.isEmpty) return const [];
     final ids = <String>[];
     // The oldest first: of two at one moment the last inserted stands higher.
+    final isCash = getAccountById(accountId)?.type == AccountType.cash;
     for (final row in rows.reversed) {
       final id = 'stmt_${newTransactionId()}';
       ids.add(id);
+      final isWithdrawal =
+          !isCash && !row.isIncome && MBankParserService.isCashWithdrawal('${row.title} ${row.text}');
       _insertTransaction(
         Transaction(
           id: id,
-          title: row.title,
+          title: isWithdrawal ? MBankParserService.withdrawalTitle : row.title,
           amount: (row.amount * rate * 100).roundToDouble() / 100,
           date: row.date,
-          type: row.type,
-          categoryId: _resolveCategoryId(row.categoryId, row.type),
+          type: isWithdrawal ? TransactionType.transfer : row.type,
+          categoryId: isWithdrawal
+              ? TransactionCategory.transfer.id
+              : _resolveCategoryId(row.categoryId, row.type),
           accountId: accountId,
+          // The cash of the old withdrawals is spent long ago.
+          toAccountId: isWithdrawal ? _cashAccount().id : null,
           note: [
             if (currency != 'KGS')
               '${CurrencyFormatter.format(row.amount, currency: currency)} по курсу НБКР',
@@ -720,6 +727,79 @@ class FinanceController extends ChangeNotifier {
     HapticFeedback.mediumImpact();
     _saveToStorage();
     notifyListeners();
+  }
+
+  /// The account for cash. The first withdrawal opens it.
+  Account _cashAccount() {
+    final known = _accounts.where((a) => a.type == AccountType.cash).firstOrNull;
+    if (known != null) return known;
+    final cash = Account(
+      id: 'acc_${DateTime.now().microsecondsSinceEpoch}_${_txCounter++}',
+      name: 'Наличные',
+      bankName: 'Наличные',
+      balance: 0,
+      type: AccountType.cash,
+      color: const Color(0xFF3E7C52),
+    );
+    _accounts.add(cash);
+    return cash;
+  }
+
+  /// Cash taken from the card: it moves to the account for cash.
+  void withdrawCash({
+    required double amount,
+    required DateTime date,
+    required String accountId,
+    String? id,
+    String? note,
+    bool isAutoBank = false,
+  }) => addTransaction(
+    id: id,
+    title: MBankParserService.withdrawalTitle,
+    amount: amount,
+    date: date,
+    type: TransactionType.transfer,
+    categoryId: TransactionCategory.transfer.id,
+    accountId: accountId,
+    toAccountId: _cashAccount().id,
+    note: note,
+    isAutoBank: isAutoBank,
+  );
+
+  /// The bank did not say that an expense was a withdrawal, but the person did.
+  bool turnIntoWithdrawal(String id) {
+    final index = _transactions.indexWhere((t) => t.id == id);
+    if (index == -1) return false;
+    final tx = _transactions[index];
+    final cash = _cashAccount();
+    if (tx.type != TransactionType.expense || tx.accountId == cash.id) return false;
+    _transactions[index] = Transaction(
+      id: tx.id,
+      title: MBankParserService.withdrawalTitle,
+      amount: tx.amount,
+      date: tx.date,
+      type: TransactionType.transfer,
+      categoryId: TransactionCategory.transfer.id,
+      accountId: tx.accountId,
+      toAccountId: cash.id,
+      note: tx.note,
+      comment: tx.comment,
+    );
+    // The card has paid already.
+    if (!_isFromStatement(tx)) cash.balance += tx.amount;
+    _transfersChanged();
+    return true;
+  }
+
+  /// Takes [turnIntoWithdrawal] of [expense] back.
+  void undoWithdrawal(Transaction expense) {
+    final index = _transactions.indexWhere((t) => t.id == expense.id);
+    if (index == -1) return;
+    final now = _transactions[index];
+    if (now.type != TransactionType.transfer || now.toAccountId == null) return;
+    if (!_isFromStatement(now)) getAccountById(now.toAccountId!)?.balance -= now.amount;
+    _transactions[index] = expense;
+    _transfersChanged();
   }
 
   /// Marks that [amount] of a debt came back. With an account the money is
@@ -1932,6 +2012,21 @@ class FinanceController extends ChangeNotifier {
         .fold(0.0, (sum, t) => sum + t.amount);
   }
 
+  /// Shows the money on the home screen as it is now, or hides it.
+  void syncWidgets() {
+    if (!_isStorageLoaded) return;
+    WidgetLaunchService.syncBalanceToWidget(
+      totalBalance,
+      streak: noSpendStreak,
+      isWinterChecked: isWinterCheckedToday,
+      lastWinterCheckIn: _lastWinterCheckInDate,
+      accountName: activeAccountLabel,
+      todaySpent: todaySpentLabel,
+      quickButtons: quickButtonsForWidget,
+      allowance: widgetAllowance,
+    );
+  }
+
   /// The widgets and the set reminders keep their texts, so they get new ones.
   void languageChanged() {
     debts.setReminders();
@@ -1943,7 +2038,7 @@ class FinanceController extends ChangeNotifier {
     if (exp <= 0.0) {
       return tr('Сегодня без трат');
     }
-    return tr('Сегодня −{0}', [CurrencyFormatter.format(exp)]);
+    return tr('Сегодня −{0}', [CurrencyFormatter.shown(exp)]);
   }
 
   /// Records an event captured by the Android services. The live broadcast and
@@ -2295,21 +2390,33 @@ class FinanceController extends ChangeNotifier {
     final isExact = cardDigits != null && account.lastDigits == cardDigits ||
         bank != null && _accounts.where((a) => Bank.of(a.bankName) == bank).length == 1;
 
-    addTransaction(
-      id: eventId == null ? null : _bankTxId(eventId),
-      title: title,
-      amount: amount,
-      date: txDate,
-      type: type,
-      categoryId:
-          categoryId ??
-          (type == TransactionType.income
-              ? 'cat_other_income'
-              : 'cat_other_expense'),
-      accountId: account.id,
-      note: note ?? tr('Из уведомления банка'),
-      isAutoBank: true,
-    );
+    final id = eventId == null ? null : _bankTxId(eventId);
+    if (type == TransactionType.transfer) {
+      withdrawCash(
+        id: id,
+        amount: amount,
+        date: txDate,
+        accountId: account.id,
+        note: note ?? tr('Из уведомления банка'),
+        isAutoBank: true,
+      );
+    } else {
+      addTransaction(
+        id: id,
+        title: title,
+        amount: amount,
+        date: txDate,
+        type: type,
+        categoryId:
+            categoryId ??
+            (type == TransactionType.income
+                ? 'cat_other_income'
+                : 'cat_other_expense'),
+        accountId: account.id,
+        note: note ?? tr('Из уведомления банка'),
+        isAutoBank: true,
+      );
+    }
     // A new account starts from zero until the bank names its balance.
     if (isExact) _setBalance(accountIndex, balanceAfter ?? (isNewAccount ? 0 : null));
     return true;
@@ -2392,17 +2499,9 @@ class FinanceController extends ChangeNotifier {
           noSpendStreak: _noSpendStreak,
           lastWinterCheckInDate: _lastWinterCheckInDate,
           winterShields: _winterShields,
+          withMirror: immediate,
         );
-        WidgetLaunchService.syncBalanceToWidget(
-          totalBalance,
-          streak: noSpendStreak,
-          isWinterChecked: isWinterCheckedToday,
-          lastWinterCheckIn: _lastWinterCheckInDate,
-          accountName: activeAccountLabel,
-          todaySpent: todaySpentLabel,
-          quickButtons: quickButtonsForWidget,
-          allowance: widgetAllowance,
-        );
+        syncWidgets();
 
         // Sync active dream goal & threshold to Android Capybara Pre-Transaction filter
         final dreamGoal = _savingsGoals.isNotEmpty ? _savingsGoals.first.title : noGoalTitle;

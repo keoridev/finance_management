@@ -30,6 +30,9 @@ class ReceiptDetailModal extends StatefulWidget {
   final PhotoChanged? onPhotoChanged;
   final DebtsOfFriends? onDebts;
 
+  /// Says that the expense was cash taken from an ATM. Null when it cannot be.
+  final VoidCallback? onWithdrawal;
+
   const ReceiptDetailModal({
     super.key,
     required this.transaction,
@@ -42,6 +45,7 @@ class ReceiptDetailModal extends StatefulWidget {
     this.onCommentChanged,
     this.onPhotoChanged,
     this.onDebts,
+    this.onWithdrawal,
   });
 
   static Future<void> show(
@@ -56,6 +60,7 @@ class ReceiptDetailModal extends StatefulWidget {
     bool Function(String comment)? onCommentChanged,
     PhotoChanged? onPhotoChanged,
     DebtsOfFriends? onDebts,
+    VoidCallback? onWithdrawal,
   }) {
     HapticFeedback.mediumImpact();
     return showModalBottomSheet(
@@ -73,6 +78,7 @@ class ReceiptDetailModal extends StatefulWidget {
         onCommentChanged: onCommentChanged,
         onPhotoChanged: onPhotoChanged,
         onDebts: onDebts,
+        onWithdrawal: onWithdrawal,
       ),
     );
   }
@@ -100,7 +106,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           ? ''
           : _isIncome
           ? '+'
-          : '−'}${CurrencyFormatter.format(_transaction.amount)}';
+          : '−'}${CurrencyFormatter.shown(_transaction.amount)}';
 
   String get _date =>
       tr('{0} в {1}', [AppDateFormatter.formatFullDate(_transaction.date), AppDateFormatter.formatTime(_transaction.date)]);
@@ -213,7 +219,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                 _buildRow(tr('Счёт'), widget.account?.bankName ?? tr('Счёт удалён')),
                 _buildCategory(),
                 _buildComment(),
-                if (note != null && note.isNotEmpty) _buildRow(tr('Источник'), note),
+                if (note != null && note.isNotEmpty) _buildRow(tr('Источник'), CurrencyFormatter.masked(note)),
                 if (widget.onPhotoChanged != null) ...[
                   const SizedBox(height: 10),
                   PhotoAttachment(
@@ -472,6 +478,15 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           icon: const Icon(Icons.group_outlined, size: 20),
           label: Text(tr('Разделить с друзьями')),
         ),
+        if (widget.onWithdrawal != null)
+          TextButton.icon(
+            onPressed: () {
+              Navigator.of(context).pop();
+              widget.onWithdrawal!();
+            },
+            icon: const Icon(Icons.payments_outlined, size: 20),
+            label: Text(tr('Это снятие наличных')),
+          ),
       ],
     );
   }

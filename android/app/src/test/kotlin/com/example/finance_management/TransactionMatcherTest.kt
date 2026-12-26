@@ -38,4 +38,13 @@ class TransactionMatcherTest {
         assertTrue(TransactionMatcher.isKnownOnScreen(receipt("Айбек Б."), listOf(open)))
         assertFalse(TransactionMatcher.isKnownOnScreen(receipt("Нурлан"), listOf(open)))
     }
+
+    @Test
+    fun `cash from an ATM is money out, cash put in is money in`() {
+        for (text in listOf("Снятие наличных 5 000 сом", "Выдача наличных: 5 000 сом", "ATM 5000 KGS *1234", "Банкомат 5000 KGS")) {
+            assertFalse(text, BankPatternConfig.isNotAPayment(text))
+            assertFalse(text, BankPatternConfig.isIncome(text))
+        }
+        assertTrue(BankPatternConfig.isIncome("Внесение наличных. Внесено 5 000 сом"))
+    }
 }

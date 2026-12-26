@@ -6,6 +6,10 @@ import android.content.Context
 fun Context.isKyrgyz(): Boolean =
     getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).all["flutter.arc_language"] == "ky"
 
+/** Whether the sums are hidden in the app: then also on the widgets and in the notifications. */
+fun Context.areSumsHidden(): Boolean =
+    getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).all["flutter.arc_sums_hidden"] == true
+
 /** [text] in the language of the app, with [values] in place of {0}, {1}. */
 fun Context.tr(text: String, vararg values: Any): String {
     val template = if (isKyrgyz()) KYRGYZ[text] ?: text else text

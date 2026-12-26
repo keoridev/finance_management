@@ -43,7 +43,7 @@ class ArcDailyWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_daily_title, context.tr("Можно в день"))
             views.setTextViewText(
                 R.id.widget_daily_amount,
-                if (days == null) "—" else String.format(Locale.forLanguageTag("ru"), "%,d сом", store.perDay)
+                if (days == null) "—" else if (store.areSumsHidden) WidgetStore.HIDDEN_SUM else String.format(Locale.forLanguageTag("ru"), "%,d сом", store.perDay)
             )
             views.setTextViewText(
                 R.id.widget_daily_subtitle,

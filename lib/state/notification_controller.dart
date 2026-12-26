@@ -240,7 +240,7 @@ class NotificationController extends ChangeNotifier {
   static List<CapybaraInsight> getAllInsightsPool(
     FinanceController? controller,
   ) {
-    String money(double amount) => CurrencyFormatter.format(amount);
+    String money(double amount) => CurrencyFormatter.shown(amount);
     final pool = <CapybaraInsight>[];
 
     if (controller != null) {

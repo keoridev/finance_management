@@ -116,6 +116,10 @@ class _PhraseSheetState extends State<PhraseSheet> {
     for (final e in _entries) {
       final id = FinanceController.newTransactionId();
       ids.add(id);
+      if (e.isWithdrawal) {
+        controller.withdrawCash(id: id, amount: e.amount, date: e.date, accountId: _accountOf(e));
+        continue;
+      }
       controller.addTransaction(
         id: id,
         title: e.title,
@@ -135,7 +139,7 @@ class _PhraseSheetState extends State<PhraseSheet> {
       SnackBar(
         content: Text(
           _entries.length == 1
-              ? tr('Записано: {0}, {1}', [_entries.single.title, CurrencyFormatter.format(_entries.single.amount)])
+              ? tr('Записано: {0}, {1}', [tr(_entries.single.title), CurrencyFormatter.format(_entries.single.amount)])
               : tr('Записано операций: {0}', [_entries.length]),
         ),
         action: SnackBarAction(label: tr('Отменить'), onPressed: () => ids.forEach(controller.deleteTransaction)),
@@ -211,14 +215,16 @@ class _PhraseSheetState extends State<PhraseSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      e.title,
+                      tr(e.title),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                     ),
                     Text(
                       [
-                        controller.getAccountById(_accountOf(e))?.name ?? '',
+                        e.isWithdrawal
+                            ? tr('{0}, теперь в наличных', [controller.getAccountById(_accountOf(e))?.name ?? ''])
+                            : controller.getAccountById(_accountOf(e))?.name ?? '',
                         if (!isToday) AppDateFormatter.formatDayMonth(e.date),
                       ].join(', '),
                       style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
@@ -228,7 +234,7 @@ class _PhraseSheetState extends State<PhraseSheet> {
               ),
               const SizedBox(width: 12),
               Text(
-                '${e.isIncome ? '+ ' : '- '}${CurrencyFormatter.shown(e.amount)}',
+                '${e.isWithdrawal ? '' : e.isIncome ? '+ ' : '- '}${CurrencyFormatter.shown(e.amount)}',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -238,7 +244,7 @@ class _PhraseSheetState extends State<PhraseSheet> {
             ],
           ),
         ),
-        Align(
+        if (!e.isWithdrawal) Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: () => setState(() => _choosing = _choosing == index ? null : index),

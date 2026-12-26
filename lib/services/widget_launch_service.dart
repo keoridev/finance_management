@@ -165,7 +165,7 @@ class WidgetLaunchService {
     List<QuickPaymentShortcut>? quickButtons,
     DailyAllowance? allowance,
   }) async {
-    final formatted = CurrencyFormatter.balance(balance);
+    final formatted = CurrencyFormatter.shownBalance(balance);
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('arc_widget_balance_display', formatted);
@@ -197,6 +197,7 @@ class WidgetLaunchService {
     try {
       await _channel.invokeMethod('syncWidgetData', {
         'balance': formatted,
+        'isHidden': CurrencyFormatter.isHidden,
         'streak': streak,
         'isWinterChecked': isWinterChecked,
         'lastCheckIn': lastWinterCheckIn?.millisecondsSinceEpoch,

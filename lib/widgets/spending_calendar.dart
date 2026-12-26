@@ -64,12 +64,16 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final days = DateUtils.getDaysInMonth(_month.year, _month.month);
-    final spent = {
-      for (var day = 1; day <= days; day++)
-        day: _of(day)
-            .where((t) => t.type == TransactionType.expense)
-            .fold(0.0, (sum, t) => sum + t.amount),
-    };
+    final account = widget.controller.selectedAccountId;
+    final spent = {for (var day = 1; day <= days; day++) day: 0.0};
+    for (final t in widget.controller.transactions) {
+      if (t.type == TransactionType.expense &&
+          t.date.year == _month.year &&
+          t.date.month == _month.month &&
+          (account == null || t.accountId == account)) {
+        spent[t.date.day] = spent[t.date.day]! + t.amount;
+      }
+    }
     // Ranked, so that one rent payment does not make all other days pale.
     final ranked = spent.values.where((v) => v > 0).toSet().toList()..sort();
     final isThisMonth = _month.year == now.year && _month.month == now.month;
@@ -148,7 +152,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
     final share = amount <= 0 ? 0.0 : 0.25 + 0.75 * (ranked.indexOf(amount) + 1) / ranked.length;
     return Semantics(
       button: !isFuture,
-      label: tr('{0}, потрачено {1}', [day, CurrencyFormatter.format(amount)]),
+      label: tr('{0}, потрачено {1}', [day, CurrencyFormatter.shown(amount)]),
       excludeSemantics: true,
       child: Material(
         color: isFuture

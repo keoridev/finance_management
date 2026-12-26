@@ -21,7 +21,8 @@ class CurrencyFormatter {
   /// Set by AppearanceSettings.
   static bool showTyiyn = true;
 
-  /// The person has hidden the sums on the main screen from others.
+  /// The person has hidden the sums from others: in the app, on the widgets
+  /// and in the notifications.
   static bool isHidden = false;
 
   /// A sum on the screen that can be hidden with the eye.
@@ -30,10 +31,18 @@ class CurrencyFormatter {
       ? '*** ${currency ?? defaultCurrency}'
       : format(amount, showSign: showSign, withDecimals: withDecimals, currency: currency);
 
+  /// [text] of a bank without its sums when they are hidden.
+  static String masked(String text) => isHidden
+      ? text.replaceAll(RegExp(r'\d[\d\s.,]*(?=\s*(?:сом|KGS|USD|EUR|RUB|KZT|[сc](?![a-zа-яё])))', caseSensitive: false), '*** ')
+      : text;
+
   static bool isBelowZero(double amount) => (amount * 100).round() < 0;
 
   /// Money on an account: with a minus when it is a debt.
   static String balance(double amount) => format(amount, showSign: isBelowZero(amount));
+
+  /// [balance] on the screen: hidden with the eye.
+  static String shownBalance(double amount) => shown(amount, showSign: isBelowZero(amount));
 
   static bool hasTyiyn(double amount) => (amount * 100).round() % 100 != 0;
 

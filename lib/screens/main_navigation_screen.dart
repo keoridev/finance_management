@@ -42,7 +42,7 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  int _currentIndex = 0;
+  final _tab = ValueNotifier(0);
   late final PageController _pageController;
   late final NotificationController _notificationController;
   late final AnimationController _entranceController;
@@ -61,7 +61,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _pageController = PageController(initialPage: _currentIndex);
+    _pageController = PageController(initialPage: _tab.value);
     _notificationController = NotificationController()
       ..financeController = widget.controller;
 
@@ -399,6 +399,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     widget.controller.removeListener(_onControllerChanged);
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
+    _tab.dispose();
     _notificationController.dispose();
     super.dispose();
   }
@@ -512,7 +513,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     final parsed = result.parsed;
     if (parsed == null) return;
     final bank = MBankParserService.detectBank(event)?.name;
-    final amount = CurrencyFormatter.format(parsed.amount);
+    final amount = CurrencyFormatter.shown(parsed.amount);
 
     switch (result.outcome) {
       case BankEventOutcome.ignored:
@@ -520,7 +521,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         return;
       case BankEventOutcome.balanceUpdated:
         _showBankBanner(
-          title: tr('Баланс: {0}', [CurrencyFormatter.format(parsed.balanceAfter!)]),
+          title: tr('Баланс: {0}', [CurrencyFormatter.shown(parsed.balanceAfter!)]),
           body: bank == null ? tr('По уведомлению банка') : tr('По уведомлению {0}', [bank]),
           actionLabel: tr('Смотреть'),
           tab: 0,
@@ -537,8 +538,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       case BankEventOutcome.added:
         final sign = parsed.type == TransactionType.income ? '+' : '−';
         _showBankBanner(
-          title: parsed.isSalary ? tr('Зарплата зачислена') : parsed.title,
-          body: [?bank, '$sign$amount'].join(', '),
+          title: parsed.isSalary ? tr('Зарплата зачислена') : tr(parsed.title),
+          body: parsed.type == TransactionType.transfer
+              ? tr('{0} теперь в «Наличных», это не трата', [amount])
+              : [?bank, '$sign$amount'].join(', '),
           actionLabel: tr('Смотреть'),
         );
     }
@@ -548,7 +551,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     final sign = debt.isMine ? '−' : '+';
     _showBankBanner(
       title: debt.isOpen ? tr('Часть долга вернулась: {0}', [debt.person]) : tr('Долг закрыт: {0}', [debt.person]),
-      body: debt.isOpen ? tr('{0}{1}, осталось {2}', [sign, amount, CurrencyFormatter.format(debt.left)]) : '$sign$amount',
+      body: debt.isOpen ? tr('{0}{1}, осталось {2}', [sign, amount, CurrencyFormatter.shown(debt.left)]) : '$sign$amount',
       actionLabel: tr('К долгам'),
       tab: 3,
       onAction: () => DebtsScreen.open(context, widget.controller),
@@ -680,7 +683,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         id: 'quick_widget_${DateTime.now().millisecondsSinceEpoch}',
         type: NotificationType.hourlyExpense,
         title: tr('Расход записан'),
-        body: '$title, −${CurrencyFormatter.format(amount)}',
+        body: '$title, −${CurrencyFormatter.shown(amount)}',
         actionLabel: tr('К операциям'),
         onAction: () {
           _notificationController.dismissActiveNotification();
@@ -746,7 +749,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (found == null || !mounted) return;
     _showBankBanner(
       title: tr('Похоже на подписку: {0}', [found.title]),
-      body: tr('{0} списывают каждый месяц', [CurrencyFormatter.format(found.amount)]),
+      body: tr('{0} списывают каждый месяц', [CurrencyFormatter.shown(found.amount)]),
       actionLabel: tr('Смотреть'),
       tab: 3,
       onAction: () => RecurringPaymentsScreen.open(context, widget.controller),
@@ -768,13 +771,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (updated && mounted) {
       _showBankBanner(
         title: digits == null ? bank : tr('{0}, карта {1}', [bank, digits]),
-        body: tr('Баланс {0}', [CurrencyFormatter.format(balance)]),
+        body: tr('Баланс {0}', [CurrencyFormatter.shown(balance)]),
         actionLabel: tr('Смотреть'),
         tab: 0,
       );
     } else if (mounted && digits == null && widget.controller.isAccountUnclear(bank)) {
       _showBankBanner(
-        title: '$bank: ${CurrencyFormatter.format(balance)}',
+        title: '$bank: ${CurrencyFormatter.shown(balance)}',
         body: tr('Счетов {0} несколько, и непонятно, чей это баланс. Удалите лишний в «Банки и счета»', [bank]),
         actionLabel: tr('Смотреть'),
         tab: 0,
@@ -814,123 +817,107 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
   }
 
-  List<Widget> _buildScreens() {
-    return [
-      _KeepAlivePage(
-        child: DashboardScreen(
+  /// Made once, so that nothing here builds all four again.
+  late final List<Widget> _screens = [
+    for (final (index, build) in <(int, WidgetBuilder)>[
+      (
+        0,
+        (_) => DashboardScreen(
           controller: widget.controller,
           onSeeAllTransactions: () => _switchTab(1),
           notificationController: _notificationController,
         ),
       ),
-      _KeepAlivePage(child: TransactionsScreen(controller: widget.controller)),
-      _KeepAlivePage(child: AnalyticsScreen(controller: widget.controller)),
-      _KeepAlivePage(
-        child: ProfileScreen(
-          controller: widget.controller,
-          notificationController: _notificationController,
-        ),
+      (1, (_) => TransactionsScreen(controller: widget.controller)),
+      (2, (_) => AnalyticsScreen(controller: widget.controller)),
+      (
+        3,
+        (_) => ProfileScreen(controller: widget.controller, notificationController: _notificationController),
       ),
-    ];
-  }
+    ])
+      _TabPage(index: index, pages: _pageController, controller: widget.controller, builder: build),
+  ];
 
   void _switchTab(int index) {
-    if (_currentIndex != index) {
-      HapticFeedback.selectionClick();
-      setState(() {
-        _currentIndex = index;
-      });
-      if (_pageController.hasClients) {
-        _pageController.animateToPage(
-          index,
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
-        );
-      }
-    }
+    if (_tab.value == index) return;
+    HapticFeedback.selectionClick();
+    final isNear = (_tab.value - index).abs() == 1;
+    _tab.value = index;
+    if (!_pageController.hasClients) return;
+    // The tabs in between are not drawn on the way.
+    if (!isNear) return _pageController.jumpToPage(index);
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _onPageChanged(int index) {
-    if (_currentIndex != index) {
-      HapticFeedback.selectionClick();
-      setState(() {
-        _currentIndex = index;
-      });
-    }
+    if (_tab.value == index) return;
+    HapticFeedback.selectionClick();
+    _tab.value = index;
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        widget.controller,
-        _notificationController,
-      ]),
-      builder: (context, _) {
-        return GlassBackgroundScaffold(
-          child: Stack(
-            children: [
-              // Screen contents centered with responsive max width for Web & Desktop (Smooth Keep-Alive PageView with native swipe transitions)
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 580),
-                  child: RepaintBoundary(
-                    child: FadeTransition(
-                      opacity: _contentFadeAnimation,
-                      child: PageView(
-                        controller: _pageController,
-                        physics: const BouncingScrollPhysics(
-                          parent: AlwaysScrollableScrollPhysics(),
-                        ),
-                        onPageChanged: _onPageChanged,
-                        children: _buildScreens(),
-                      ),
-                    ),
+    return GlassBackgroundScaffold(
+      child: Stack(
+        children: [
+          // Screen contents centered with responsive max width for Web & Desktop
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 580),
+              child: RepaintBoundary(
+                child: FadeTransition(
+                  opacity: _contentFadeAnimation,
+                  child: PageView(
+                    controller: _pageController,
+                    physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                    onPageChanged: _onPageChanged,
+                    children: _screens,
                   ),
                 ),
               ),
-
-              // Interactive iOS Dynamic Push Banner (Positioned top, animated)
-              if (_notificationController.activeBannerNotification != null)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 580),
-                      child: IosPushBanner(
-                        notification:
-                            _notificationController.activeBannerNotification!,
-                        onDismiss: () =>
-                            _notificationController.dismissActiveNotification(),
-                      ),
-                    ),
-                  ),
-                ),
-
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _entranceController,
-                    builder: (context, child) => Transform.translate(
-                      offset: Offset(0, _dockSlideAnimation.value),
-                      child: Opacity(
-                        opacity: _dockFadeAnimation.value,
-                        child: child,
-                      ),
-                    ),
-                    child: _buildDock(),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        );
-      },
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ListenableBuilder(
+              listenable: _notificationController,
+              builder: (context, _) => switch (_notificationController.activeBannerNotification) {
+                null => const SizedBox.shrink(),
+                final banner => Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 580),
+                    child: IosPushBanner(
+                      notification: banner,
+                      onDismiss: () => _notificationController.dismissActiveNotification(),
+                    ),
+                  ),
+                ),
+              },
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _entranceController,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(0, _dockSlideAnimation.value),
+                  child: Opacity(opacity: _dockFadeAnimation.value, child: child),
+                ),
+                child: ValueListenableBuilder(valueListenable: _tab, builder: (_, _, _) => _buildDock()),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -985,7 +972,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   }
 
   Widget _buildNavItem(int index, IconData icon, String label) {
-    final isActive = _currentIndex == index;
+    final isActive = _tab.value == index;
     final color = isActive ? AppColors.textPrimary : AppColors.textMuted;
 
     return Expanded(
@@ -1019,24 +1006,82 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   }
 }
 
-/// Lightweight keep-alive wrapper for root navigation tabs
-/// Prevents tab disposal & frame drops during tab transitions
-class _KeepAlivePage extends StatefulWidget {
-  final Widget child;
-  const _KeepAlivePage({required this.child});
+/// A tab that stays alive but does nothing while it cannot be seen: it is built
+/// again, with all that has changed, when its edge comes onto the screen.
+class _TabPage extends StatefulWidget {
+  final int index;
+  final PageController pages;
+  final FinanceController controller;
+  final WidgetBuilder builder;
+
+  const _TabPage({
+    required this.index,
+    required this.pages,
+    required this.controller,
+    required this.builder,
+  });
 
   @override
-  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+  State<_TabPage> createState() => _TabPageState();
 }
 
-class _KeepAlivePageState extends State<_KeepAlivePage>
-    with AutomaticKeepAliveClientMixin {
+class _TabPageState extends State<_TabPage> with AutomaticKeepAliveClientMixin {
+  late bool _isSeen = _isOnScreen;
+  bool _isOnTop = true;
+  bool _isStale = false;
+
   @override
   bool get wantKeepAlive => true;
+
+  bool get _isOnScreen {
+    final pages = widget.pages;
+    final page = pages.hasClients && pages.position.hasContentDimensions
+        ? pages.page ?? pages.initialPage.toDouble()
+        : pages.initialPage.toDouble();
+    return (page - widget.index).abs() < 0.999;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onChanged);
+    widget.pages.addListener(_onMoved);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // False while another screen covers the tabs.
+    _isOnTop = TickerMode.valuesOf(context).enabled;
+  }
+
+  void _onChanged() {
+    _isStale = true;
+    if (_isSeen && _isOnTop) setState(() {});
+  }
+
+  void _onMoved() {
+    final isSeen = _isOnScreen;
+    if (isSeen == _isSeen) return;
+    setState(() => _isSeen = isSeen);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onChanged);
+    widget.pages.removeListener(_onMoved);
+    super.dispose();
+  }
+
+  Widget? _content;
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return widget.child;
+    if (_content == null || _isStale && _isSeen && _isOnTop) {
+      _content = widget.builder(context);
+      _isStale = false;
+    }
+    return TickerMode(enabled: _isSeen, child: _content!);
   }
 }

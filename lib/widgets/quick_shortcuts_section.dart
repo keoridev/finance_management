@@ -105,7 +105,7 @@ class QuickShortcutsSection extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${CurrencyFormatter.format(shortcut.amount)}, ${account?.name ?? tr('счёт удалён')}',
+                            '${CurrencyFormatter.shown(shortcut.amount)}, ${account?.name ?? tr('счёт удалён')}',
                             style: TextStyle(
                               fontSize: 13,
                               color: AppColors.textMuted,
@@ -140,7 +140,7 @@ class QuickShortcutsSection extends StatelessWidget {
                     ),
                   ),
                   subtitle: Text(
-                    tr('Внести {0} в расходы', [CurrencyFormatter.format(shortcut.amount)]),
+                    tr('Внести {0} в расходы', [CurrencyFormatter.shown(shortcut.amount)]),
                     style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12,
@@ -389,7 +389,7 @@ class _ShortcutPillButton extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                CurrencyFormatter.format(shortcut.amount),
+                CurrencyFormatter.shown(shortcut.amount),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -705,7 +705,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                   return Chip(
                     avatar: Icon(s.icon, size: 14, color: AppColors.ink(s.color)),
                     label: Text(
-                      '${s.title} (${CurrencyFormatter.format(s.amount)})',
+                      '${s.title} (${CurrencyFormatter.shown(s.amount)})',
                     ),
                     labelStyle: TextStyle(
                       fontSize: 11.5,
@@ -930,7 +930,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
                   return ChoiceChip(
                     selected: isSelected,
                     label: Text(
-                      '${acc.name}, ${CurrencyFormatter.balance(acc.balance)}',
+                      '${acc.name}, ${CurrencyFormatter.shownBalance(acc.balance)}',
                     ),
                     selectedColor: AppColors.iosBlue,
                     backgroundColor: AppColors.textPrimary.withValues(alpha: 0.06),

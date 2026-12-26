@@ -50,17 +50,11 @@ class ProfileScreen extends StatelessWidget {
       SnackBar(
         content: Text(
           tr('{0} отложено: '
-          '{1}', [CurrencyFormatter.format(_quickDeposit), controller.savingsGoals.first.title]),
+          '{1}', [CurrencyFormatter.shown(_quickDeposit), controller.savingsGoals.first.title]),
         ),
       ),
     );
   }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: controller,
-    builder: (context, _) => _buildScreen(context),
-  );
 
   String _debtsLine() {
     final theirs = controller.debts.total(isMine: false);
@@ -72,7 +66,8 @@ class ProfileScreen extends StatelessWidget {
     ].join(', ').replaceFirst('вы', theirs > 0 ? tr('вы') : tr('Вы'));
   }
 
-  Widget _buildScreen(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final payments = controller.recurringPayments;
     return GlassBackgroundScaffold(
       appBar: AppBar(
@@ -127,7 +122,7 @@ class ProfileScreen extends StatelessWidget {
                         ? tr('Похоже на подписку: {0}', [controller.foundSubscriptions.map((f) => f.title).join(', ')])
                         : payments.isEmpty
                         ? tr('Пока ничего не добавлено')
-                        : tr('{0} в месяц', [CurrencyFormatter.format(controller.totalMonthlyRecurring)]),
+                        : tr('{0} в месяц', [CurrencyFormatter.shown(controller.totalMonthlyRecurring)]),
                     onTap: () => _open(
                       context,
                       RecurringPaymentsScreen(controller: controller),
@@ -280,7 +275,7 @@ class _BreathingCapybaraState extends State<_BreathingCapybara>
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
+    return RepaintBoundary(child: ClipRect(
       // The drawing has an empty strip under the feet
       child: Align(
         alignment: Alignment.topCenter,
@@ -300,6 +295,6 @@ class _BreathingCapybaraState extends State<_BreathingCapybara>
           },
         ),
       ),
-    );
+    ));
   }
 }

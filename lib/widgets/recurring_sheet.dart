@@ -153,7 +153,7 @@ class RecurringSheet extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     messenger.showSnackBar(
-      SnackBar(content: Text(tr('Записано: {0}, {1}', [payment.title, CurrencyFormatter.format(payment.amount)]))),
+      SnackBar(content: Text(tr('Записано: {0}, {1}', [payment.title, CurrencyFormatter.shown(payment.amount)]))),
     );
   }
 
@@ -167,7 +167,7 @@ class RecurringSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            CurrencyFormatter.format(payment.amount),
+            CurrencyFormatter.shown(payment.amount),
             style: TextStyle(
               fontSize: 34,
               fontWeight: FontWeight.w700,

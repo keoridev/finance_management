@@ -39,6 +39,7 @@ class StorageService {
     required int noSpendStreak,
     required DateTime? lastWinterCheckInDate,
     required int winterShields,
+    bool withMirror = true,
   }) async {
     try {
       // 1. Primary persistence: ACID SQLite WAL database
@@ -70,7 +71,8 @@ class StorageService {
           'color': a.color.toARGB32(),
         }).toList();
 
-        final txList = transactions.map((t) => {
+        // The long history is copied only when there is time for it.
+        final txList = !withMirror ? null : transactions.map((t) => {
           'id': t.id.toString(),
           'title': t.title.toString(),
           'amount': t.amount.toDouble(),
@@ -130,7 +132,7 @@ class StorageService {
           'color': s.color.toARGB32(),
         }).toList();
 
-        final archivedList = archivedTransactions.map((t) => {
+        final archivedList = !withMirror ? null : archivedTransactions.map((t) => {
           'id': t.id.toString(),
           'title': t.title.toString(),
           'amount': t.amount.toDouble(),
@@ -144,8 +146,8 @@ class StorageService {
         }).toList();
 
         try { await prefs.setString(_keyAccounts, jsonEncode(accList)); } catch (_) {}
-        try { await prefs.setString(_keyTransactions, jsonEncode(txList)); } catch (_) {}
-        try { await prefs.setString(_keyArchivedTransactions, jsonEncode(archivedList)); } catch (_) {}
+        if (txList != null) try { await prefs.setString(_keyTransactions, jsonEncode(txList)); } catch (_) {}
+        if (archivedList != null) try { await prefs.setString(_keyArchivedTransactions, jsonEncode(archivedList)); } catch (_) {}
         try { await prefs.setString(_keyCategories, jsonEncode(catList)); } catch (_) {}
         try { await prefs.setString(_keyBudgets, jsonEncode(budList)); } catch (_) {}
         try { await prefs.setString(_keySavingsGoals, jsonEncode(goalList)); } catch (_) {}

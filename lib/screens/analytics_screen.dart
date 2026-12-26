@@ -91,7 +91,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   children: [
                     Text(tr('Поступления'), style: TextStyle(color: AppColors.textLight)),
                     Text(
-                      CurrencyFormatter.format(totalIncome, showSign: true),
+                      CurrencyFormatter.shown(totalIncome, showSign: true),
                       style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.income),
                     ),
                   ],
@@ -102,7 +102,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   children: [
                     Text(tr('Траты'), style: TextStyle(color: AppColors.textLight)),
                     Text(
-                      '- ${CurrencyFormatter.format(totalExpense)}',
+                      '- ${CurrencyFormatter.shown(totalExpense)}',
                       style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.expense),
                     ),
                   ],
@@ -119,7 +119,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                     ),
                     Text(
-                      CurrencyFormatter.format(netSavings, showSign: true),
+                      CurrencyFormatter.shown(netSavings, showSign: true),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -170,7 +170,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         ),
                         const SizedBox(width: 12),
                         Text(
-                          CurrencyFormatter.format(amount),
+                          CurrencyFormatter.shown(amount),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,

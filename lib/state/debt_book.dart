@@ -187,7 +187,7 @@ class DebtBook extends ChangeNotifier {
     if (due == null || !debt.isOpen) return;
     final at = DateTime(due.year, due.month, due.day, 10);
     if (!at.isAfter(DateTime.now())) return;
-    final sum = CurrencyFormatter.format(debt.left);
+    final sum = CurrencyFormatter.shown(debt.left);
     WidgetLaunchService.scheduleAt(
       id: debt.id,
       at: at,

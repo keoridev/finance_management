@@ -153,7 +153,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                 children: [
                   _text(controller.activeAccountLabel, 13, _onHoney),
                   _text(
-                    CurrencyFormatter.balance(controller.totalBalance),
+                    CurrencyFormatter.shownBalance(controller.totalBalance),
                     isWide ? 28 : 22,
                     _onHoney,
                     isBold: true,
@@ -209,7 +209,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _text(tr('Можно в день'), 13, _onHoney),
-                  _text(CurrencyFormatter.format(allowance.perDay), 28, _onHoney, isBold: true),
+                  _text(CurrencyFormatter.shown(allowance.perDay), 28, _onHoney, isBold: true),
                   Text(
                     allowance.perDay == 0
                         ? tr('Свободных денег {0} нет', [allowance.isToSalary ? tr('до зарплаты') : tr('до конца месяца')])
@@ -335,7 +335,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
           children: [
             _text(tr('Записать в один тап'), 13, _muted),
             _text(
-              CurrencyFormatter.balance(widget.controller.totalBalance),
+              CurrencyFormatter.shownBalance(widget.controller.totalBalance),
               20,
               Colors.white,
               isBold: true,
@@ -360,7 +360,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
                             _text(button.title, 12, _muted),
                             const SizedBox(height: 2),
                             _text(
-                              CurrencyFormatter.format(button.amount),
+                              CurrencyFormatter.shown(button.amount),
                               14,
                               Colors.white,
                               isBold: true,

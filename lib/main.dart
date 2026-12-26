@@ -8,6 +8,7 @@ import 'services/merchant_memory_service.dart';
 import 'services/widget_launch_service.dart';
 import 'state/appearance_settings.dart';
 import 'state/finance_controller.dart';
+import 'utils/formatters.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
@@ -46,6 +47,7 @@ class FinanceApp extends StatefulWidget {
 class _FinanceAppState extends State<FinanceApp> with WidgetsBindingObserver {
   late final FinanceController _controller;
   AppLanguage _language = AppLanguage.current;
+  bool _areSumsHidden = CurrencyFormatter.isHidden;
 
   @override
   void initState() {
@@ -64,6 +66,11 @@ class _FinanceAppState extends State<FinanceApp> with WidgetsBindingObserver {
   /// Colours and sums are read directly by the widgets, so all of them are
   /// built again. The open screens stay open.
   void _repaint() {
+    if (_areSumsHidden != CurrencyFormatter.isHidden) {
+      _areSumsHidden = CurrencyFormatter.isHidden;
+      _controller.syncWidgets();
+      _controller.debts.setReminders();
+    }
     if (_language != AppLanguage.current) {
       _language = AppLanguage.current;
       _controller.languageChanged();

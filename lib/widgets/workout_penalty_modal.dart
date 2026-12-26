@@ -36,7 +36,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
     // Only a real overspend earns a shield, not the social network pause
     final earnsShield = controller.activeWorkoutPenalty != null;
     final excess = penalty.excessAmount > 0
-        ? tr(' Перерасход: {0}.', [CurrencyFormatter.format(penalty.excessAmount)])
+        ? tr(' Перерасход: {0}.', [CurrencyFormatter.shown(penalty.excessAmount)])
         : '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

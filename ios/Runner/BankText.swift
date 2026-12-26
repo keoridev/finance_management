@@ -169,7 +169,7 @@ enum BankText {
     let parts = message.components(separatedBy: CharacterSet(charactersIn: "\n;"))
       .flatMap { $0.replacingOccurrences(of: ". ", with: "\n").components(separatedBy: "\n") }
     var reading = read(parts.map { TextLine(text: $0) })
-    let isPayment = has("оплат|покупк|списан|перев[ео]|снят|пополн|зачисл|oplata|pokupka|төлөм", message)
+    let isPayment = has("оплат|покупк|списан|перев[ео]|снят|наличн|банкомат|withdrawal|пополн|зачисл|oplata|pokupka|төлөм", message)
     if reading.kind != .payment, isPayment, !has(failure, message),
       let sum = mainSum(parts.map { TextLine(text: $0) }, except: notPaid)
     {

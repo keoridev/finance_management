@@ -150,6 +150,7 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
     final categoryId = categories.any((c) => c.id == guessed) ? guessed! : categories.first.id;
     // Russian, because debts are matched by it; translated when shown.
     final title = parsed?.title ?? (_isIncome ? 'Поступление' : 'Платёж');
+    final isWithdrawal = parsed?.type == TransactionType.transfer;
     final entered = _entered;
     final candidates = [
       for (final c in widget.reading['candidates'] as List? ?? const []) (c as num).toDouble(),
@@ -209,6 +210,9 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
           ],
         ),
         const SizedBox(height: 10),
+        if (isWithdrawal)
+          _note(tr('Деньги перейдут в «Наличные» и не посчитаются тратой.'))
+        else ...[
         _note(tr('Категория')),
         Wrap(
           spacing: 8,
@@ -221,13 +225,20 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
               ),
           ],
         ),
+        ],
         const SizedBox(height: 10),
         _note(tr('Счёт')),
         _accountChips(),
         const SizedBox(height: 20),
         ElevatedButton(
           onPressed: entered == null ? null : () => _save(title, entered, categoryId),
-          child: Text(_isIncome ? tr('Записать доход') : tr('Записать расход')),
+          child: Text(
+            isWithdrawal
+                ? tr('Записать')
+                : _isIncome
+                ? tr('Записать доход')
+                : tr('Записать расход'),
+          ),
         ),
       ],
     );
@@ -238,7 +249,10 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
     final isIncome = _isIncome;
     SoundPlayer.playAtmSound();
     final id = FinanceController.newTransactionId();
-    widget.controller.addTransaction(
+    if (_parsed?.type == TransactionType.transfer) {
+      widget.controller.withdrawCash(id: id, amount: amount, date: DateTime.now(), accountId: _accountId);
+    } else {
+      widget.controller.addTransaction(
       id: id,
       title: title,
       amount: amount,
@@ -247,6 +261,7 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
       categoryId: categoryId,
       accountId: _accountId,
     );
+    }
     widget.controller.noteImported(
       widget.controller.transactions.firstWhere((t) => t.id == id),
     );

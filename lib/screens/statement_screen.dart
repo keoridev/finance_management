@@ -313,7 +313,7 @@ class _StatementScreenState extends State<StatementScreen> {
             ),
             subtitle: Text(
               tr('Сейчас на счёте {0}. '
-              'Операции из выписки баланс не меняют.', [CurrencyFormatter.balance(_controller.getAccountById(_accountId)!.balance)]),
+              'Операции из выписки баланс не меняют.', [CurrencyFormatter.shownBalance(_controller.getAccountById(_accountId)!.balance)]),
               style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.textSecondary),
             ),
           )

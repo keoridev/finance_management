@@ -65,7 +65,7 @@ class BudgetProgressCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    CurrencyFormatter.format(spent),
+                    CurrencyFormatter.shown(spent),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -73,7 +73,7 @@ class BudgetProgressCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    tr('из {0}', [CurrencyFormatter.format(budget.monthlyLimit)]),
+                    tr('из {0}', [CurrencyFormatter.shown(budget.monthlyLimit)]),
                     style: TextStyle(
                       fontSize: 11,
                       color: AppColors.textMuted,
@@ -113,8 +113,8 @@ class BudgetProgressCard extends StatelessWidget {
               ),
               Text(
                 isExceeded
-                    ? tr('Превышен на {0}', [CurrencyFormatter.format(remaining.abs())])
-                    : tr('Осталось {0}', [CurrencyFormatter.format(remaining)]),
+                    ? tr('Превышен на {0}', [CurrencyFormatter.shown(remaining.abs())])
+                    : tr('Осталось {0}', [CurrencyFormatter.shown(remaining)]),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,

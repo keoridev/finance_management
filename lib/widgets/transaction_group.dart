@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/account.dart';
 import '../models/transaction.dart';
 import '../models/transaction_type.dart';
 import '../state/finance_controller.dart';
@@ -63,6 +64,18 @@ class TransactionGroup extends StatelessWidget {
       );
   }
 
+  void _withdraw(BuildContext context, Transaction tx) {
+    if (!controller.turnIntoWithdrawal(tx.id)) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(tr('Деньги теперь в «Наличных», это не трата')),
+          action: SnackBarAction(label: tr('Вернуть'), onPressed: () => controller.undoWithdrawal(tx)),
+        ),
+      );
+  }
+
   void _repeat(BuildContext context, Transaction tx, String bankName) {
     controller.duplicateTransaction(tx);
     TransactionSuccessOverlay.show(
@@ -106,6 +119,9 @@ class TransactionGroup extends StatelessWidget {
         final isDone = await controller.setTransactionPhoto(tx.id, path);
         return (isDone, controller.photoOf(tx.id));
       },
+      onWithdrawal: tx.type != TransactionType.expense || account?.type == AccountType.cash
+          ? null
+          : () => _withdraw(context, tx),
       onDebts: (names, part) {
         for (final name in names) {
           controller.debts.add(person: name, amount: part, isMine: false, note: tx.title);
@@ -165,7 +181,7 @@ class TransactionDay extends StatelessWidget {
                 ),
                 if (spent > 0)
                   Text(
-                    CurrencyFormatter.format(-spent, showSign: true),
+                    CurrencyFormatter.shown(-spent, showSign: true),
                     style: TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,

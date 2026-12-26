@@ -757,7 +757,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
         val now = System.currentTimeMillis()
 
         accounts.firstOrNull()?.let {
-            updateBubbleStatus("${formatAmount(it.balance)} с", it.digits?.let { d -> tr("Карта {0}", d) } ?: bank, isAlert = false)
+            updateBubbleStatus("${if (areSumsHidden()) "***" else formatAmount(it.balance)} с", it.digits?.let { d -> tr("Карта {0}", d) } ?: bank, isAlert = false)
         }
 
         val fresh = accounts.filter { account ->

@@ -28,7 +28,7 @@ class SavingsGoalsCard extends StatelessWidget {
         content: Text(
           tr('На счёте {0} {1}. '
           'До {2} не хватает '
-          '{3}.', [bankName, CurrencyFormatter.balance(balance), CurrencyFormatter.format(amount), CurrencyFormatter.format(amount - balance)]),
+          '{3}.', [bankName, CurrencyFormatter.shownBalance(balance), CurrencyFormatter.shown(amount), CurrencyFormatter.shown(amount - balance)]),
         ),
         actions: [
           TextButton(
@@ -90,7 +90,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      tr('Накоплено: {0} из {1}', [CurrencyFormatter.format(goal.currentAmount), CurrencyFormatter.format(goal.targetAmount)]),
+                      tr('Накоплено: {0} из {1}', [CurrencyFormatter.shown(goal.currentAmount), CurrencyFormatter.shown(goal.targetAmount)]),
                       style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textMuted,
@@ -145,7 +145,7 @@ class SavingsGoalsCard extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 5),
                                   Text(
-                                    CurrencyFormatter.balance(acc.balance),
+                                    CurrencyFormatter.shownBalance(acc.balance),
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
@@ -204,7 +204,7 @@ class SavingsGoalsCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            tr('На счете: {0}', [CurrencyFormatter.balance(account.balance)]),
+                            tr('На счете: {0}', [CurrencyFormatter.shownBalance(account.balance)]),
                             style: TextStyle(
                               fontSize: 13,
                               color: isShort ? AppColors.expense : AppColors.textMuted,
@@ -213,7 +213,7 @@ class SavingsGoalsCard extends StatelessWidget {
                           ),
                           if (isShort)
                             Text(
-                              tr('Не хватает: {0}', [CurrencyFormatter.format(currentInputAmt - account.balance)]),
+                              tr('Не хватает: {0}', [CurrencyFormatter.shown(currentInputAmt - account.balance)]),
                               style: TextStyle(
                                 fontSize: 13,
                                 color: AppColors.expense,
@@ -488,7 +488,7 @@ class SavingsGoalsCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              tr('{0} из {1}', [CurrencyFormatter.format(goal.currentAmount), CurrencyFormatter.format(goal.targetAmount)]),
+                              tr('{0} из {1}', [CurrencyFormatter.shown(goal.currentAmount), CurrencyFormatter.shown(goal.targetAmount)]),
                               style: TextStyle(
                                 fontSize: 13,
                                 color: AppColors.textMuted,
@@ -548,7 +548,7 @@ class SavingsGoalsCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        tr('Осталось {0}', [CurrencyFormatter.format(goal.targetAmount - goal.currentAmount)]),
+                        tr('Осталось {0}', [CurrencyFormatter.shown(goal.targetAmount - goal.currentAmount)]),
                         style: TextStyle(
                           fontSize: 13,
                           color: AppColors.textMuted,

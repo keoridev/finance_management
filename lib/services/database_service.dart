@@ -327,7 +327,9 @@ class DatabaseService {
   }) async {
     final db = await database;
 
-    await db.transaction((txn) async {
+    try {
+      await db.transaction((txn) async {
+        final isKnown = identical(_savedIn, db);
       // 1. Accounts
       await txn.delete('accounts');
       final batchAcc = txn.batch();
@@ -346,44 +348,17 @@ class DatabaseService {
       await batchAcc.commit(noResult: true);
 
       // 2. Transactions
-      await txn.delete('transactions');
-      final batchTx = txn.batch();
-      for (final t in transactions) {
-        batchTx.insert('transactions', {
-          'id': t.id,
-          'title': t.title,
-          'amount': t.amount,
-          'date': t.date.millisecondsSinceEpoch,
-          'type': t.type.index,
-          'category_id': t.categoryId,
-          'account_id': t.accountId,
-          'to_account_id': t.toAccountId,
-          'note': t.note,
-          'comment': t.comment,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-      await batchTx.commit(noResult: true);
+      await _saveTransactions(txn, 'transactions', isKnown ? _savedTransactions : null, transactions);
+      _savedTransactions = transactions;
 
       // 2b. Archived Transactions
       try {
-        await txn.delete('archived_transactions');
-        final batchArchived = txn.batch();
-        for (final t in archivedTransactions) {
-          batchArchived.insert('archived_transactions', {
-            'id': t.id,
-            'title': t.title,
-            'amount': t.amount,
-            'date': t.date.millisecondsSinceEpoch,
-            'type': t.type.index,
-            'category_id': t.categoryId,
-            'account_id': t.accountId,
-            'to_account_id': t.toAccountId,
-            'note': t.note,
-            'comment': t.comment,
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
-        }
-        await batchArchived.commit(noResult: true);
-      } catch (_) {}
+        await _saveTransactions(txn, 'archived_transactions', isKnown ? _savedArchive : null, archivedTransactions);
+        _savedArchive = archivedTransactions;
+      } catch (_) {
+        _savedArchive = null;
+      }
+      _savedIn = db;
 
       // 3. Categories
       await txn.delete('categories');
@@ -490,7 +465,63 @@ class DatabaseService {
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
       await batchM.commit(noResult: true);
-    });
+      });
+    } catch (_) {
+      // Rolled back: what is in the database is no longer known.
+      _savedIn = null;
+      rethrow;
+    }
+  }
+
+  /// What the tables of [_savedIn] hold, to write only the difference.
+  Database? _savedIn;
+  List<Transaction>? _savedTransactions;
+  List<Transaction>? _savedArchive;
+
+  static Future<void> _saveTransactions(
+    DatabaseExecutor txn,
+    String table,
+    List<Transaction>? saved,
+    List<Transaction> now,
+  ) async {
+    var changed = now;
+    final batch = txn.batch();
+    final before = {for (final t in saved ?? const <Transaction>[]) t.id: t};
+    final different = {
+      for (final (i, t) in now.indexed)
+        if (!identical(before[t.id], t)) i,
+    };
+    // The table keeps milliseconds.
+    bool isSameMoment(int a, int b) =>
+        now[a].date.millisecondsSinceEpoch == now[b].date.millisecondsSinceEpoch;
+    // Rows of one moment are read in the order they were written, so a new one
+    // among them needs all of them written again.
+    bool isTied(int i) =>
+        (i > 0 && isSameMoment(i - 1, i)) || (i + 1 < now.length && isSameMoment(i, i + 1));
+    if (saved == null || different.length > 200 || different.any(isTied)) {
+      batch.delete(table);
+    } else {
+      final left = {for (final t in now) t.id};
+      for (final id in before.keys) {
+        if (!left.contains(id)) batch.delete(table, where: 'id = ?', whereArgs: [id]);
+      }
+      changed = [for (final i in different) now[i]];
+    }
+    for (final t in changed) {
+      batch.insert(table, {
+        'id': t.id,
+        'title': t.title,
+        'amount': t.amount,
+        'date': t.date.millisecondsSinceEpoch,
+        'type': t.type.index,
+        'category_id': t.categoryId,
+        'account_id': t.accountId,
+        'to_account_id': t.toAccountId,
+        'note': t.note,
+        'comment': t.comment,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
   }
 
   /// Load full state from SQLite
@@ -675,6 +706,7 @@ class DatabaseService {
 
   /// Import complete state from JSON string with validation & ACID rollback on failure
   Future<bool> importBackupJson(String jsonString) async {
+    _savedIn = null;
     try {
       final Map<String, dynamic> data = jsonDecode(jsonString);
       if (!data.containsKey('accounts') && !data.containsKey('transactions')) {
@@ -796,6 +828,7 @@ class DatabaseService {
 
   /// Completely wipe SQLite database
   Future<void> clearAll() async {
+    _savedIn = null;
     try {
       final db = await database;
       await db.transaction((txn) async {

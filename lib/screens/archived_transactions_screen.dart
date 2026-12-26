@@ -82,7 +82,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
           tr('Удалить навсегда?'),
         ),
         content: Text(
-          tr('Операция «{0}» ({1}) будет удалена навсегда.', [tx.title, CurrencyFormatter.format(tx.amount)]),
+          tr('Операция «{0}» ({1}) будет удалена навсегда.', [tx.title, CurrencyFormatter.shown(tx.amount)]),
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.4),
         ),
         actions: [
@@ -310,7 +310,7 @@ class ArchivedTransactionsScreen extends StatelessWidget {
 
                 // Amount
                 Text(
-                  '${tx.type == TransactionType.transfer ? "" : isExpense ? "−" : "+"}${CurrencyFormatter.format(tx.amount)}',
+                  '${tx.type == TransactionType.transfer ? "" : isExpense ? "−" : "+"}${CurrencyFormatter.shown(tx.amount)}',
                   style: TextStyle(
                     color: switch (tx.type) {
                       TransactionType.expense => AppColors.expense,

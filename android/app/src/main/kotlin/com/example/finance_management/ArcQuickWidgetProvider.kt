@@ -77,7 +77,7 @@ class ArcQuickWidgetProvider : AppWidgetProvider() {
                     (if (isSaved) store.string("arc_widget_btn_${i}_cat") else null) ?: button.category
 
                 views.setTextViewText(button.titleId, context.tr(title))
-                views.setTextViewText(button.amountId, formatAmount(amount))
+                views.setTextViewText(button.amountId, if (store.areSumsHidden) WidgetStore.HIDDEN_SUM else formatAmount(amount))
                 views.setOnClickPendingIntent(
                     button.rootId,
                     WidgetStore.openApp(context, 100 + i, "shortcut_dynamic:$i:$title:$amount:$category")

@@ -15,13 +15,14 @@ class WidgetStore(private val context: Context, private val today: Long = dayNum
     private val prefs: SharedPreferences =
         context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
 
-    val balance: String get() = string("arc_widget_balance_display") ?: "0 сом"
+    val balance: String get() = if (areSumsHidden) HIDDEN_SUM else string("arc_widget_balance_display") ?: "0 сом"
 
     val accountName: String get() = string("arc_widget_account_name") ?: context.tr("Общий баланс")
 
     /** The app may not have been opened today: yesterday's spending is not today's. */
     val todaySpent: String
         get() = string("arc_widget_today_spent")?.takeIf { long(KEY_DAY, today) == today }
+            ?.let { if (areSumsHidden) it.replace(Regex("\\d[\\d\\s,]*(?=\\s)"), "***") else it }
             ?: context.tr("Сегодня без трат")
 
     val streak: Int get() = long("arc_widget_winter_streak", 0L).toInt().coerceAtLeast(0)
@@ -42,6 +43,9 @@ class WidgetStore(private val context: Context, private val today: Long = dayNum
 
     /** Whether the days are left to the salary, not to the end of the month. */
     val isToSalary: Boolean get() = boolean(KEY_TO_SALARY)
+
+    /** The sums are hidden with the eye in the app. */
+    val areSumsHidden: Boolean = context.areSumsHidden()
 
     /** Counted from today's date: right also on days when the app is not opened. */
     val perDay: Long
@@ -68,6 +72,8 @@ class WidgetStore(private val context: Context, private val today: Long = dayNum
         prefs.all["flutter.$key"] as? Boolean ?: prefs.all[key] as? Boolean ?: false
 
     companion object {
+        /** As in CurrencyFormatter.shown. */
+        const val HIDDEN_SUM = "*** сом"
         const val KEY_DAY = "arc_widget_day"
         const val KEY_FREE = "arc_widget_free"
         const val KEY_UNTIL = "arc_widget_until"

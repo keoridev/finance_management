@@ -147,7 +147,7 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    CurrencyFormatter.format(
+                                    CurrencyFormatter.shown(
                                       widget.isIncome || widget.isTransfer
                                           ? widget.amount.abs()
                                           : -widget.amount.abs(),

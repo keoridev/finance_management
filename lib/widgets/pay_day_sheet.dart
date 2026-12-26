@@ -62,7 +62,7 @@ class PayDaySheet extends StatelessWidget {
             days.isEmpty
                 ? tr('Сейчас «Можно тратить в день» считается до конца месяца.')
                 : tr('До зарплаты {0} {1}, '
-                      'можно тратить по {2} в день.', [allowance.daysLeft, plural(allowance.daysLeft, tr('день'), tr('дня'), tr('дней')), CurrencyFormatter.format(allowance.perDay)]),
+                      'можно тратить по {2} в день.', [allowance.daysLeft, plural(allowance.daysLeft, tr('день'), tr('дня'), tr('дней')), CurrencyFormatter.shown(allowance.perDay)]),
             style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.textPrimary),
           ),
           if (days.isNotEmpty)

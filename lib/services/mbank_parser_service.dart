@@ -1,9 +1,12 @@
 import '../models/bank.dart';
+import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
 import 'merchant_memory_service.dart';
 
 class ParsedMBankNotification {
   final double amount;
+
+  /// A transfer when cash was taken from an ATM: the money is still there.
   final TransactionType type;
   final String title;
   final String categoryId;
@@ -101,13 +104,34 @@ class MBankParserService {
     'поступил|поступлен|perevod ot|postupil|түштү',
   );
   static final RegExp _expense = RegExp(
-    'оплат|покупк|списан|снятие|снято|перевод клиент|перевод на |перевод отправлен|вы перевели|'
+    'оплат|покупк|списан|снятие|снят[оаы]|выдач[аи] наличн|выдан[оы]? наличн|перевод клиент|перевод на |перевод отправлен|вы перевели|'
     'пополнен[а-я]* (?:баланса|телефон|мобильн|номер|о!|megacom|мегаком|beeline|билайн)|'
     'oplat|pokupk|spisan|төлөм',
   );
-  static final RegExp _topUp = RegExp('пополнен|зачислен|начислен|popoln|zachisl|толукталды|которулган');
+  static final RegExp _topUp = RegExp('пополнен|зачислен|начислен|внесен|popoln|zachisl|толукталды|которулган');
   static final RegExp _salary = RegExp(r'зарплат|заработн\S* плат|(?:^|\s)з/п|salary|аванс|avans');
   static final RegExp _transfer = RegExp('перевод|перевел|перевёл|perevod');
+
+  static final RegExp _withdrawal = RegExp(
+    r'снятие (?:наличн|средств|денег|в банкомат|в atm|через банкомат)|выдач[аи] наличн|выдан[оы]? наличн|'
+    r'снят[оаы] [^.\n]{0,40}(?:наличн|банкомат|(?<![a-z])atm(?![a-z]))|cash withdrawal|withdrawal|snyatie|'
+    r'накталай (?:алуу|алынды|берилди)|банкоматтан',
+  );
+  static final RegExp _atm = RegExp(r'снятие|банкомат|(?<![a-z])atm(?![a-z])');
+  static final RegExp _paidAtAtm = RegExp(
+    'оплат|покупк|пополнен|внесен|зачислен|перевод|комисси[яи] за |oplat|popoln|төлөм|толукта',
+  );
+  static final RegExp _isFee = RegExp(r'^[^а-яa-z]*(?:списан\S* |удержан\S* )?комисси');
+
+  /// Whether cash was taken from an ATM or a desk of the bank. Things paid at
+  /// an ATM and the fee for it are expenses.
+  static bool isCashWithdrawal(String text) {
+    final lower = text.replaceAll(_spaces, ' ').toLowerCase();
+    if (_isFee.hasMatch(lower)) return false;
+    return _withdrawal.hasMatch(lower) || _atm.hasMatch(lower) && !_paidAtAtm.hasMatch(lower);
+  }
+
+  static const String withdrawalTitle = 'Снятие наличных';
 
   /// Texts of our own notifications, which must never be imported back.
   static const List<String> _ownNotificationMarkers = [
@@ -267,6 +291,20 @@ class MBankParserService {
     final lower = text.toLowerCase();
     final isSalary = isIncome && _salary.hasMatch(lower);
     final isTransfer = _transfer.hasMatch(lower);
+    if (!isIncome && isCashWithdrawal('$text ${merchant ?? ''}')) {
+      return ParsedMBankNotification(
+        amount: amount,
+        type: TransactionType.transfer,
+        title: withdrawalTitle,
+        categoryId: TransactionCategory.transfer.id,
+        balanceAfter: balanceAfter,
+        cardLastDigits: cardDigits,
+        rawText: text,
+        timestamp: timestamp,
+        currency: currency,
+        bank: bank,
+      );
+    }
     final name = merchant ?? (isIncome ? _senderIn(text) : _merchantIn(text));
 
     final String title;

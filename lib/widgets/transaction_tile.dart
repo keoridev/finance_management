@@ -25,6 +25,7 @@ class TransactionTile extends StatelessWidget {
   final bool Function(String comment)? onCommentChanged;
   final PhotoChanged? onPhotoChanged;
   final DebtsOfFriends? onDebts;
+  final VoidCallback? onWithdrawal;
 
   /// Shows the date instead of the time, for lists not grouped by day.
   final bool showDate;
@@ -47,6 +48,7 @@ class TransactionTile extends StatelessWidget {
     this.onCommentChanged,
     this.onPhotoChanged,
     this.onDebts,
+    this.onWithdrawal,
     this.showDate = true,
     this.onJoin,
   });
@@ -162,6 +164,7 @@ class TransactionTile extends StatelessWidget {
               onCommentChanged: onCommentChanged,
               onPhotoChanged: onPhotoChanged,
               onDebts: onDebts,
+              onWithdrawal: onWithdrawal,
             );
           }
         },

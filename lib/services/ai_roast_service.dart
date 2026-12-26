@@ -246,7 +246,7 @@ class AIRoastService {
           date: now,
         );
 
-    final total = CurrencyFormatter.format(totalSpent);
+    final total = CurrencyFormatter.shown(totalSpent);
     if (totalSpent == 0) {
       return result(
         tr('Ни сома за неделю'),
@@ -261,7 +261,7 @@ class AIRoastService {
         92,
         tr('{0} на дорогу за неделю. '
             'Маршрутка едет туда же и стоит в разы меньше. Всего за неделю '
-            'ушло {1}, и заметную часть увёз таксист.', [CurrencyFormatter.format(taxiSpent), total]),
+            'ушло {1}, и заметную часть увёз таксист.', [CurrencyFormatter.shown(taxiSpent), total]),
       );
     }
     if (cafeSpent > 1200) {
@@ -270,7 +270,7 @@ class AIRoastService {
         95,
         tr('{0} в кафе за неделю. Официанты '
             'уже узнают вас по шагам, а холодильник дома — нет. Попробуйте '
-            'поужинать дома хотя бы дважды.', [CurrencyFormatter.format(cafeSpent)]),
+            'поужинать дома хотя бы дважды.', [CurrencyFormatter.shown(cafeSpent)]),
       );
     }
     if (shoppingSpent > 1500) {
@@ -279,7 +279,7 @@ class AIRoastService {
         89,
         tr('{0} на покупки за неделю. '
             'Проверьте, сколько из этого уже распаковано.'
-            '{1}', [CurrencyFormatter.format(shoppingSpent), remainingGoal > 0 ? tr(' А до цели «{0}» ещё {1}.', [dreamGoal, CurrencyFormatter.format(remainingGoal)]) : '']),
+            '{1}', [CurrencyFormatter.shown(shoppingSpent), remainingGoal > 0 ? tr(' А до цели «{0}» ещё {1}.', [dreamGoal, CurrencyFormatter.shown(remainingGoal)]) : '']),
       );
     }
     final biggest = weekExpenses.reduce((a, b) => a.amount >= b.amount ? a : b);
@@ -289,7 +289,7 @@ class AIRoastService {
         60,
         tr('За неделю ушло {0}, и больше половины забрала одна запись: '
             '«{1}», {2}. '
-            'Остальное на её фоне почти незаметно.', [total, biggest.title, CurrencyFormatter.format(biggest.amount)]),
+            'Остальное на её фоне почти незаметно.', [total, biggest.title, CurrencyFormatter.shown(biggest.amount)]),
       );
     }
     return result(

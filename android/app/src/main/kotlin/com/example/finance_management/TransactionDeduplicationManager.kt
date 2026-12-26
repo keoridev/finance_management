@@ -141,7 +141,7 @@ class TransactionDeduplicationManager private constructor(private val context: C
                 )
             } else null
 
-            val number = if (tx.amount == Math.floor(tx.amount)) "${tx.amount.toLong()}" else String.format(Locale.US, "%.2f", tx.amount)
+            val number = if (context.areSumsHidden()) "***" else if (tx.amount == Math.floor(tx.amount)) "${tx.amount.toLong()}" else String.format(Locale.US, "%.2f", tx.amount)
             val currency = if (tx.currency == "KGS") "сом" else tx.currency
             val titleText = "${if (tx.isIncome) "+" else "−"}$number $currency"
             val bodyText = listOfNotNull(tx.merchant, tx.bank).joinToString(", ").ifEmpty { context.tr("Операция записана") }

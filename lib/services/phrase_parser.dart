@@ -1,6 +1,8 @@
 import '../models/account.dart';
 import '../models/bank.dart';
+import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
+import 'mbank_parser_service.dart';
 import 'merchant_memory_service.dart';
 
 /// One record told in words: «такси 200».
@@ -24,6 +26,9 @@ class PhraseEntry {
   });
 
   bool get isIncome => type == TransactionType.income;
+
+  /// Cash taken from the card, which stays with the person.
+  bool get isWithdrawal => type == TransactionType.transfer;
 }
 
 /// Understands «кофе 150», «вчера обед 350 с Optima», «зарплата 45 000»,
@@ -59,6 +64,8 @@ abstract final class PhraseParser {
     'стипенди[а-я]*|пенси[а-я]*|продал[а-я]*|подарили|кешбэк|кэшбэк|алдым|киреше|түштү|сыйлык',
   );
   static final _cash = _words('наличны[а-я]*|наличк[а-я]*|налом|нал|накталай');
+  static final _withdrew = _words('снял[аи]?|снятие|снято|обналичил[аи]?|банкомат[а-я]*');
+  static final _putIn = _words('пополнил[аи]?|пополнение|положил[аи]?|вн[её]с(?:ла|ли)?|оплатил[аи]?|салдым');
   static final _filler = _words(
     'потратил[а-я]*|купил[а-я]*|заплатил[а-я]*|оплатил[а-я]*|отдал[а-я]*|расход|получил[а-я]*|запиши|добавь|'
     'карт[а-я]*|сч[её]т[а-я]*|сом[а-я]*|сатып алдым|төлөдүм|сарптадым|жазып кой',
@@ -145,6 +152,24 @@ abstract final class PhraseParser {
       if (!pattern.hasMatch(words)) continue;
       words = words.replaceAll(pattern, ' ');
       date = DateTime(now.year, now.month, now.day - days, now.hour, now.minute);
+    }
+
+    // «Снял 5000 в банкомате», but not «снял квартиру 15000».
+    if (_withdrew.hasMatch(words) && !_putIn.hasMatch(words)) {
+      final cards = [for (final a in accounts) if (a.type != AccountType.cash) a];
+      final (cardId, rest) = _account(words, cards);
+      final isNamed = _cash.hasMatch(rest) || _words('банкомат[а-я]*').hasMatch(rest);
+      final other = _title(rest.replaceAll(_withdrew, ' ').replaceAll(_cash, ' ').replaceAll(_income, ' '));
+      if (cards.isNotEmpty && (isNamed || other.isEmpty)) {
+        return PhraseEntry(
+          title: MBankParserService.withdrawalTitle,
+          amount: (amount * 100).round() / 100,
+          type: TransactionType.transfer,
+          categoryId: TransactionCategory.transfer.id,
+          accountId: cardId ?? cards.first.id,
+          date: date,
+        );
+      }
     }
 
     // «Зарплатная» is the name of a card, not an income.

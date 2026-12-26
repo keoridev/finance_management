@@ -133,7 +133,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  tr('{0}/мес', [CurrencyFormatter.format(monthlyTotal)]),
+                  tr('{0}/мес', [CurrencyFormatter.shown(monthlyTotal)]),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -252,7 +252,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            CurrencyFormatter.format(item.amount),
+                            CurrencyFormatter.shown(item.amount),
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
@@ -279,7 +279,7 @@ class DashboardSubscriptionsCard extends StatelessWidget {
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          tr('Подписка «{0}» оплачена: {1}', [item.title, CurrencyFormatter.format(item.amount)]),
+                                          tr('Подписка «{0}» оплачена: {1}', [item.title, CurrencyFormatter.shown(item.amount)]),
                                           style: TextStyle(color: AppColors.textPrimary, fontSize: 12),
                                         ),
                                       ),
