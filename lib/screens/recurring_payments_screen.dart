@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/recurring_payment.dart';
 import '../services/subscription_finder.dart';
+import '../services/widget_launch_service.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
@@ -56,6 +57,16 @@ class RecurringPaymentsScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
+                        SurfaceRow.toggle(
+                          icon: Icons.notifications_none_rounded,
+                          title: tr('Предупреждать за 3 дня'),
+                          subtitle: tr('В 10 утра, и хватит ли денег на карте'),
+                          value: controller.paymentWarnings.isOn,
+                          onChanged: (isOn) {
+                            if (isOn) WidgetLaunchService.requestNotificationPermission();
+                            controller.warnAboutPayments(isOn);
+                          },
+                        ),
                       ],
                       if (found.isNotEmpty) ...[
                         SectionTitle(tr('Похоже на подписки')),
@@ -161,6 +172,7 @@ class _PaymentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isActive = payment.isActive;
     final due = AppDateFormatter.formatDaysRemaining(payment.nextDueDate);
+    final outlook = controller.outlookOf(payment);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -202,6 +214,11 @@ class _PaymentRow extends StatelessWidget {
                         color: isActive && payment.daysUntilDue < 0 ? AppColors.expense : AppColors.textSecondary,
                       ),
                     ),
+                    if (isActive && payment.daysUntilDue >= 0 && payment.daysUntilDue <= 7 && outlook.isShort)
+                      Text(
+                        tr('На карте не хватает {0}', [CurrencyFormatter.shown(outlook.shortBy)]),
+                        style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.expense),
+                      ),
                   ],
                 ),
               ),

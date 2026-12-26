@@ -6,6 +6,7 @@ import '../state/appearance_settings.dart';
 import '../state/debt_book.dart';
 import '../state/finance_controller.dart';
 import 'merchant_memory_service.dart';
+import 'payment_warnings.dart';
 import 'storage_service.dart';
 
 /// What is inside a copy, to show before it replaces the records.
@@ -53,6 +54,7 @@ class BackupService extends ChangeNotifier {
   static const List<String> _settings = [
     DebtBook.storageKey,
     'arc_pay_days',
+    PaymentWarnings.isOnKey,
     'arc_ignored_subscriptions',
     'arc_told_subscriptions',
     'arc_learned_merchants_v2',

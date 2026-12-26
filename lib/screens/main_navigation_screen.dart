@@ -115,6 +115,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     WidgetLaunchService.onOpenDebts = () => WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) DebtsScreen.open(context, widget.controller);
     });
+    WidgetLaunchService.onOpenPayments = () => WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) RecurringPaymentsScreen.open(context, widget.controller);
+    });
 
     // Initialize Home Screen Widget handler for Android launcher and MBank push receiver
     WidgetLaunchService.initialize(

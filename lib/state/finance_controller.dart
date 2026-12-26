@@ -26,6 +26,7 @@ import '../services/attachment_service.dart';
 import '../services/mbank_parser_service.dart';
 import '../services/merchant_memory_service.dart';
 import '../services/nbkr_rates_service.dart';
+import '../services/payment_warnings.dart';
 import '../services/storage_service.dart';
 import '../services/subscription_finder.dart';
 import '../services/widget_launch_service.dart';
@@ -107,6 +108,7 @@ class FinanceController extends ChangeNotifier {
   bool _isLoading = false;
 
   final DebtBook debts = DebtBook();
+  final PaymentWarnings paymentWarnings = PaymentWarnings();
 
   /// What the capybara has to play. The one who shows it empties it.
   final ValueNotifier<CapybaraReaction?> reaction = ValueNotifier(null);
@@ -1988,6 +1990,7 @@ class FinanceController extends ChangeNotifier {
 
     await AttachmentService.init();
     await debts.load();
+    await paymentWarnings.load();
 
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -2021,6 +2024,7 @@ class FinanceController extends ChangeNotifier {
     } catch (_) {}
 
     _isStorageLoaded = true;
+    paymentWarnings.update(_recurringPayments, _accounts);
     notifyListeners();
 
     // If initial first boot on fresh device, persist default data
@@ -2095,11 +2099,25 @@ class FinanceController extends ChangeNotifier {
     );
   }
 
-  /// The widgets and the set reminders keep their texts, so they get new ones.
-  void languageChanged() {
+  /// The set reminders keep their texts, so they get new ones when the language
+  /// changes or the sums are hidden.
+  void renewReminders() {
     debts.setReminders();
+    if (_isStorageLoaded) paymentWarnings.update(_recurringPayments, _accounts);
+  }
+
+  void languageChanged() {
+    renewReminders();
     _saveToStorage();
   }
+
+  Future<void> warnAboutPayments(bool isOn) async {
+    await paymentWarnings.setOn(isOn);
+    notifyListeners();
+    await paymentWarnings.update(_recurringPayments, _accounts);
+  }
+
+  ChargeOutlook outlookOf(RecurringPayment payment) => ChargeOutlook.of(payment, _recurringPayments, _accounts);
 
   String get todaySpentLabel {
     final exp = todayExpense;
@@ -2554,6 +2572,7 @@ class FinanceController extends ChangeNotifier {
     }
 
     Future<void> executeSave() async {
+      paymentWarnings.update(_recurringPayments, _accounts);
       try {
         final saved = StorageService.saveAll(
           accounts: List.of(_accounts),

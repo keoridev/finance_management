@@ -19,6 +19,7 @@ class WidgetLaunchService {
   static VoidCallback? onDepositDream;
   static VoidCallback? onWorkoutPenalty;
   static VoidCallback? onOpenDebts;
+  static VoidCallback? onOpenPayments;
   static BankNotificationCallback? onBankNotification;
   static BankBalanceScrapedCallback? onBankBalanceScraped;
   static QuickShortcutCallback? onQuickShortcut;
@@ -139,6 +140,8 @@ class WidgetLaunchService {
       onWorkoutPenalty?.call();
     } else if (action == 'open_debts') {
       onOpenDebts?.call();
+    } else if (action == 'open_payments') {
+      onOpenPayments?.call();
     } else if (action != null && action.startsWith('debt_reminder:')) {
       onQuickShortcut?.call(action);
     } else if (action != null && action.startsWith('shortcut_dynamic:')) {

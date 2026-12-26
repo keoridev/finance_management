@@ -69,7 +69,7 @@ class _FinanceAppState extends State<FinanceApp> with WidgetsBindingObserver {
     if (_areSumsHidden != CurrencyFormatter.isHidden) {
       _areSumsHidden = CurrencyFormatter.isHidden;
       _controller.syncWidgets();
-      _controller.debts.setReminders();
+      _controller.renewReminders();
     }
     if (_language != AppLanguage.current) {
       _language = AppLanguage.current;

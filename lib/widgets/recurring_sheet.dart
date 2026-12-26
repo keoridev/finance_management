@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/recurring_payment.dart';
+import '../services/widget_launch_service.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
@@ -64,6 +65,8 @@ class _AddRecurringSheetState extends State<AddRecurringSheet> {
       accountId: _accountId!,
       nextDueDate: _next,
     );
+    // It is told about before the money is taken.
+    if (widget.controller.paymentWarnings.isOn) WidgetLaunchService.requestNotificationPermission();
     Navigator.of(context).pop();
   }
 
