@@ -249,8 +249,8 @@ class _StrikePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (progress <= 0) return;
-    // Drawn by hand: it climbs a little.
-    final from = Offset(0, size.height * 0.56), to = Offset(size.width, size.height * 0.44);
+    // Through the name on the left and the sum on the right.
+    final from = Offset(0, size.height * 0.35), to = Offset(size.width, size.height * 0.51);
     canvas.drawLine(
       from,
       Offset.lerp(from, to, progress)!,
