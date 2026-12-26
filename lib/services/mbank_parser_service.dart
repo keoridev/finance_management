@@ -97,7 +97,7 @@ class MBankParserService {
   );
   static final RegExp _notTheSum = RegExp('комисси|кэшбэк|кешбэк|cashback|бонус|лимит|курс');
   static final RegExp _income = RegExp(
-    r'зарплат|(?:^|\s)з/п|salary|аванс|avans|вам перев|перевод от |перевели вам|входящ|возврат|vozvrat|'
+    r'зарплат|заработн\S* плат|(?:^|\s)з/п|salary|аванс|avans|вам перев|перевод от |перевели вам|входящ|возврат|vozvrat|'
     'поступил|поступлен|perevod ot|postupil|түштү',
   );
   static final RegExp _expense = RegExp(
@@ -106,7 +106,7 @@ class MBankParserService {
     'oplat|pokupk|spisan|төлөм',
   );
   static final RegExp _topUp = RegExp('пополнен|зачислен|начислен|popoln|zachisl|толукталды|которулган');
-  static final RegExp _salary = RegExp(r'зарплат|(?:^|\s)з/п|salary|аванс|avans');
+  static final RegExp _salary = RegExp(r'зарплат|заработн\S* плат|(?:^|\s)з/п|salary|аванс|avans');
   static final RegExp _transfer = RegExp('перевод|перевел|перевёл|perevod');
 
   /// Texts of our own notifications, which must never be imported back.

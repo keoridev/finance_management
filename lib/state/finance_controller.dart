@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
 import '../models/daily_allowance.dart';
 import '../models/bank.dart';
+import '../models/bank_statement.dart';
 import '../models/category_budget.dart';
 import '../models/currency_rate.dart';
 import '../models/quick_payment_shortcut.dart';
@@ -375,6 +376,98 @@ class FinanceController extends ChangeNotifier {
     );
   }
 
+  /// The balance already includes what a statement tells about, so these never
+  /// change it: neither when recorded nor when deleted.
+  static bool _isFromStatement(Transaction tx) => tx.id.startsWith('stmt_');
+
+  /// Which [rows] of a statement of this account are written down already, by
+  /// their numbers. Every record stands for one row only.
+  Set<int> recordedRows(List<StatementRow> rows, String accountId, {double rate = 1}) {
+    int day(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
+    final known = [..._transactions, ..._archivedTransactions];
+    final pairs = <(int, int, int)>[];
+    for (final (i, row) in rows.indexed) {
+      final amount = row.amount * rate;
+      for (final (j, tx) in known.indexed) {
+        if ((tx.amount - amount).abs() > (rate == 1 ? 0.005 : amount * 0.02)) continue;
+        final isTransfer = tx.type == TransactionType.transfer;
+        final isSameAccount = (isTransfer && row.isIncome ? tx.toAccountId : tx.accountId) == accountId;
+        if (isTransfer ? !isSameAccount : tx.type != row.type) continue;
+        // Banks write a payment down up to three days after it was made.
+        final late = day(row.date) - day(tx.date);
+        if (late < -1 || late > 3) continue;
+        // Written down by hand, perhaps to another account.
+        if (!isSameAccount && late != 0) continue;
+        pairs.add((late.abs() * 2 + (isSameAccount ? 0 : 1), i, j));
+      }
+    }
+    pairs.sort((a, b) => a.$1.compareTo(b.$1));
+    final found = <int>{};
+    final used = <int>{};
+    for (final (_, i, j) in pairs) {
+      if (found.contains(i) || used.contains(j)) continue;
+      found.add(i);
+      used.add(j);
+    }
+    return found;
+  }
+
+  /// The official rate, 1 for som, null when it is not known.
+  double? rateOf(String currency) => currency == 'KGS'
+      ? 1
+      : _currencyRates.where((r) => r.code == currency).firstOrNull?.officialRate;
+
+  /// Writes the operations down and returns their ids. A new [balance] is set
+  /// only when the statement is fresh.
+  List<String> importStatement(
+    List<StatementRow> rows, {
+    required String accountId,
+    String currency = 'KGS',
+    double? balance,
+  }) {
+    final rate = rateOf(currency);
+    if (rate == null || rows.isEmpty) return const [];
+    final ids = <String>[];
+    // The oldest first: of two at one moment the last inserted stands higher.
+    for (final row in rows.reversed) {
+      final id = 'stmt_${newTransactionId()}';
+      ids.add(id);
+      _insertTransaction(
+        Transaction(
+          id: id,
+          title: row.title,
+          amount: (row.amount * rate * 100).roundToDouble() / 100,
+          date: row.date,
+          type: row.type,
+          categoryId: _resolveCategoryId(row.categoryId, row.type),
+          accountId: accountId,
+          note: [
+            if (currency != 'KGS')
+              '${CurrencyFormatter.format(row.amount, currency: currency)} по курсу НБКР',
+            'Выписка банка: ${row.text}',
+          ].join('. '),
+        ),
+      );
+    }
+    if (balance != null) getAccountById(accountId)?.balance = balance * rate;
+    _statementChanged();
+    return ids;
+  }
+
+  /// Takes [importStatement] back.
+  void undoStatement(List<String> ids, {required String accountId, required double balance}) {
+    final gone = ids.toSet();
+    _transactions.removeWhere((t) => gone.contains(t.id));
+    getAccountById(accountId)?.balance = balance;
+    _statementChanged();
+  }
+
+  void _statementChanged() {
+    invalidateCapybaraHealthCache();
+    _saveToStorage();
+    notifyListeners();
+  }
+
   double get periodCashFlow => periodIncome - periodExpense;
 
   TransactionCategory? getCategoryById(String id) {
@@ -643,6 +736,7 @@ class FinanceController extends ChangeNotifier {
   /// Applies [delta] som of [tx] to its accounts: a positive value repeats the
   /// transaction, a negative one takes it back.
   void _shiftBalances(Transaction tx, double delta) {
+    if (_isFromStatement(tx)) return;
     final from = getAccountById(tx.accountId);
     switch (tx.type) {
       case TransactionType.income:
@@ -828,7 +922,7 @@ class FinanceController extends ChangeNotifier {
       accIndex = 0; // fallback if account was removed
     }
 
-    if (accIndex != -1) {
+    if (accIndex != -1 && !_isFromStatement(tx)) {
       if (tx.type == TransactionType.expense) {
         _accounts[accIndex].balance -= tx.amount;
       } else if (tx.type == TransactionType.income) {

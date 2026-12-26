@@ -18,6 +18,8 @@
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		96312B8F5527F716A25849A7 /* ScreenReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBD1E6D933CF1F031B135A2B /* ScreenReader.swift */; };
+		A1F0C0DE00000000000000B1 /* FilePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0C0DE00000000000000B2 /* FilePicker.swift */; };
+		A1F0C0DE00000000000000A1 /* PdfReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0C0DE00000000000000A2 /* PdfReader.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
@@ -91,6 +93,8 @@
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BBD1E6D933CF1F031B135A2B /* ScreenReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenReader.swift; sourceTree = "<group>"; };
+		A1F0C0DE00000000000000B2 /* FilePicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FilePicker.swift; sourceTree = "<group>"; };
+		A1F0C0DE00000000000000A2 /* PdfReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PdfReader.swift; sourceTree = "<group>"; };
 		C87AA2DFAD959E934782351A /* RecordIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecordIntents.swift; sourceTree = "<group>"; };
 		E301BF2C7D616CB8E60C46DB /* PaymentActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentActivity.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -179,6 +183,8 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				938F256AD8275E33A9071052 /* BankText.swift */,
 				BBD1E6D933CF1F031B135A2B /* ScreenReader.swift */,
+				A1F0C0DE00000000000000B2 /* FilePicker.swift */,
+				A1F0C0DE00000000000000A2 /* PdfReader.swift */,
 				0D934AC2D6736386E3D22400 /* PendingRecords.swift */,
 				C87AA2DFAD959E934782351A /* RecordIntents.swift */,
 			);
@@ -380,6 +386,8 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				BCF01F3C50909E9CFD609440 /* BankText.swift in Sources */,
 				96312B8F5527F716A25849A7 /* ScreenReader.swift in Sources */,
+				A1F0C0DE00000000000000B1 /* FilePicker.swift in Sources */,
+				A1F0C0DE00000000000000A1 /* PdfReader.swift in Sources */,
 				6543A283351628B00A9EA3B7 /* PendingRecords.swift in Sources */,
 				2A23FB3FF900E9EAFBB6D00C /* RecordIntents.swift in Sources */,
 				EEB185731372FBAC4EF7654F /* PaymentActivity.swift in Sources */,

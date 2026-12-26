@@ -16,7 +16,6 @@ import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
-import '../widgets/shared_reading_sheet.dart';
 import '../widgets/add_transaction_modal.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/ios_push_banner.dart';
@@ -24,6 +23,7 @@ import '../widgets/workout_penalty_modal.dart';
 import 'analytics_screen.dart';
 import 'dashboard_screen.dart';
 import 'profile_screen.dart';
+import 'statement_screen.dart';
 import 'transactions_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
@@ -200,26 +200,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     });
   }
 
-  /// Shows what was found in a receipt or a screenshot shared into the app.
+  /// Shows what was found in a receipt, a screenshot or a statement shared into
+  /// the app.
   Future<void> _openShared() async {
     try {
       if (!await WidgetLaunchService.hasShared() || !mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Читаю чек…'), duration: Duration(seconds: 30)),
-      );
-      try {
-        final reading = await WidgetLaunchService.readShared();
-        messenger.hideCurrentSnackBar();
-        if (reading != null && mounted) {
-          SharedReadingSheet.show(context, widget.controller, reading);
-        }
-      } catch (_) {
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Не получилось прочитать. Попробуйте скриншот чека.')),
-        );
-      }
+      await StatementScreen.read(context, widget.controller, WidgetLaunchService.readShared);
     } catch (_) {}
   }
 

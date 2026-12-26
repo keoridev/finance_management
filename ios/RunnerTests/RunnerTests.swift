@@ -96,6 +96,38 @@ final class BankTextTests: XCTestCase {
     }
   }
 
+  /// A table of a statement: every word with its place, the top left is zero.
+  func testWordsOfAPdf() throws {
+    let bounds = CGRect(x: 0, y: 0, width: 595, height: 842)
+    let data = UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+      for page in 0..<2 {
+        context.beginPage()
+        func draw(_ text: String, _ x: CGFloat, _ y: CGFloat) {
+          text.draw(at: CGPoint(x: x, y: y), withAttributes: [.font: UIFont.systemFont(ofSize: 10)])
+        }
+        draw("Дата", 40, 100)
+        draw("Расход", 400, 100)
+        draw("05.12.2026", 40, 130)
+        draw("Кафе Фаиза", 150, 130)
+        draw("1 250,50", 400, 130)
+        draw("0\(page + 6).12.2026", 40, 160)
+        draw("Такси", 150, 160)
+        draw("187,00", 400, 160)
+      }
+    }
+    let words = try PdfReader.words(in: data)
+    XCTAssertEqual(words.filter { $0.page == 1 }.count, 11, "\(words.map(\.text))")
+    XCTAssertEqual(words.filter { $0.page == 2 }.count, 11)
+    for (text, x, y) in [("Расход", 400.0, 100.0), ("Фаиза", 178.0, 130.0), ("187,00", 400.0, 160.0)] {
+      let word = try XCTUnwrap(words.first { $0.text == text }, text)
+      XCTAssertEqual(word.box.minX, x, accuracy: 6, text)
+      XCTAssertEqual(word.box.minY, y, accuracy: 6, text)
+    }
+    let map = try PdfReader.describe(data)["words"] as? [String: Any]
+    XCTAssertEqual((map?["boxes"] as? [Double])?.count, 22 * 5)
+    XCTAssertThrowsError(try PdfReader.words(in: Data("text".utf8)))
+  }
+
   private func picture(isDark: Bool) -> Data {
     let size = CGSize(width: 390, height: 600)
     let ink: UIColor = isDark ? .white : .black

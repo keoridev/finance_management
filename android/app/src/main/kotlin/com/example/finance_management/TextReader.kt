@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.googlecode.tesseract.android.TessBaseAPI
@@ -22,26 +23,70 @@ object TextReader {
     private const val LANGUAGES = "rus+eng"
     private const val MAX_SIDE = 2400
 
+    /** Recognition takes seconds for every page. */
+    private const val MAX_SCANNED_PAGES = 12
+
+    /** From pixels of the drawn page to something like points. */
+    private const val SCAN_SCALE = 0.35f
+
     fun read(context: Context, file: File): String {
-        val pictures = if (isPdf(file)) pagesOf(file) else listOf(decode(file))
+        val pictures = if (isPdf(file)) pagesOf(file) else sequenceOf(decode(file))
+        return recognise(context, pictures) { utF8Text.orEmpty() }.joinToString("\n")
+    }
+
+    /** The words of a scanned statement with their places on the page. */
+    fun words(context: Context, file: File): List<PlacedWord> =
+        recognise(context, pagesOf(file, MAX_SCANNED_PAGES)) { wordsOf() }
+            .flatMapIndexed { page, words ->
+                words.map { (text, box) ->
+                    PlacedWord(
+                        page + 1, box.left * SCAN_SCALE, box.top * SCAN_SCALE,
+                        box.width() * SCAN_SCALE, box.height() * SCAN_SCALE, text
+                    )
+                }
+            }
+
+    private fun TessBaseAPI.wordsOf(): List<Pair<String, Rect>> {
+        // The iterator exists only after recognition.
+        utF8Text
+        val iterator = resultIterator ?: return emptyList()
+        val level = TessBaseAPI.PageIteratorLevel.RIL_WORD
+        val words = mutableListOf<Pair<String, Rect>>()
+        try {
+            iterator.begin()
+            do {
+                val text = iterator.getUTF8Text(level)?.trim().orEmpty()
+                // The height of the whole line: letters are of different height.
+                val line = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
+                val word = iterator.getBoundingRect(level)
+                if (text.isNotEmpty()) words.add(text to Rect(word.left, line.top, word.right, line.bottom))
+            } while (iterator.next(level))
+        } finally {
+            iterator.delete()
+        }
+        return words
+    }
+
+    private fun <T> recognise(context: Context, pictures: Sequence<Bitmap>, read: TessBaseAPI.() -> T): List<T> {
         val tesseract = TessBaseAPI()
         try {
             check(tesseract.init(prepareModels(context), LANGUAGES)) { "no language data" }
             // One block: a label and its value stay in one line.
             tesseract.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK
-            return pictures.joinToString("\n") { picture ->
+            return pictures.map { picture ->
                 val prepared = prepare(picture)
                 tesseract.setImage(prepared)
-                val text = tesseract.utF8Text.orEmpty()
+                val result = tesseract.read()
                 prepared.recycle()
-                text
-            }
+                picture.recycle()
+                result
+            }.toList()
         } finally {
             tesseract.recycle()
         }
     }
 
-    private fun isPdf(file: File): Boolean = file.inputStream().use {
+    fun isPdf(file: File): Boolean = file.inputStream().use {
         val head = ByteArray(4)
         it.read(head) == 4 && String(head) == "%PDF"
     }
@@ -72,12 +117,12 @@ object TextReader {
             ?: error("not a picture")
     }
 
-    /** A receipt is a page or two. */
-    private fun pagesOf(file: File): List<Bitmap> {
+    /** One page in the memory at a time. A receipt is a page or two. */
+    private fun pagesOf(file: File, limit: Int = 2): Sequence<Bitmap> = sequence {
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
             PdfRenderer(descriptor).use { pdf ->
-                return (0 until minOf(pdf.pageCount, 2)).map { index ->
-                    pdf.openPage(index).use { page ->
+                for (index in 0 until minOf(pdf.pageCount, limit)) {
+                    val bitmap = pdf.openPage(index).use { page ->
                         val scale = 1600f / page.width
                         val height = minOf((page.height * scale).toInt(), MAX_SIDE * 2)
                         val bitmap = Bitmap.createBitmap(1600, height, Bitmap.Config.ARGB_8888)
@@ -85,6 +130,7 @@ object TextReader {
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         bitmap
                     }
+                    yield(bitmap)
                 }
             }
         }
@@ -125,7 +171,7 @@ object TextReader {
         Canvas(result).apply {
             drawColor(Color.WHITE)
             val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(grey) }
-            drawBitmap(source, null, android.graphics.Rect(0, 0, width, height), paint)
+            drawBitmap(source, null, Rect(0, 0, width, height), paint)
         }
         return result
     }

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import java.io.File
 
 /**
  * Takes what another app shares, without any permission: copies the file while
@@ -30,22 +29,8 @@ class ShareActivity : Activity() {
         val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
         if (uri != null) {
             val type = intent.type ?: contentResolver.getType(uri) ?: return false
-            val folder = File(cacheDir, "shared").apply { mkdirs() }
-            folder.listFiles()?.forEach { it.delete() }
-            val file = File(folder, if (type == "application/pdf") "shared.pdf" else "shared.img")
-            var size = 0L
-            contentResolver.openInputStream(uri)?.use { input ->
-                file.outputStream().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        size += read
-                        if (size > MAX_BYTES) return false
-                        output.write(buffer, 0, read)
-                    }
-                }
-            } ?: return false
+            val name = if (type == "application/pdf") "shared.pdf" else "shared.img"
+            val file = FileAccess.copyToCache(this, uri, name) ?: return false
             open.putExtra(EXTRA_FILE, file.absolutePath)
             return true
         }
@@ -60,6 +45,5 @@ class ShareActivity : Activity() {
     companion object {
         const val EXTRA_FILE = "arc_shared_file"
         const val EXTRA_TEXT = "arc_shared_text"
-        private const val MAX_BYTES = 20L * 1024 * 1024
     }
 }

@@ -18,6 +18,7 @@ import UserNotifications
       name: "com.example.finance_management/widget",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     channel.setMethodCallHandler(answer)
+    SharedFile.onArrival = { channel.invokeMethod("onShared", arguments: nil) }
   }
 
   /// The part of the Android channel that makes sense on an iPhone. The app
@@ -37,9 +38,22 @@ import UserNotifications
       PendingRecords.clearBalances()
       result(true)
     case "hasShared":
-      result(PendingRecords.hasReview)
+      result(PendingRecords.hasReview || SharedFile.data != nil)
     case "readShared":
-      result(PendingRecords.takeReview())
+      if let data = SharedFile.remove() {
+        read(data, result)
+      } else {
+        result(PendingRecords.takeReview())
+      }
+    case "pickStatement":
+      guard #available(iOS 14.0, *) else { return result(FlutterMethodNotImplemented) }
+      FilePicker.open([.pdf]) { url in
+        guard let url else { return result(nil) }
+        guard let data = try? Data(contentsOf: url) else {
+          return result(FlutterError(code: "read_failed", message: nil, details: nil))
+        }
+        self.read(data, result)
+      }
     case "requestNotificationPermission":
       UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
         DispatchQueue.main.async { result(ok) }
@@ -48,6 +62,21 @@ import UserNotifications
       UIApplication.shared.open(URL(string: "shortcuts://")!) { result($0) }
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// A long statement takes a while, so it is read away from the screen.
+  private func read(_ data: Data, _ result: @escaping FlutterResult) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      let answer: Any
+      do {
+        answer = try PdfReader.describe(data)
+      } catch {
+        let isLocked = (error as? PdfReader.Failure) == .locked
+        answer = FlutterError(
+          code: "read_failed", message: isLocked ? "locked" : "unreadable", details: nil)
+      }
+      DispatchQueue.main.async { result(answer) }
     }
   }
 }

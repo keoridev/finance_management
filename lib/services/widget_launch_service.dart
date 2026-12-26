@@ -58,6 +58,11 @@ class WidgetLaunchService {
   static Future<Map<String, dynamic>?> readShared() async =>
       _channel.invokeMapMethod<String, dynamic>('readShared');
 
+  /// Lets the person pick a PDF and reads it like [readShared]. Null when
+  /// nothing was picked.
+  static Future<Map<String, dynamic>?> pickStatement() async =>
+      _channel.invokeMapMethod<String, dynamic>('pickStatement');
+
   /// Initialize channel listener for home screen widget clicks and bank notifications
   static Future<void> initialize({
     required QuickActionCallback onAddTransaction,

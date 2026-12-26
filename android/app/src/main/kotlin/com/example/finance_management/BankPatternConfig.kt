@@ -108,7 +108,7 @@ object BankPatternConfig {
 
     private val ACTION = Regex(
         "оплат|оплачен|покупк|списан|перевод|перевел|перевёл|пополнен|зачислен|поступ|снятие|снято|возврат|" +
-            "зарплат|төлөм|которул|толукталды|түштү|oplat|pokupk|spisan|perevod|popoln|zachisl|purchase|payment|paid"
+            "зарплат|заработн|төлөм|которул|толукталды|түштү|oplat|pokupk|spisan|perevod|popoln|zachisl|purchase|payment|paid"
     )
     private val SECRET_CODE = Regex(
         "код подтвержд|код для|код:|кодуңуз|одноразов|никому не (?:сообщ|говор|показ)|смс-код|sms-код|otp|parol|пароль|verification code"
@@ -167,7 +167,7 @@ object BankPatternConfig {
     }
 
     private val INCOME = Regex(
-        "зарплат|(?:^|\\s)з/п|salary|аванс|вам перев|перевод от |перевели вам|входящ|возврат|vozvrat|" +
+        "зарплат|заработн|(?:^|\\s)з/п|salary|аванс|вам перев|перевод от |перевели вам|входящ|возврат|vozvrat|" +
             "поступил|поступлен|perevod ot|postupil|түштү"
     )
     private val EXPENSE = Regex(

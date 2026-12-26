@@ -37,6 +37,7 @@ class MainActivity : FlutterActivity() {
     private var methodChannel: MethodChannel? = null
     private var isDartReady: Boolean = false
     private var bankReceiver: BroadcastReceiver? = null
+    private val files = FileAccess(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -97,6 +98,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    @Deprecated("The only way a FlutterActivity gets the picked file")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!files.onResult(requestCode, resultCode, data)) super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
@@ -121,6 +127,15 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** A PDF comes with its words as well: it may be a statement of a bank. */
+    private fun describe(context: Context, file: java.io.File): Map<String, Any?> {
+        if (!TextReader.isPdf(file)) return ShareReading.describe(TextReader.read(context, file))
+        var words = PdfWords.read(context, file)
+        // A scan, or letters without their codes.
+        if (words.none { word -> word.text.any(Char::isDigit) }) words = TextReader.words(context, file)
+        return ShareReading.describe(PdfWords.textOf(words)) + ("words" to PdfWords.describe(words))
+    }
+
     /** Recognition takes seconds, so it runs away from the screen. */
     private fun readShared(result: MethodChannel.Result) {
         val path = sharedFile
@@ -133,7 +148,9 @@ class MainActivity : FlutterActivity() {
             var reading: Map<String, Any?>? = null
             var error: String? = null
             try {
-                reading = ShareReading.describe(text ?: TextReader.read(context, java.io.File(path!!)))
+                reading = if (text != null) ShareReading.describe(text) else describe(context, java.io.File(path!!))
+            } catch (_: LockedPdfException) {
+                error = "locked"
             } catch (e: Throwable) {
                 // A missing library and a lack of memory are errors, not exceptions.
                 error = e.message ?: e.javaClass.simpleName
@@ -178,6 +195,20 @@ class MainActivity : FlutterActivity() {
                 }
                 "readShared" -> {
                     readShared(result)
+                }
+                "pickStatement" -> {
+                    files.open(arrayOf("application/pdf")) { uri ->
+                        sharedFile = try {
+                            uri?.let { FileAccess.copyToCache(this, it, "shared.pdf")?.absolutePath }
+                        } catch (_: Exception) {
+                            null
+                        }
+                        when {
+                            uri == null -> result.success(null)
+                            sharedFile == null -> result.error("read_failed", "too big", null)
+                            else -> readShared(result)
+                        }
+                    }
                 }
                 "getInitialQuickAction" -> {
                     val action = pendingQuickAction

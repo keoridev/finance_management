@@ -107,6 +107,9 @@ class AppDateFormatter {
     return DateFormat('d MMMM', 'ru_RU').format(date);
   }
 
+  /// «5 дек.» without «Сегодня»: for lists of an old period.
+  static String formatDay(DateTime date) => DateFormat('d MMM', 'ru_RU').format(date);
+
   static String formatFullDate(DateTime date) {
     return DateFormat('d MMMM y', 'ru_RU').format(date);
   }

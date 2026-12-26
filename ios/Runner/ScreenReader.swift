@@ -6,6 +6,32 @@ import Vision
 @available(iOS 15.0, *)
 enum ScreenReader {
   static func lines(in data: Data) throws -> [TextLine] {
+    rows(
+      try recognise(data).compactMap { found in
+        found.topCandidates(1).first.map { ($0.string, found.boundingBox) }
+      })
+  }
+
+  /// Every word with its place: a part of the picture, zero is at the bottom.
+  static func words(in data: Data) throws -> [(String, CGRect)] {
+    try recognise(data).flatMap { found -> [(String, CGRect)] in
+      guard let line = found.topCandidates(1).first else { return [] }
+      let text = line.string
+      return text.split(separator: " ").compactMap { word in
+        let range = word.startIndex..<word.endIndex
+        guard let box = try? line.boundingBox(for: range)?.boundingBox else { return nil }
+        // The height of the line: the letters themselves are of different height.
+        return (
+          String(word),
+          CGRect(
+            x: box.minX, y: found.boundingBox.minY, width: box.width,
+            height: found.boundingBox.height)
+        )
+      }
+    }
+  }
+
+  private static func recognise(_ data: Data) throws -> [VNRecognizedTextObservation] {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     request.usesLanguageCorrection = false
@@ -13,11 +39,7 @@ enum ScreenReader {
     let known = (try? request.supportedRecognitionLanguages()) ?? []
     request.recognitionLanguages = wanted.filter(known.contains)
     try VNImageRequestHandler(data: data, options: [:]).perform([request])
-
-    let words = (request.results ?? []).compactMap { found -> (String, CGRect)? in
-      found.topCandidates(1).first.map { ($0.string, found.boundingBox) }
-    }
-    return rows(words)
+    return request.results ?? []
   }
 
   /// A label on the left and its value on the right become one line, top down.

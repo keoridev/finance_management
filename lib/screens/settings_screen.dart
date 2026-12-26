@@ -20,6 +20,7 @@ import '../widgets/widget_installation_guide_modal.dart';
 import 'mbank_sync_screen.dart';
 import 'recurring_payments_screen.dart';
 import 'splash_screen.dart';
+import 'statement_screen.dart';
 import 'appearance_screen.dart';
 import 'archived_transactions_screen.dart';
 import '../services/storage_service.dart';
@@ -133,6 +134,12 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         );
                       },
+                    ),
+                    SurfaceRow(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Загрузить выписку банка',
+                      subtitle: 'Все операции из PDF сразу',
+                      onTap: () => StatementScreen.pick(context, controller),
                     ),
                     SurfaceRow(
                       icon: Icons.sync_alt_rounded,
