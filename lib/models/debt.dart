@@ -36,6 +36,9 @@ class Debt {
   final String note;
   final List<DebtPayment> payments;
 
+  /// The operation the money was given or taken with, if there is one.
+  final String? transactionId;
+
   const Debt({
     required this.id,
     required this.person,
@@ -45,6 +48,7 @@ class Debt {
     this.due,
     this.note = '',
     this.payments = const [],
+    this.transactionId,
   });
 
   double get paid => payments.fold(0, (sum, p) => sum + p.amount);
@@ -71,6 +75,7 @@ class Debt {
     due: due == null ? this.due : due(),
     note: note ?? this.note,
     payments: payments ?? this.payments,
+    transactionId: transactionId,
   );
 
   Map<String, dynamic> toMap() => {
@@ -82,6 +87,7 @@ class Debt {
     if (due != null) 'due': due!.toIso8601String(),
     'note': note,
     'payments': [for (final p in payments) p.toMap()],
+    if (transactionId != null) 'transactionId': transactionId,
   };
 
   factory Debt.fromMap(Map<String, dynamic> map) => Debt(
@@ -96,5 +102,6 @@ class Debt {
       for (final p in map['payments'] as List? ?? const [])
         DebtPayment.fromMap(Map<String, dynamic>.from(p as Map)),
     ],
+    transactionId: map['transactionId'] as String?,
   );
 }

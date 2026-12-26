@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/account.dart';
+import '../models/debt.dart';
 import '../models/transaction.dart';
 import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
@@ -33,6 +34,12 @@ class ReceiptDetailModal extends StatefulWidget {
   /// Says that the expense was cash taken from an ATM. Null when it cannot be.
   final VoidCallback? onWithdrawal;
 
+  /// The debts this operation has begun or paid.
+  final List<Debt> debts;
+
+  /// Makes a debt of the operation, or opens the one that is there.
+  final void Function(Debt? debt)? onDebt;
+
   const ReceiptDetailModal({
     super.key,
     required this.transaction,
@@ -46,6 +53,8 @@ class ReceiptDetailModal extends StatefulWidget {
     this.onPhotoChanged,
     this.onDebts,
     this.onWithdrawal,
+    this.debts = const [],
+    this.onDebt,
   });
 
   static Future<void> show(
@@ -61,6 +70,8 @@ class ReceiptDetailModal extends StatefulWidget {
     PhotoChanged? onPhotoChanged,
     DebtsOfFriends? onDebts,
     VoidCallback? onWithdrawal,
+    List<Debt> debts = const [],
+    void Function(Debt? debt)? onDebt,
   }) {
     HapticFeedback.mediumImpact();
     return showModalBottomSheet(
@@ -79,6 +90,8 @@ class ReceiptDetailModal extends StatefulWidget {
         onPhotoChanged: onPhotoChanged,
         onDebts: onDebts,
         onWithdrawal: onWithdrawal,
+        debts: debts,
+        onDebt: onDebt,
       ),
     );
   }
@@ -462,22 +475,41 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
         ),
       ],
     );
-    if (_isEditing || _transaction.type != TransactionType.expense) return buttons;
+    if (_isEditing || _transaction.type == TransactionType.transfer) return buttons;
+    final isExpense = _transaction.type == TransactionType.expense;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         buttons,
         const SizedBox(height: 4),
-        TextButton.icon(
-          onPressed: () => SplitBillSheet.show(
-            context,
-            _transaction.title,
-            _transaction.amount,
-            onDebts: widget.onDebts,
+        if (widget.onDebt case final onDebt?)
+          for (final debt in widget.debts.isEmpty ? <Debt?>[null] : widget.debts)
+            TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).pop();
+                onDebt(debt);
+              },
+              icon: const Icon(Icons.handshake_outlined, size: 20),
+              label: Text(
+                debt != null
+                    ? (debt.isOpen ? tr('Долг: {0}', [debt.person]) : tr('Долг закрыт: {0}', [debt.person]))
+                    : isExpense
+                    ? tr('Это долг, мне вернут')
+                    : tr('Это долг, мне возвращать'),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        if (isExpense)
+          TextButton.icon(
+            onPressed: () => SplitBillSheet.show(
+              context,
+              _transaction.title,
+              _transaction.amount,
+              onDebts: widget.onDebts,
+            ),
+            icon: const Icon(Icons.group_outlined, size: 20),
+            label: Text(tr('Разделить с друзьями')),
           ),
-          icon: const Icon(Icons.group_outlined, size: 20),
-          label: Text(tr('Разделить с друзьями')),
-        ),
         if (widget.onWithdrawal != null)
           TextButton.icon(
             onPressed: () {

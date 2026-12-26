@@ -1,8 +1,13 @@
+import 'package:finance_management/models/debt.dart';
 import 'package:finance_management/models/transaction_type.dart';
+import 'package:finance_management/screens/main_navigation_screen.dart';
 import 'package:finance_management/services/database_service.dart';
 import 'package:finance_management/state/debt_book.dart';
 import 'package:finance_management/state/finance_controller.dart';
 import 'package:finance_management/widgets/debt_sheets.dart';
+import 'package:finance_management/widgets/transaction_group.dart';
+import 'package:finance_management/widgets/transaction_tile.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -119,5 +124,121 @@ void main() {
     expect(next.all.single.person, 'Айбек');
     expect(next.all.single.left, 23.33);
     expect(next.all.single.due, DateTime(2030, 1, 5));
+  });
+
+  test('конец месяца, а в последний день уже следующего', () {
+    expect(DebtBook.endOfMonth(DateTime(2026, 12, 26)), DateTime(2026, 12, 31));
+    expect(DebtBook.endOfMonth(DateTime(2026, 12, 31)), DateTime(2027, 1, 31));
+    expect(DebtBook.endOfMonth(DateTime(2027, 1, 31)), DateTime(2027, 2, 28));
+  });
+
+  for (final isIncome in [false, true]) {
+    testWidgets('из операции получается долг, ${isIncome ? 'мой' : 'мне'}', (t) async {
+      t.view.physicalSize = const Size(390, 1400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      c.addTransaction(
+        title: 'Перевод: Айбек Б.',
+        amount: 780,
+        date: DateTime.now(),
+        type: isIncome ? TransactionType.income : TransactionType.expense,
+        categoryId: isIncome ? 'cat_other_income' : 'cat_other_expense',
+        accountId: 'acc_mbank',
+      );
+      final balance = c.getAccountById('acc_mbank')!.balance;
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: c,
+              builder: (_, _) => TransactionGroup(controller: c, transactions: c.transactions.toList()),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('Перевод: Айбек Б.'));
+      await t.pumpAndSettle();
+      await t.tap(find.text(isIncome ? 'Это долг, мне возвращать' : 'Это долг, мне вернут'));
+      await t.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Айбек Б.'), findsOneWidget);
+      calls.clear();
+      await t.tap(find.text('Записать'));
+      await t.pumpAndSettle();
+
+      final debt = c.debts.all.single;
+      expect((debt.person, debt.amount, debt.isMine), ('Айбек Б.', 780, isIncome));
+      expect(debt.due, DebtBook.endOfMonth(DateTime.now()));
+      // Нового движения денег нет, есть напоминание и пометка на операции.
+      expect((c.transactions.length, c.getAccountById('acc_mbank')!.balance), (1, balance));
+      final reminder = calls.singleWhere((x) => x.method == 'scheduleAt').arguments as Map;
+      expect(DateTime.fromMillisecondsSinceEpoch(reminder['at'] as int), DebtBook.reminderAt(debt.due!));
+      expect(calls.any((x) => x.method == 'requestNotificationPermission'), isTrue);
+      expect(find.text('Долг: Айбек Б.'), findsOneWidget);
+      expect(Debt.fromMap(debt.toMap()).transactionId, c.transactions.single.id);
+
+      // Второй раз та же операция открывает этот долг.
+      await t.tap(find.text('Перевод: Айбек Б.'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Это долг'), findsNothing);
+      await t.tap(find.widgetWithText(TextButton, 'Долг: Айбек Б.'));
+      await t.pumpAndSettle();
+      expect(find.text(isIncome ? 'Деньги возвращены' : 'Деньги вернули'), findsOneWidget);
+      await t.tapAt(const Offset(10, 10));
+      await t.pumpAndSettle();
+
+      // Деньги вернулись переводом, долг закрылся сам.
+      transfer('Айбек Б.', 780, isIncome: !isIncome);
+      await t.pumpAndSettle();
+      expect(c.debts.all.single.isOpen, isFalse);
+      expect(find.text('Долг закрыт: Айбек Б.'), findsNWidgets(2));
+      await t.pump(const Duration(seconds: 6));
+    });
+  }
+
+  testWidgets('пометка видна на главной и в истории сразу', (t) async {
+    t.view.physicalSize = const Size(400, 3000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.example.finance_management/widget'),
+      (call) async => call.method.startsWith('has') || call.method.startsWith('is') ? true : null,
+    );
+    await t.runAsync(c.loadFromStorage);
+    c.addTransaction(
+      title: 'Перевод: Айбек Б.',
+      amount: 780,
+      date: DateTime.now(),
+      type: TransactionType.expense,
+      categoryId: 'cat_other_expense',
+      accountId: c.accounts.first.id,
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await t.pumpWidget(MaterialApp(home: MainNavigationScreen(controller: c)));
+    await settle();
+    await t.tap(find.widgetWithText(TransactionTile, 'Перевод: Айбек Б.'));
+    await settle();
+    await t.tap(find.text('Это долг, мне вернут'));
+    await settle();
+    await t.tap(find.text('Записать').last);
+    await settle();
+    expect(find.text('Долг: Айбек Б.'), findsOneWidget);
+
+    // Плашка уходит сама и освобождает меню.
+    expect(find.byType(SnackBar), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await settle();
+    }
+    expect(find.byType(SnackBar), findsNothing);
+    await t.tap(find.text('Операции').last);
+    await settle();
+    expect(find.text('История операций').hitTestable(), findsOneWidget);
+    expect(find.text('Долг: Айбек Б.').hitTestable(), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 6));
   });
 }

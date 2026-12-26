@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/debt.dart';
+import '../models/transaction.dart';
+import '../models/transaction_type.dart';
 import '../services/widget_launch_service.dart';
+import '../state/debt_book.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
@@ -55,27 +58,52 @@ class AddDebtSheet extends StatefulWidget {
   final FinanceController controller;
   final Debt? debt;
 
-  const AddDebtSheet({super.key, required this.controller, this.debt});
+  /// The operation the new debt is about. Its money is written down already.
+  final Transaction? transaction;
 
-  static Future<void> show(BuildContext context, FinanceController controller, {Debt? debt}) =>
-      SheetFrame.show<void>(
-        context,
-        title: debt == null ? tr('Новый долг') : tr('Изменить долг'),
-        child: AddDebtSheet(controller: controller, debt: debt),
-      );
+  const AddDebtSheet({super.key, required this.controller, this.debt, this.transaction});
+
+  /// Gives back the new debt, null when nothing was added.
+  static Future<Debt?> show(
+    BuildContext context,
+    FinanceController controller, {
+    Debt? debt,
+    Transaction? transaction,
+  }) => SheetFrame.show<Debt>(
+    context,
+    title: debt != null
+        ? tr('Изменить долг')
+        : transaction == null
+        ? tr('Новый долг')
+        : transaction.type == TransactionType.income
+        ? tr('Мой долг')
+        : tr('Мне должны'),
+    child: AddDebtSheet(controller: controller, debt: debt, transaction: transaction),
+  );
 
   @override
   State<AddDebtSheet> createState() => _AddDebtSheetState();
 }
 
 class _AddDebtSheetState extends State<AddDebtSheet> {
-  late final _person = TextEditingController(text: widget.debt?.person);
+  Transaction? get _tx => widget.transaction;
+  late final _person = TextEditingController(text: widget.debt?.person ?? _nameIn(_tx?.title));
   late final _amount = TextEditingController(
-    text: widget.debt == null ? '' : _plain(widget.debt!.amount),
+    text: switch (widget.debt?.amount ?? _tx?.amount) {
+      null => '',
+      final sum => _plain(sum),
+    },
   );
-  late final _note = TextEditingController(text: widget.debt?.note);
-  late bool _isMine = widget.debt?.isMine ?? false;
-  late DateTime? _due = widget.debt?.due;
+  late final _note = TextEditingController(
+    text: widget.debt?.note ?? (_nameIn(_tx?.title) != null ? null : _tx?.title),
+  );
+  late bool _isMine = widget.debt?.isMine ?? _tx?.type == TransactionType.income;
+  late DateTime? _due = widget.debt?.due ?? (_tx == null ? null : DebtBook.endOfMonth(DateTime.now()));
+
+  /// «Айбек Б.» of «Перевод: Айбек Б.», the way the banks write it.
+  static String? _nameIn(String? title) => title == null
+      ? null
+      : RegExp(r'^перевод[^:]*:\s*(\p{L}{2}.*)$', unicode: true, caseSensitive: false).firstMatch(title)?[1]?.trim();
   String? _accountId;
 
   @override
@@ -108,8 +136,21 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
     final amount = _sumIn(_amount)!;
     HapticFeedback.mediumImpact();
     final debt = widget.debt;
-    if (debt == null) {
-      widget.controller.addDebt(
+    Debt? added;
+    if (_tx case final tx?) {
+      // The end of the month is there from the start, so nobody was asked yet.
+      if (_due != null) WidgetLaunchService.requestNotificationPermission();
+      added = widget.controller.debts.add(
+        person: _person.text,
+        amount: amount,
+        isMine: _isMine,
+        due: _due,
+        note: _note.text,
+        date: tx.date,
+        transactionId: tx.id,
+      );
+    } else if (debt == null) {
+      added = widget.controller.addDebt(
         person: _person.text,
         amount: amount,
         isMine: _isMine,
@@ -127,7 +168,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
         ),
       );
     }
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(added);
   }
 
   @override
@@ -135,11 +176,14 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
     final now = DateTime.now();
     final week = DateTime(now.year, now.month, now.day + 7);
     final month = DateTime(now.year, now.month + 1, now.day);
+    final end = DebtBook.endOfMonth(now);
     final due = _due;
+    final isOther = due != null && due != week && due != month && due != end;
+    final people = _person.text.isEmpty ? widget.controller.debts.people.take(5).toList() : const <String>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.debt == null)
+        if (widget.debt == null && _tx == null)
           Wrap(
             spacing: 8,
             children: [
@@ -169,6 +213,18 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
             hintText: _isMine ? tr('Кому, как в переводах банка') : tr('Кто, как в переводах банка'),
           ),
         ),
+        if (people.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final name in people)
+                  ActionChip(label: Text(name), onPressed: () => setState(() => _person.text = name)),
+              ],
+            ),
+          ),
         const SizedBox(height: 10),
         TextField(
           controller: _note,
@@ -181,18 +237,27 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
           runSpacing: 4,
           children: [
             ChoiceChip(label: Text(tr('Без срока')), selected: due == null, onSelected: (_) => _setDue(null)),
-            ChoiceChip(label: Text(tr('Через неделю')), selected: due == week, onSelected: (_) => _setDue(week)),
-            ChoiceChip(label: Text(tr('Через месяц')), selected: due == month, onSelected: (_) => _setDue(month)),
+            ChoiceChip(label: Text(tr('В конце месяца')), selected: due == end, onSelected: (_) => _setDue(end)),
+            ChoiceChip(label: Text(tr('Через неделю')), selected: due == week && due != end, onSelected: (_) => _setDue(week)),
+            ChoiceChip(label: Text(tr('Через месяц')), selected: due == month && due != end, onSelected: (_) => _setDue(month)),
             ChoiceChip(
               label: Text(
-                due == null || due == week || due == month ? tr('Другой день') : AppDateFormatter.formatDay(due),
+                isOther ? AppDateFormatter.formatDay(due) : tr('Другой день'),
               ),
-              selected: due != null && due != week && due != month,
+              selected: isOther,
               onSelected: (_) => _pickDue(),
             ),
           ],
         ),
-        if (widget.debt == null) ...[
+        if (due != null && DebtBook.reminderAt(due).isAfter(now))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              tr('Напоминание придёт {0} в 10:00.', [AppDateFormatter.formatDayMonth(due)]),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+          ),
+        if (widget.debt == null && _tx == null) ...[
           _label(_isMine ? tr('На какой счёт пришли деньги') : tr('С какого счёта ушли деньги')),
           _AccountChoice(
             controller: widget.controller,
@@ -267,6 +332,7 @@ class _DebtSheetState extends State<DebtSheet> {
     Navigator.of(context).pop();
     messenger.showSnackBar(
       SnackBar(
+        persist: false,
         content: Text(tr('Долг удалён: {0}', [debt.person])),
         action: SnackBarAction(label: tr('Вернуть'), onPressed: () => widget.controller.debts.restore(debt)),
       ),

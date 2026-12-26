@@ -137,6 +137,7 @@ class _PhraseSheetState extends State<PhraseSheet> {
     Navigator.of(context).pop();
     messenger.showSnackBar(
       SnackBar(
+        persist: false,
         content: Text(
           _entries.length == 1
               ? tr('Записано: {0}, {1}', [tr(_entries.single.title), CurrencyFormatter.format(_entries.single.amount)])

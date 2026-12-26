@@ -32,6 +32,25 @@ class DebtBook extends ChangeNotifier {
 
   double total({required bool isMine}) => open(isMine: isMine).fold(0, (sum, d) => sum + d.left);
 
+  /// The debts one operation has begun or paid; several when a bill was split.
+  List<Debt> ofTransaction(String id) => [
+    for (final d in _debts)
+      if (d.transactionId == id || d.payments.any((p) => p.transactionId == id)) d,
+  ];
+
+  /// At ten in the morning of the day to give back.
+  static DateTime reminderAt(DateTime due) => DateTime(due.year, due.month, due.day, 10);
+
+  /// The people of the debts, the latest first.
+  List<String> get people => {for (final d in _debts) d.person}.toList();
+
+  /// The last day of the month. When it is here already there is no time to
+  /// remind, so it is the end of the next one.
+  static DateTime endOfMonth(DateTime now) {
+    final end = DateTime(now.year, now.month + 1, 0);
+    return now.day == end.day ? DateTime(now.year, now.month + 2, 0) : end;
+  }
+
   Debt? byId(int id) => _debts.where((d) => d.id == id).firstOrNull;
 
   Future<void> load() async {
@@ -55,6 +74,7 @@ class DebtBook extends ChangeNotifier {
     DateTime? due,
     String note = '',
     DateTime? date,
+    String? transactionId,
   }) {
     final debt = Debt(
       id: _debts.fold(_firstId, (last, d) => math.max(last, d.id)) + 1,
@@ -64,6 +84,7 @@ class DebtBook extends ChangeNotifier {
       date: date ?? DateTime.now(),
       due: due,
       note: note.trim(),
+      transactionId: transactionId,
     );
     _debts.insert(0, debt);
     _remind(debt);
@@ -180,12 +201,11 @@ class DebtBook extends ChangeNotifier {
     return next.startsWith(names[1][0]);
   }
 
-  /// At ten in the morning of the day.
   void _remind(Debt debt) {
     WidgetLaunchService.cancelScheduledNotification(debt.id);
     final due = debt.due;
     if (due == null || !debt.isOpen) return;
-    final at = DateTime(due.year, due.month, due.day, 10);
+    final at = reminderAt(due);
     if (!at.isAfter(DateTime.now())) return;
     final sum = CurrencyFormatter.shown(debt.left);
     WidgetLaunchService.scheduleAt(

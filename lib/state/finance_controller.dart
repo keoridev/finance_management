@@ -840,8 +840,9 @@ class FinanceController extends ChangeNotifier {
     String note = '',
     String? accountId,
   }) {
-    final debt = debts.add(person: person, amount: amount, isMine: isMine, due: due, note: note);
-    if (accountId != null) _addDebtMoney(debt, amount, accountId);
+    final id = accountId == null ? null : newTransactionId();
+    final debt = debts.add(person: person, amount: amount, isMine: isMine, due: due, note: note, transactionId: id);
+    if (accountId != null) _addDebtMoney(debt, amount, accountId, id: id);
     return debt;
   }
 

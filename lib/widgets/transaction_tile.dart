@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/account.dart';
+import '../models/debt.dart';
 import '../models/transaction.dart';
 import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
@@ -27,6 +28,12 @@ class TransactionTile extends StatelessWidget {
   final DebtsOfFriends? onDebts;
   final VoidCallback? onWithdrawal;
 
+  /// The debts this operation has begun or paid.
+  final List<Debt> debts;
+
+  /// Makes a debt of the operation, or opens the one that is there.
+  final void Function(Debt? debt)? onDebt;
+
   /// Shows the date instead of the time, for lists not grouped by day.
   final bool showDate;
 
@@ -49,6 +56,8 @@ class TransactionTile extends StatelessWidget {
     this.onPhotoChanged,
     this.onDebts,
     this.onWithdrawal,
+    this.debts = const [],
+    this.onDebt,
     this.showDate = true,
     this.onJoin,
   });
@@ -165,6 +174,8 @@ class TransactionTile extends StatelessWidget {
               onPhotoChanged: onPhotoChanged,
               onDebts: onDebts,
               onWithdrawal: onWithdrawal,
+              debts: debts,
+              onDebt: onDebt,
             );
           }
         },
@@ -219,6 +230,22 @@ class TransactionTile extends StatelessWidget {
                               color: AppColors.secondaryText,
                             ),
                           ),
+                        ),
+                      ),
+                    if (debts.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          debts.any((d) => d.isOpen)
+                              ? tr('Долг: {0}', [debts.where((d) => d.isOpen).map((d) => d.person).join(', ')])
+                              : tr('Долг закрыт: {0}', [debts.map((d) => d.person).join(', ')]),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: debts.any((d) => d.isOpen) ? AppColors.secondaryText : AppColors.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     if (transaction.comment case final comment?)

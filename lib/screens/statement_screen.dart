@@ -173,6 +173,7 @@ class _StatementScreenState extends State<StatementScreen> {
     Navigator.of(context).pop();
     messenger.showSnackBar(
       SnackBar(
+        persist: false,
         content: Text(tr('Записано: {0}', [_count(ids.length)])),
         duration: const Duration(seconds: 8),
         action: SnackBarAction(
