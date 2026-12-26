@@ -207,7 +207,7 @@ class _PaymentRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       isActive ? '${payment.frequency.label}, ${due.toLowerCase()}' : tr('Не учитывается'),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
