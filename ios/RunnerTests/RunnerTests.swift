@@ -128,6 +128,14 @@ final class BankTextTests: XCTestCase {
     XCTAssertThrowsError(try PdfReader.words(in: Data("text".utf8)))
   }
 
+  func testOldCopiesOfOursOnlyAreRemoved() {
+    let names = [
+      "arc-finance-2026-12-01-0900.json", "arc-finance-2026-12-03-0900.json", "photo.jpg",
+      "arc-finance-2026-12-02-0900.json", "arc-finance-2026-11-01.json",
+    ]
+    XCTAssertEqual(BackupFolder.surplus(names, keep: 2), ["arc-finance-2026-12-01-0900.json"])
+  }
+
   private func picture(isDark: Bool) -> Data {
     let size = CGSize(width: 390, height: 600)
     let ink: UIColor = isDark ? .white : .black

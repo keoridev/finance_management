@@ -54,6 +54,45 @@ import UserNotifications
         }
         self.read(data, result)
       }
+    case "saveFile":
+      guard #available(iOS 14.0, *) else { return result(FlutterMethodNotImplemented) }
+      let arguments = call.arguments as? [String: Any] ?? [:]
+      let file = FileManager.default.temporaryDirectory
+        .appendingPathComponent(arguments["name"] as? String ?? "arc-finance.json")
+      do {
+        try Data((arguments["text"] as? String ?? "").utf8).write(to: file, options: .atomic)
+      } catch {
+        return result(false)
+      }
+      FilePicker.export(file) { url in
+        try? FileManager.default.removeItem(at: file)
+        result(url == nil ? nil : true)
+      }
+    case "pickTextFile":
+      guard #available(iOS 14.0, *) else { return result(FlutterMethodNotImplemented) }
+      FilePicker.open([.json, .plainText]) { url in
+        guard let url else { return result(nil) }
+        result((try? String(contentsOf: url, encoding: .utf8)) ?? "")
+      }
+    case "pickBackupFolder":
+      guard #available(iOS 14.0, *) else { return result(FlutterMethodNotImplemented) }
+      FilePicker.openFolder { url in
+        guard let url else { return result(nil) }
+        do {
+          result(try BackupFolder.remember(url))
+        } catch {
+          result(FlutterError(code: "file_failed", message: error.localizedDescription, details: nil))
+        }
+      }
+    case "writeBackup":
+      let arguments = call.arguments as? [String: Any] ?? [:]
+      let name = arguments["name"] as? String ?? ""
+      let text = arguments["text"] as? String ?? ""
+      let keep = arguments["keep"] as? Int ?? 5
+      DispatchQueue.global(qos: .utility).async {
+        let isDone = (try? BackupFolder.write(name, text, keep: keep)) ?? false
+        DispatchQueue.main.async { result(isDone) }
+      }
     case "requestNotificationPermission":
       UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
         DispatchQueue.main.async { result(ok) }

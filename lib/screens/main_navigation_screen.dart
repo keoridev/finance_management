@@ -9,6 +9,7 @@ import '../models/quick_payment_shortcut.dart';
 import '../models/debt.dart';
 import '../models/transaction_type.dart';
 import '../models/workout_penalty.dart';
+import '../services/backup_service.dart';
 import '../services/clipboard_parser_service.dart';
 import '../services/geoshame_service.dart';
 import '../services/mbank_parser_service.dart';
@@ -24,6 +25,7 @@ import '../widgets/workout_penalty_modal.dart';
 import 'analytics_screen.dart';
 import 'dashboard_screen.dart';
 import 'debts_screen.dart';
+import 'recurring_payments_screen.dart';
 import 'profile_screen.dart';
 import 'statement_screen.dart';
 import 'transactions_screen.dart';
@@ -193,7 +195,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
     // Process any background MBank notifications, scraped balances, and clipboard expenses
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkAndImportPendingBankNotifications();
+      _importAndBackUp();
       _checkAndImportPendingScrapedBalances();
       _openShared();
       _clipboardTimer = Timer(const Duration(milliseconds: 150), () {
@@ -406,7 +408,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (!mounted) return;
     if (!_wasStorageLoaded && widget.controller.isStorageLoaded) {
       _wasStorageLoaded = true;
-      _checkAndImportPendingBankNotifications();
+      _importAndBackUp();
       _checkAndImportPendingScrapedBalances();
     }
 
@@ -462,7 +464,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _checkAndImportPendingBankNotifications();
+      _importAndBackUp();
       _checkAndImportPendingScrapedBalances();
       // Android tells about it itself.
       if (defaultTargetPlatform == TargetPlatform.iOS) _openShared();
@@ -547,6 +549,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       title: debt.isOpen ? 'Часть долга вернулась: ${debt.person}' : 'Долг закрыт: ${debt.person}',
       body: debt.isOpen ? '$sign$amount, осталось ${CurrencyFormatter.format(debt.left)}' : '$sign$amount',
       actionLabel: 'К долгам',
+      tab: 3,
       onAction: () => DebtsScreen.open(context, widget.controller),
     );
   }
@@ -686,11 +689,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     );
   }
 
+  /// What the bank has sent meanwhile goes to the copy too.
+  Future<void> _importAndBackUp() async {
+    await _checkAndImportPendingBankNotifications();
+    await BackupService.instance.runIfDue(widget.controller);
+  }
+
   Future<void> _checkAndImportPendingBankNotifications() async {
     // Loading the storage would erase what is recorded before it.
     if (!widget.controller.isStorageLoaded) return;
     final rawPending = await WidgetLaunchService.getPendingBankNotifications();
-    if (rawPending.isEmpty || rawPending == '[]') return;
+    if (rawPending.isEmpty || rawPending == '[]') return _tellAboutSubscription();
     await WidgetLaunchService.clearPendingBankNotifications();
 
     List<dynamic> events;
@@ -728,6 +737,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         ].join(', '),
       );
     }
+  }
+
+  /// Once for every subscription that is noticed.
+  void _tellAboutSubscription() {
+    final found = widget.controller.takeNewSubscription();
+    if (found == null || !mounted) return;
+    _showBankBanner(
+      title: 'Похоже на подписку: ${found.title}',
+      body: '${CurrencyFormatter.format(found.amount)} списывают каждый месяц',
+      actionLabel: 'Смотреть',
+      tab: 3,
+      onAction: () => RecurringPaymentsScreen.open(context, widget.controller),
+    );
   }
 
   /// The balance of one account, read from the screen of the bank.

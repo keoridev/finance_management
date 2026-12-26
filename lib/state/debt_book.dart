@@ -41,6 +41,7 @@ class DebtBook extends ChangeNotifier {
           Debt.fromMap(Map<String, dynamic>.from(map as Map)),
       ];
     } catch (e) {
+      _debts = [];
       debugPrint('[DebtBook] Debts are not readable: $e');
     }
     notifyListeners();
@@ -91,10 +92,16 @@ class DebtBook extends ChangeNotifier {
     _changed();
   }
 
-  void clear() {
+  void setReminders() => _debts.forEach(_remind);
+
+  void forgetReminders() {
     for (final debt in _debts) {
       WidgetLaunchService.cancelScheduledNotification(debt.id);
     }
+  }
+
+  void clear() {
+    forgetReminders();
     _debts = [];
     _changed();
   }

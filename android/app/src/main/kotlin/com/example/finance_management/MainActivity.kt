@@ -136,6 +136,16 @@ class MainActivity : FlutterActivity() {
         return ShareReading.describe(PdfWords.textOf(words)) + ("words" to PdfWords.describe(words))
     }
 
+    /** A folder may be in a cloud, so files are written away from the screen. */
+    private fun away(result: MethodChannel.Result, work: () -> Any?) {
+        Thread {
+            val answer = runCatching(work)
+            runOnUiThread {
+                answer.fold({ result.success(it) }, { result.error("file_failed", it.message, null) })
+            }
+        }.start()
+    }
+
     /** Recognition takes seconds, so it runs away from the screen. */
     private fun readShared(result: MethodChannel.Result) {
         val path = sharedFile
@@ -209,6 +219,34 @@ class MainActivity : FlutterActivity() {
                             else -> readShared(result)
                         }
                     }
+                }
+                "saveFile" -> {
+                    files.create(call.argument<String>("name") ?: "arc-finance.json") { uri ->
+                        if (uri == null) return@create result.success(null)
+                        away(result) {
+                            BackupFolder.writeText(this, uri, call.argument<String>("text").orEmpty())
+                            true
+                        }
+                    }
+                }
+                "pickTextFile" -> {
+                    // Some file managers do not know the type of a .json.
+                    files.open(arrayOf("*/*")) { uri ->
+                        if (uri == null) return@open result.success(null)
+                        away(result) { FileAccess.copyToCache(this, uri, "backup.json")?.readText() ?: "" }
+                    }
+                }
+                "pickBackupFolder" -> {
+                    files.openFolder { uri ->
+                        if (uri == null) return@openFolder result.success(null)
+                        away(result) { BackupFolder.remember(this, uri) }
+                    }
+                }
+                "writeBackup" -> {
+                    val name = call.argument<String>("name").orEmpty()
+                    val text = call.argument<String>("text").orEmpty()
+                    val keep = call.argument<Int>("keep") ?: 5
+                    away(result) { BackupFolder.write(this, name, text, keep) }
                 }
                 "getInitialQuickAction" -> {
                     val action = pendingQuickAction

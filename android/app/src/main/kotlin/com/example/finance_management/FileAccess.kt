@@ -23,6 +23,24 @@ class FileAccess(private val activity: Activity) {
         then
     )
 
+    /** Asks where to put a new file called [name]. */
+    fun create(name: String, then: (Uri?) -> Unit) = start(
+        Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(BackupFolder.TYPE)
+            .putExtra(Intent.EXTRA_TITLE, name),
+        then
+    )
+
+    /** Asks for a folder the app may write to from now on. */
+    fun openFolder(then: (Uri?) -> Unit) = start(
+        Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+        ),
+        then
+    )
+
     private fun start(intent: Intent, then: (Uri?) -> Unit) {
         // The answer to the previous window, if it never came.
         onPicked?.invoke(null)

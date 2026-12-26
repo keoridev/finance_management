@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/splash_screen.dart';
+import 'services/backup_service.dart';
 import 'services/merchant_memory_service.dart';
 import 'services/widget_launch_service.dart';
 import 'state/appearance_settings.dart';
@@ -13,6 +14,7 @@ void main() async {
 
   await MerchantMemoryService.init();
   await AppearanceSettings.instance.load();
+  await BackupService.instance.load();
   final controller = FinanceController();
   await controller.loadFromStorage();
 

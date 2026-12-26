@@ -20,11 +20,12 @@ import '../widgets/ios_home_widget_preview.dart';
 import '../widgets/widget_installation_guide_modal.dart';
 import 'mbank_sync_screen.dart';
 import 'recurring_payments_screen.dart';
+import 'backup_screen.dart';
 import 'splash_screen.dart';
 import 'statement_screen.dart';
 import 'appearance_screen.dart';
 import 'archived_transactions_screen.dart';
-import '../services/storage_service.dart';
+import '../services/backup_service.dart';
 import '../services/ai_roast_service.dart';
 import '../services/widget_launch_service.dart';
 
@@ -232,17 +233,14 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 SurfaceList(
                   children: [
-                    SurfaceRow(
-                      icon: Icons.cloud_download_rounded,
-                      title: 'Создать резервную копию',
-                      subtitle: 'Счета и история копируются в буфер обмена',
-                      onTap: () => _showExportBackupModal(context),
-                    ),
-                    SurfaceRow(
-                      icon: Icons.settings_backup_restore_rounded,
-                      title: 'Восстановить из резервной копии',
-                      subtitle: 'Вставить копию из буфера обмена',
-                      onTap: () => _showImportBackupModal(context),
+                    ListenableBuilder(
+                      listenable: BackupService.instance,
+                      builder: (context, _) => SurfaceRow(
+                        icon: Icons.save_outlined,
+                        title: 'Резервная копия',
+                        subtitle: BackupScreen.when(BackupService.instance.last),
+                        onTap: () => BackupScreen.open(context, controller),
+                      ),
                     ),
                     SurfaceRow(
                       icon: Icons.inventory_2_rounded,
@@ -826,306 +824,6 @@ class SettingsScreen extends StatelessWidget {
               foregroundColor: AppColors.onTone,
             ),
             child: const Text('Сбросить'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showExportBackupModal(BuildContext context) async {
-    HapticFeedback.mediumImpact();
-    final backupJson = await StorageService.exportBackup();
-    await Clipboard.setData(ClipboardData(text: backupJson));
-
-    if (!context.mounted) return;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: AppColors.surfaceSubtle,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: AppColors.iosGreen.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(Icons.check_circle_rounded, color: AppColors.iosGreen, size: 26),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Резервная копия создана',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Скопирована в буфер обмена',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.iosGreen,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'В копии счета, операции с комментариями и серия, но без фото. Сохраните её там, где не потеряется: в заметках или в «Избранном» Telegram.',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _buildStatChip(Icons.account_balance_rounded, 'Счетов: ${controller.accounts.length}'),
-                _buildStatChip(Icons.receipt_long_rounded, 'Операций: ${controller.transactions.length}'),
-                _buildStatChip(Icons.ac_unit_rounded, streakLabel(controller.noSpendStreak)),
-                _buildStatChip(Icons.storage_rounded, 'SQLite WAL v2'),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      Clipboard.setData(ClipboardData(text: backupJson));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Скопировано'),
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                    },
-                    icon: Icon(Icons.copy_rounded, size: 16, color: AppColors.textPrimary),
-                    label: Text('Скопировать', style: TextStyle(color: AppColors.textPrimary)),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.2)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      elevation: 0,
-                    ),
-                    child: const Text('Готово', style: TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showImportBackupModal(BuildContext context) {
-    HapticFeedback.mediumImpact();
-    final textController = TextEditingController();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Восстановление',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () async {
-                      HapticFeedback.lightImpact();
-                      final data = await Clipboard.getData(Clipboard.kTextPlain);
-                      if (data?.text != null && data!.text!.isNotEmpty) {
-                        textController.text = data.text!;
-                      }
-                    },
-                    icon: Icon(Icons.paste_rounded, size: 15, color: AppColors.iosBlue),
-                    label: Text(
-                      'Вставить из буфера',
-                      style: TextStyle(fontSize: 12.5, color: AppColors.iosBlue, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Вставьте текст резервной копии. Текущие записи заменятся данными из неё.',
-                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.35),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: textController,
-                maxLines: 5,
-                style: TextStyle(fontSize: 12, color: AppColors.textPrimary, fontFamily: 'monospace'),
-                decoration: InputDecoration(
-                  hintText: '{\n  "version": "2.4.0",\n  "transactions": [...]\n}',
-                  hintStyle: TextStyle(color: AppColors.textPrimary.withValues(alpha: 0.25)),
-                  filled: true,
-                  fillColor: AppColors.surfaceElevated,
-                  contentPadding: const EdgeInsets.all(12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.1)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.1)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppColors.iosBlue, width: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () async {
-                  final text = textController.text.trim();
-                  if (text.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Вставьте текст резервной копии в поле'),
-                      ),
-                    );
-                    return;
-                  }
-
-                  HapticFeedback.heavyImpact();
-                  final success = await StorageService.importBackup(text);
-                  if (success) {
-                    await controller.loadFromStorage();
-                    if (context.mounted) {
-                      Navigator.of(ctx).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Данные восстановлены'),
-                        ),
-                      );
-                    }
-                  } else {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Это не похоже на резервную копию. Проверьте, что текст вставлен целиком.'),
-                        ),
-                      );
-                    }
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.income,
-                  foregroundColor: AppColors.onTone,
-                  minimumSize: const Size(double.infinity, 48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  elevation: 0,
-                ),
-                child: const Text(
-                  'Восстановить данные',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatChip(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: AppColors.accentText),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
           ),
         ],
       ),
