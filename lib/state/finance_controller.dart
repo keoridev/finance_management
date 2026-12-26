@@ -1558,6 +1558,7 @@ class FinanceController extends ChangeNotifier {
     required Color color,
     double? balance,
     CardBackground? background,
+    String? photo,
   }) {
     final index = _accounts.indexWhere((a) => a.id == id);
     if (index == -1) return;
@@ -1568,6 +1569,12 @@ class FinanceController extends ChangeNotifier {
       balance: balance,
       background: background,
     );
+    final photoId = _accounts[index].photoId;
+    if (photo != null && background == CardBackground.photo) {
+      setTransactionPhoto(photoId, photo);
+    } else if (background != null && background != CardBackground.photo) {
+      AttachmentService.remove(photoId);
+    }
     _saveToStorage();
     notifyListeners();
   }
@@ -2374,6 +2381,7 @@ class FinanceController extends ChangeNotifier {
     final index = _accounts.indexWhere((a) => a.id == id);
     if (index == -1 || _accounts.length == 1) return false;
     final removed = _accounts.removeAt(index);
+    AttachmentService.remove(removed.photoId);
     final bank = Bank.of(removed.bankName);
     if (bank != null) {
       _hiddenAccounts.add('${bank.name}|${removed.lastDigits ?? ''}');

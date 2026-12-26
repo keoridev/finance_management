@@ -1,10 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:finance_management/models/account.dart';
+import 'package:finance_management/models/card_background.dart';
+import 'package:finance_management/models/goal_picture.dart';
 import 'package:finance_management/models/transaction_type.dart';
 import 'package:finance_management/services/attachment_service.dart';
 import 'package:finance_management/services/database_service.dart';
 import 'package:finance_management/services/storage_service.dart';
 import 'package:finance_management/state/finance_controller.dart';
+import 'package:finance_management/widgets/account_card.dart';
+import 'package:finance_management/widgets/edit_account_modal.dart';
 import 'package:finance_management/widgets/transaction_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +105,65 @@ void main() {
     await controller.setTransactionPhoto('a', null);
     expect(controller.photoOf('a'), isNull);
     expect(files.listSync(), isEmpty);
+  });
+
+  test('the background of a card and the picture of a goal survive a restart', () async {
+    Account card() => controller.accounts.first;
+    final files = Directory('${temp.path}/attachments');
+    void change(CardBackground background, {String? photo}) => controller.editAccount(
+      card().id,
+      name: 'Моя',
+      lastDigits: '',
+      color: Colors.teal,
+      background: background,
+      photo: photo,
+    );
+
+    expect(card().background, CardBackground.horns);
+    controller.editSavingsGoal(
+      controller.savingsGoals.first.id,
+      title: 'На мечту',
+      targetAmount: 100,
+      picture: GoalPicture.car,
+    );
+    change(CardBackground.photo, photo: photo('own').path);
+    await pumpEventQueue();
+    await restart();
+    expect(card().background, CardBackground.photo);
+    expect(File(AttachmentService.pathOf(card().photoId)!).existsSync(), isTrue);
+    expect(controller.savingsGoals.first.picture, GoalPicture.car);
+
+    // Another edit does not lose the photo, a pattern takes its place.
+    change(CardBackground.photo);
+    await pumpEventQueue();
+    expect(AttachmentService.pathOf(card().photoId), isNotNull);
+    change(CardBackground.waves);
+    await pumpEventQueue();
+    await restart();
+    expect(card().background, CardBackground.waves);
+    expect(files.listSync(), isEmpty);
+  });
+
+  testWidgets('a pattern is chosen in the form of the account', (tester) async {
+    tester.view.physicalSize = const Size(390, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: EditAccountForm(controller: controller, account: controller.accounts.first),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Тундук'));
+    await tester.pump();
+    expect(tester.widget<AccountCard>(find.byType(AccountCard)).account.background, CardBackground.tunduk);
+    expect(controller.accounts.first.background, CardBackground.horns, reason: 'ещё не сохранено');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.accounts.first.background, CardBackground.tunduk);
   });
 
   test('a database of the previous version keeps its transactions', () async {

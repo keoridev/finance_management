@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/account.dart';
-import '../theme/app_colors.dart';
+import '../services/attachment_service.dart';
 import 'animated_currency_text.dart';
-import 'felt_ornament.dart';
+import 'card_background_view.dart';
 import '../l10n/tr.dart';
 
 /// A bank card in the colour of the account. Tapping it shows only its money;
@@ -16,6 +16,9 @@ class AccountCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
 
+  /// A photo that is picked but not saved yet.
+  final String? photoPath;
+
   const AccountCard({
     super.key,
     required this.account,
@@ -23,6 +26,7 @@ class AccountCard extends StatelessWidget {
     this.isDimmed = false,
     this.onTap,
     this.onEdit,
+    this.photoPath,
   });
 
   static String _typeName(AccountType type) => switch (type) {
@@ -35,10 +39,9 @@ class AccountCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = account.color;
-    final ink = color.computeLuminance() > 0.22 ? AppColors.onHoney : Colors.white;
-    final hsl = HSLColor.fromColor(color);
-    final ornament = hsl.withLightness((hsl.lightness - 0.13).clamp(0.0, 1.0)).toColor();
-    final digits = account.lastDigits;
+    final photo = photoPath ?? AttachmentService.pathOf(account.photoId);
+    final ink = CardBackgroundView.inkOn(color, account.background, photo);
+    final digits = account.lastDigits?.isEmpty ?? true ? null : account.lastDigits;
     final hasOwnName = account.name != account.bankName &&
         account.name != '${account.bankName} ${digits ?? ''}'.trim();
     final duration = MediaQuery.disableAnimationsOf(context)
@@ -64,7 +67,7 @@ class AccountCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ExcludeSemantics(child: CustomPaint(painter: _ShyrdakPainter(ornament, ink))),
+                  CardBackgroundView(background: account.background, color: color, photoPath: photo),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 8, 14),
                     child: Column(
@@ -88,11 +91,14 @@ class AccountCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            IconButton(
-                              onPressed: onEdit,
-                              tooltip: tr('Изменить счёт {0}', [account.name]),
-                              icon: Icon(Icons.edit_outlined, size: 20, color: ink),
-                            ),
+                            if (onEdit != null)
+                              IconButton(
+                                onPressed: onEdit,
+                                tooltip: tr('Изменить счёт {0}', [account.name]),
+                                icon: Icon(Icons.edit_outlined, size: 20, color: ink),
+                              )
+                            else
+                              const SizedBox(height: 48),
                           ],
                         ),
                         const Spacer(),
@@ -146,53 +152,6 @@ class AccountCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Ram's horns sewn on the card the way they are on a shyrdak rug: a shape in
-/// a darker felt with a light stitch along it.
-class _ShyrdakPainter extends CustomPainter {
-  final Color felt;
-  final Color stitch;
-
-  const _ShyrdakPainter(this.felt, this.stitch);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final h = size.height;
-    final base = Offset(size.width - h * 0.20, h * 1.04);
-    final radius = h * 0.24;
-    final center = Offset(h * 0.27, -h * 0.60);
-    final horn = spiralPath(
-      center: center,
-      radius: radius,
-      turns: 1.4,
-      from: Path()
-        ..moveTo(0, 0)
-        ..quadraticBezierTo(0, -h * 0.42, center.dx - radius, center.dy),
-    );
-    final wide = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..color = felt
-      ..strokeWidth = h * 0.085;
-    final thin = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..color = stitch.withValues(alpha: 0.28)
-      ..strokeWidth = 1.2;
-    for (final side in const [-1.0, 1.0]) {
-      canvas.save();
-      canvas.translate(base.dx, base.dy);
-      canvas.scale(side, 1);
-      canvas.drawPath(horn, wide);
-      canvas.drawPath(horn, thin);
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ShyrdakPainter old) => old.felt != felt || old.stitch != stitch;
 }
 
 /// The contact chip of a bank card.
