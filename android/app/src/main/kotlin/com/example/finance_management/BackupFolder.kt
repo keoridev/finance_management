@@ -71,10 +71,12 @@ object BackupFolder {
     fun surplus(copies: List<Pair<String, String>>, keep: Int): List<Pair<String, String>> =
         copies.sortedByDescending { it.first }.drop(keep.coerceAtLeast(1))
 
-    fun writeText(context: Context, file: Uri, text: String) {
+    fun writeText(context: Context, file: Uri, text: String) = write(context, file, text.toByteArray())
+
+    fun write(context: Context, file: Uri, bytes: ByteArray) {
         // «wt» cuts off the tail of a longer file that is written over.
         val output = context.contentResolver.openOutputStream(file, "wt")
             ?: throw java.io.IOException("No stream for the file")
-        output.use { it.write(text.toByteArray()) }
+        output.use { it.write(bytes) }
     }
 }

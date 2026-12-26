@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/daily_allowance.dart';
+import '../models/money_forecast.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import 'forecast_section.dart';
 import 'surface_list.dart';
 import '../l10n/tr.dart';
 
@@ -12,7 +14,10 @@ class DailyAllowanceRow extends StatelessWidget {
   /// Opens the choice of the salary days.
   final VoidCallback? onPayDay;
 
-  const DailyAllowanceRow({super.key, required this.allowance, this.onPayDay});
+  /// Null while it is not known or the sum is about one account.
+  final MoneyForecast? forecast;
+
+  const DailyAllowanceRow({super.key, required this.allowance, this.onPayDay, this.forecast});
 
   /// «до зарплаты 5 января»
   static String until(DailyAllowance allowance) => allowance.isToSalary
@@ -46,6 +51,14 @@ class DailyAllowanceRow extends StatelessWidget {
                       until(allowance),
                       style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                     ),
+                    if (forecast?.emptyOn case final day?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          tr('При таких тратах деньги кончатся {0}', [AppDateFormatter.formatDayMonth(day)]),
+                          style: TextStyle(fontSize: 13, height: 1.3, color: AppColors.expense),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -80,6 +93,10 @@ class DailyAllowanceRow extends StatelessWidget {
           'учитывается: когда придёт, сумма вырастет сама.'),
           style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
         ),
+        if (forecast != null) ...[
+          const SizedBox(height: 22),
+          ForecastSection(forecast: forecast),
+        ],
         if (onPayDay != null) ...[
           const SizedBox(height: 14),
           ElevatedButton(

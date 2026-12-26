@@ -7,7 +7,11 @@ enum AppAccent {
   water('Вода', Color(0xFF7FC4CE), Color(0xFF5AA5B1)),
   felt('Зелень', Color(0xFF8BD3A0), Color(0xFF64B37C)),
   lavender('Лаванда', Color(0xFFC3A0D8), Color(0xFFA67EBF)),
-  rose('Роза', Color(0xFFE58FA6), Color(0xFFCB6F88));
+  rose('Роза', Color(0xFFE58FA6), Color(0xFFCB6F88)),
+  sky('Небо', Color(0xFF8FB8F0), Color(0xFF6C97D4)),
+  apricot('Абрикос', Color(0xFFF5A27A), Color(0xFFD9805A)),
+  mint('Мята', Color(0xFF86D6C2), Color(0xFF5FB09C)),
+  pomegranate('Гранат', Color(0xFFE77F76), Color(0xFFC65F57));
 
   final String _title;
   String get title => tr(_title);
@@ -17,10 +21,11 @@ enum AppAccent {
 
   /// The second colour until the person chooses another.
   AppAccent get pair => switch (this) {
-    honey || rose => water,
-    water => honey,
-    felt => lavender,
+    honey || rose || pomegranate => water,
+    water || sky => honey,
+    felt || apricot => lavender,
     lavender => felt,
+    mint => apricot,
   };
 }
 

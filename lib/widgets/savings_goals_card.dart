@@ -504,17 +504,21 @@ class SavingsGoalsCard extends StatelessWidget {
                           onTap: () => _showDepositModal(context, goal),
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
+                            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.34),
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                             decoration: BoxDecoration(
                               color: AppColors.primary,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Text(
-                              tr('Пополнить'),
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.onHoney,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                tr('Пополнить'),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.onHoney,
+                                ),
                               ),
                             ),
                           ),
@@ -547,11 +551,15 @@ class SavingsGoalsCard extends StatelessWidget {
                           color: AppColors.ink(goal.color),
                         ),
                       ),
-                      Text(
-                        tr('Осталось {0}', [CurrencyFormatter.shown(goal.targetAmount - goal.currentAmount)]),
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textMuted,
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          tr('Осталось {0}', [CurrencyFormatter.shown(goal.targetAmount - goal.currentAmount)]),
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ),
                     ],

@@ -4,6 +4,7 @@ import '../state/appearance_settings.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/balance_card.dart';
+import '../widgets/dress_sheet.dart';
 import '../widgets/surface_list.dart';
 import '../l10n/tr.dart';
 
@@ -89,6 +90,17 @@ class AppearanceScreen extends StatelessWidget {
                       settings.setSecond(accent);
                     },
                   ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SurfaceList(
+              children: [
+                SurfaceRow(
+                  icon: Icons.checkroom_rounded,
+                  title: tr('Капибара и вид в профиле'),
+                  subtitle: tr('Горы, озеро, жайлоо или ночь, наряд и ваше имя'),
+                  onTap: () => DressSheet.show(context),
+                ),
               ],
             ),
             const SizedBox(height: 24),

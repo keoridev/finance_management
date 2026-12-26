@@ -65,6 +65,9 @@ class BackupService extends ChangeNotifier {
     'arc_home_hidden',
     'arc_show_tyiyn',
     'arc_language',
+    'arc_scene',
+    'arc_clothes',
+    'arc_person_name',
   ];
 
   int _every = 0;

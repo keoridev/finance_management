@@ -1,18 +1,24 @@
+import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/capybara.dart';
+import '../widgets/dress_sheet.dart';
+import '../widgets/export_sheet.dart';
 import '../widgets/felt_ornament.dart';
-import '../widgets/glass_container.dart';
 import '../widgets/ios_home_widget_preview.dart';
+import '../widgets/profile_scene.dart';
 import '../widgets/savings_goals_card.dart';
 import '../widgets/surface_list.dart';
 import '../widgets/winter_arc_habit_grid.dart';
 import 'ai_roast_screen.dart';
+import 'appearance_screen.dart';
 import 'debts_screen.dart';
 import 'killer_features_screen.dart';
 import 'recurring_payments_screen.dart';
@@ -69,166 +75,120 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final payments = controller.recurringPayments;
-    return GlassBackgroundScaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(tr('Профиль')),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined, size: 22),
-            tooltip: tr('Настройки'),
-            onPressed: () => _open(
-              context,
-              SettingsScreen(
-                controller: controller,
-                notificationController: notificationController,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 580),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
-            children: [
-              _MoodCard(
-                controller: controller,
-                onDeposit: () => _depositToGoal(context),
-              ),
-              const SizedBox(height: 14),
-              WinterArcHabitGrid(controller: controller),
-              const SizedBox(height: 24),
-              SavingsGoalsCard(controller: controller),
-              const SizedBox(height: 24),
-              SurfaceList(
-                children: [
-                  SurfaceRow(
-                    icon: Icons.widgets_outlined,
-                    title: tr('Виджеты'),
-                    subtitle: tr('Баланс и быстрые траты на рабочем столе'),
-                    onTap: () => SheetFrame.show(
-                      context,
-                      title: tr('Виджеты'),
-                      child: IosHomeWidgetPreview(controller: controller),
-                    ),
-                  ),
-                  SurfaceRow(
-                    icon: Icons.autorenew_rounded,
-                    title: tr('Подписки и платежи'),
-                    subtitle: controller.foundSubscriptions.isNotEmpty
-                        ? tr('Похоже на подписку: {0}', [controller.foundSubscriptions.map((f) => f.title).join(', ')])
-                        : payments.isEmpty
-                        ? tr('Пока ничего не добавлено')
-                        : tr('{0} в месяц', [CurrencyFormatter.shown(controller.totalMonthlyRecurring)]),
-                    onTap: () => _open(
-                      context,
-                      RecurringPaymentsScreen(controller: controller),
-                    ),
-                  ),
-                  SurfaceRow(
-                    icon: Icons.handshake_outlined,
-                    title: tr('Долги'),
-                    subtitle: _debtsLine(),
-                    onTap: () => DebtsScreen.open(context, controller),
-                  ),
-                  SurfaceRow(
-                    icon: Icons.tune_rounded,
-                    title: tr('Помощники'),
-                    subtitle: tr('Пауза перед переводом, сканер чеков, соцсети'),
-                    onTap: () => _open(
-                      context,
-                      KillerFeaturesScreen(
-                        controller: controller,
-                        notificationController: notificationController,
-                      ),
-                    ),
-                  ),
-                  SurfaceRow(
-                    icon: Icons.local_fire_department_outlined,
-                    title: tr('Прожарка трат'),
-                    subtitle: tr('Едкий разбор расходов за неделю'),
-                    onTap: () =>
-                        _open(context, AIRoastScreen(controller: controller)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The capybara, which looks the way the finances do, standing on the felt
-/// ornament.
-class _MoodCard extends StatelessWidget {
-  final FinanceController controller;
-  final VoidCallback onDeposit;
-
-  const _MoodCard({required this.controller, required this.onDeposit});
-
-  @override
-  Widget build(BuildContext context) {
-    final face = switch (controller.capybaraMood) {
-      CapybaraMoodState.zenHappy => CapybaraFace.happy,
-      CapybaraMoodState.chillNormal => CapybaraFace.calm,
-      CapybaraMoodState.shockedSpending => CapybaraFace.surprised,
-      CapybaraMoodState.bankruptSad => CapybaraFace.sad,
-    };
-
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final side = math.max(16.0, (MediaQuery.sizeOf(context).width - 580) / 2);
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 110),
         children: [
-          const SizedBox(height: 14),
-          Center(
-            child: _BreathingCapybara(
-              face: face,
-              // The mandarin stays on only while things are calm
-              hasMandarin:
-                  face == CapybaraFace.happy || face == CapybaraFace.calm,
+          _Hero(
+            controller: controller,
+            onSettings: () => _open(
+              context,
+              SettingsScreen(controller: controller, notificationController: notificationController),
             ),
-          ),
-          RotatedBox(
-            quarterTurns: 2,
-            child: FeltOrnament(color: AppColors.primaryShade, height: 22),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            padding: EdgeInsets.fromLTRB(side, 18, side, 0),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   controller.capybaraMoodTitle,
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: -0.4,
                     color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   controller.capybaraMoodComment,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.4,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 16),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: onDeposit,
-                    child: Text(tr('Отложить 100 сом')),
-                  ),
+                ElevatedButton(
+                  onPressed: () => _depositToGoal(context),
+                  child: Text(tr('Отложить 100 сом')),
+                ),
+                if (controller.transactions.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  _Figures(controller: controller),
+                ],
+                const SizedBox(height: 30),
+                SavingsGoalsCard(controller: controller),
+                const SizedBox(height: 30),
+                WinterArcHabitGrid(controller: controller),
+                const SizedBox(height: 26),
+                _header(tr('Деньги')),
+                SurfaceList(
+                  children: [
+                    SurfaceRow(
+                      icon: Icons.autorenew_rounded,
+                      title: tr('Подписки и платежи'),
+                      subtitle: controller.foundSubscriptions.isNotEmpty
+                          ? tr('Похоже на подписку: {0}', [
+                              controller.foundSubscriptions.map((f) => f.title).join(', '),
+                            ])
+                          : payments.isEmpty
+                          ? tr('Пока ничего не добавлено')
+                          : tr('{0} в месяц', [CurrencyFormatter.shown(controller.totalMonthlyRecurring)]),
+                      onTap: () => _open(context, RecurringPaymentsScreen(controller: controller)),
+                    ),
+                    SurfaceRow(
+                      icon: Icons.handshake_outlined,
+                      title: tr('Долги'),
+                      subtitle: _debtsLine(),
+                      onTap: () => DebtsScreen.open(context, controller),
+                    ),
+                    SurfaceRow(
+                      icon: Icons.table_chart_outlined,
+                      title: tr('Выгрузить в Excel'),
+                      subtitle: tr('Операции, месяцы и категории одной таблицей'),
+                      onTap: () => ExportSheet.show(context, controller),
+                    ),
+                    SurfaceRow(
+                      icon: Icons.local_fire_department_outlined,
+                      title: tr('Прожарка трат'),
+                      subtitle: tr('Едкий разбор расходов за неделю'),
+                      onTap: () => _open(context, AIRoastScreen(controller: controller)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 26),
+                _header(tr('Приложение')),
+                SurfaceList(
+                  children: [
+                    SurfaceRow(
+                      icon: Icons.palette_outlined,
+                      title: tr('Оформление'),
+                      subtitle: tr('Фон, цвета и порядок на главном экране'),
+                      onTap: () => _open(context, const AppearanceScreen()),
+                    ),
+                    SurfaceRow(
+                      icon: Icons.widgets_outlined,
+                      title: tr('Виджеты'),
+                      subtitle: tr('Баланс и быстрые траты на рабочем столе'),
+                      onTap: () => SheetFrame.show<void>(
+                        context,
+                        title: tr('Виджеты'),
+                        child: IosHomeWidgetPreview(controller: controller),
+                      ),
+                    ),
+                    SurfaceRow(
+                      icon: Icons.tune_rounded,
+                      title: tr('Помощники'),
+                      subtitle: tr('Пауза перед переводом, сканер чеков, соцсети'),
+                      onTap: () => _open(
+                        context,
+                        KillerFeaturesScreen(
+                          controller: controller,
+                          notificationController: notificationController,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -237,14 +197,177 @@ class _MoodCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _header(String text) => Text(
+    text,
+    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+  );
+}
+
+/// The land with the capybara on it, up to the edges of the screen. A tap opens
+/// the choice of the land and the clothes.
+class _Hero extends StatelessWidget {
+  final FinanceController controller;
+  final VoidCallback onSettings;
+
+  const _Hero({required this.controller, required this.onSettings});
+
+  static const double _land = 40;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AppearanceSettings.instance,
+    builder: (context, _) {
+      final settings = AppearanceSettings.instance;
+      final scene = settings.scene;
+      final top = MediaQuery.paddingOf(context).top;
+      final height = 286.0 + top;
+      final face = switch (controller.capybaraMood) {
+        CapybaraMoodState.zenHappy => CapybaraFace.happy,
+        CapybaraMoodState.chillNormal => CapybaraFace.calm,
+        CapybaraMoodState.shockedSpending => CapybaraFace.surprised,
+        CapybaraMoodState.bankruptSad => CapybaraFace.sad,
+      };
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.systemBars.copyWith(
+          statusBarIconBrightness: scene == Scenery.night ? Brightness.light : Brightness.dark,
+          statusBarBrightness: scene == Scenery.night ? Brightness.dark : Brightness.light,
+        ),
+        child: SizedBox(
+          height: height,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: SceneryView(scene: scene, horizon: 1 - _land / height),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: RotatedBox(
+                  quarterTurns: 2,
+                  child: FeltOrnament(color: AppColors.background, height: 20),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: _land - 12,
+                child: Center(
+                  child: _BreathingCapybara(
+                    face: face,
+                    clothes: settings.clothes,
+                    // The mandarin stays on only while things are calm
+                    hasMandarin:
+                        settings.clothes.contains(CapybaraItem.mandarin) &&
+                        (face == CapybaraFace.happy || face == CapybaraFace.calm),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: () => DressSheet.show(context),
+                    child: Semantics(button: true, label: tr('Нарядить капибару')),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 6,
+                top: top + 6,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: IgnorePointer(
+                        child: Text(
+                          settings.name.isEmpty ? tr('Профиль') : settings.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.6,
+                            color: scene.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.checkroom_rounded, size: 23, color: scene.ink),
+                      tooltip: tr('Нарядить капибару'),
+                      onPressed: () => DressSheet.show(context),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.settings_outlined, size: 23, color: scene.ink),
+                      tooltip: tr('Настройки'),
+                      onPressed: onSettings,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// How long and how much is written down.
+class _Figures extends StatelessWidget {
+  final FinanceController controller;
+
+  const _Figures({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final list = controller.transactions;
+    final streak = controller.noSpendStreak;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (value, label) in [
+          ('${list.length}', plural(list.length, tr('операция'), tr('операции'), tr('операций'))),
+          ('$streak', tr('{0} без лишних трат', [plural(streak, tr('день'), tr('дня'), tr('дней'))])),
+          (AppDateFormatter.formatDay(list.last.date), tr('первая запись')),
+        ])
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  Text(label, style: TextStyle(fontSize: 13, height: 1.3, color: AppColors.textSecondary)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// Breathes slowly and blinks now and then.
 class _BreathingCapybara extends StatefulWidget {
   final CapybaraFace face;
   final bool hasMandarin;
+  final Set<CapybaraItem> clothes;
 
-  const _BreathingCapybara({required this.face, required this.hasMandarin});
+  const _BreathingCapybara({required this.face, required this.hasMandarin, required this.clothes});
 
   @override
   State<_BreathingCapybara> createState() => _BreathingCapybaraState();
@@ -275,7 +398,7 @@ class _BreathingCapybaraState extends State<_BreathingCapybara>
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(child: ClipRect(
+    return RepaintBoundary(
       // The drawing has an empty strip under the feet
       child: Align(
         alignment: Alignment.topCenter,
@@ -286,7 +409,8 @@ class _BreathingCapybaraState extends State<_BreathingCapybara>
             final t = _breath.value;
             final wave = Curves.easeInOut.transform(t < 0.5 ? t * 2 : 2 - t * 2);
             return Capybara(
-              size: 150,
+              size: 176,
+              clothes: widget.clothes,
               face: widget.face,
               blink: t > 0.93 && t < 0.965 ? 1 : 0,
               squash: wave * 0.018,
@@ -295,6 +419,6 @@ class _BreathingCapybaraState extends State<_BreathingCapybara>
           },
         ),
       ),
-    ));
+    );
   }
 }

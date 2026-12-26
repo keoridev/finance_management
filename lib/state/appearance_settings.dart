@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../l10n/tr.dart';
+import '../widgets/capybara.dart';
+import '../widgets/profile_scene.dart';
 
 /// Parts of the main screen under the balance.
 enum HomeBlock {
@@ -32,6 +34,9 @@ class AppearanceSettings extends ChangeNotifier {
   static const _orderKey = 'arc_home_order';
   static const _hiddenKey = 'arc_home_hidden';
   static const _languageKey = 'arc_language';
+  static const _sceneKey = 'arc_scene';
+  static const _clothesKey = 'arc_clothes';
+  static const _nameKey = 'arc_person_name';
   static const Set<HomeBlock> _hiddenByDefault = {
     HomeBlock.limits,
     HomeBlock.goals,
@@ -54,6 +59,37 @@ class AppearanceSettings extends ChangeNotifier {
   bool get areSumsHidden => _areSumsHidden;
   AppLanguage get language => _language;
 
+  Scenery _scene = Scenery.mountains;
+  Set<CapybaraItem> _clothes = const {CapybaraItem.mandarin};
+  String _name = '';
+
+  /// What is behind the capybara in the profile, and what it wears.
+  Scenery get scene => _scene;
+  Set<CapybaraItem> get clothes => _clothes;
+
+  /// How the person wants to be called; may be empty.
+  String get name => _name;
+
+  void setScene(Scenery value) {
+    _scene = value;
+    _changed();
+  }
+
+  /// Puts it on or takes it off. There is one place on the head.
+  void toggleItem(CapybaraItem item) {
+    if (_clothes.contains(item)) {
+      _clothes = {..._clothes}..remove(item);
+    } else {
+      _clothes = {for (final c in _clothes) if (!(c.isOnHead && item.isOnHead)) c, item};
+    }
+    _changed();
+  }
+
+  void setName(String value) {
+    _name = value.trim();
+    _changed();
+  }
+
   /// All the parts, the hidden ones too, in the order of the person.
   List<HomeBlock> get order => List.unmodifiable(_order);
   bool isVisible(HomeBlock block) => !_hidden.contains(block);
@@ -68,6 +104,10 @@ class AppearanceSettings extends ChangeNotifier {
     _language = AppLanguage.values.asNameMap()[prefs.getString(_languageKey)] ?? _ofPhone;
     // The widgets and notifications read it from here.
     if (!prefs.containsKey(_languageKey)) await prefs.setString(_languageKey, _language.name);
+    _scene = Scenery.values.asNameMap()[prefs.getString(_sceneKey)] ?? Scenery.mountains;
+    final items = CapybaraItem.values.asNameMap();
+    _clothes = {for (final name in prefs.getStringList(_clothesKey) ?? ['mandarin']) ?items[name]};
+    _name = prefs.getString(_nameKey) ?? '';
     final byName = HomeBlock.values.asNameMap();
     final saved = [for (final name in prefs.getStringList(_orderKey) ?? <String>[]) ?byName[name]];
     // A part added by a newer version goes to the end.
@@ -156,6 +196,9 @@ class AppearanceSettings extends ChangeNotifier {
     await prefs.setBool(_tyiynKey, _showTyiyn);
     await prefs.setBool(_sumsKey, _areSumsHidden);
     await prefs.setString(_languageKey, _language.name);
+    await prefs.setString(_sceneKey, _scene.name);
+    await prefs.setStringList(_clothesKey, [for (final c in _clothes) c.name]);
+    await prefs.setString(_nameKey, _name);
     await prefs.setStringList(_orderKey, [for (final b in _order) b.name]);
     await prefs.setStringList(_hiddenKey, [for (final b in _hidden) b.name]);
   }

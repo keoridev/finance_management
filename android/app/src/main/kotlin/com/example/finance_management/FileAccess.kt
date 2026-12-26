@@ -21,10 +21,10 @@ class FileAccess(private val window: SystemWindow) {
     )
 
     /** Asks where to put a new file called [name]. */
-    fun create(name: String, then: (Uri?) -> Unit) = start(
+    fun create(name: String, type: String = BackupFolder.TYPE, then: (Uri?) -> Unit) = start(
         Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType(BackupFolder.TYPE)
+            .setType(type)
             .putExtra(Intent.EXTRA_TITLE, name),
         then
     )

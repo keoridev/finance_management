@@ -60,7 +60,8 @@ import UserNotifications
       let file = FileManager.default.temporaryDirectory
         .appendingPathComponent(arguments["name"] as? String ?? "arc-finance.json")
       do {
-        try Data((arguments["text"] as? String ?? "").utf8).write(to: file, options: .atomic)
+        let bytes = (arguments["bytes"] as? FlutterStandardTypedData)?.data
+        try (bytes ?? Data((arguments["text"] as? String ?? "").utf8)).write(to: file, options: .atomic)
       } catch {
         return result(false)
       }
@@ -68,6 +69,13 @@ import UserNotifications
         try? FileManager.default.removeItem(at: file)
         result(url == nil ? nil : true)
       }
+    case "shareFile":
+      let arguments = call.arguments as? [String: Any] ?? [:]
+      guard let bytes = (arguments["bytes"] as? FlutterStandardTypedData)?.data else { return result(false) }
+      let file = FileManager.default.temporaryDirectory
+        .appendingPathComponent(arguments["name"] as? String ?? "arc-finance")
+      do { try bytes.write(to: file, options: .atomic) } catch { return result(false) }
+      result(share(file))
     case "pickTextFile":
       guard #available(iOS 14.0, *) else { return result(FlutterMethodNotImplemented) }
       FilePicker.open([.json, .plainText]) { url in
@@ -109,6 +117,23 @@ import UserNotifications
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  /// The system window with the apps that take the file.
+  private func share(_ file: URL) -> Bool {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    guard var top = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController else {
+      return false
+    }
+    while let next = top.presentedViewController { top = next }
+    let window = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+    // An iPad shows it as a bubble that needs a place.
+    window.popoverPresentationController?.sourceView = top.view
+    window.popoverPresentationController?.sourceRect = CGRect(
+      x: top.view.bounds.midX, y: top.view.bounds.maxY - 80, width: 0, height: 0)
+    window.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: file) }
+    top.present(window, animated: true)
+    return true
   }
 
   /// One reminder at the given moment.

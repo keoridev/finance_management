@@ -253,31 +253,39 @@ class TransactionTile extends StatelessWidget {
                   ),
                 ),
               const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    CurrencyFormatter.shown(
-                      isExpense ? -transaction.amount : transaction.amount,
-                      showSign: isExpense || isIncome,
-                    ),
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: amountColor,
-                    ),
+              // A long sum shrinks before it pushes the title out.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.45),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        CurrencyFormatter.shown(
+                          isExpense ? -transaction.amount : transaction.amount,
+                          showSign: isExpense || isIncome,
+                        ),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: amountColor,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        showDate
+                            ? AppDateFormatter.formatShortDate(transaction.date)
+                            : AppDateFormatter.formatTime(transaction.date),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    showDate
-                        ? AppDateFormatter.formatShortDate(transaction.date)
-                        : AppDateFormatter.formatTime(transaction.date),
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),

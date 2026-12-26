@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
-import 'glass_container.dart';
 import '../l10n/tr.dart';
 
 /// Ninety days without impulse purchases, one square a day.
@@ -22,10 +21,7 @@ class WinterArcHabitGrid extends StatelessWidget {
     final isChecked = controller.isWinterCheckedToday;
     final shields = controller.winterShields;
 
-    return GlassContainer(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-      borderRadius: BorderRadius.circular(24),
-      child: Column(
+    return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
@@ -97,7 +93,6 @@ class WinterArcHabitGrid extends StatelessWidget {
             child: Text(tr('Начать заново')),
           ),
         ],
-      ),
     );
   }
 

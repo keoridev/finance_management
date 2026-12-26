@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../l10n/tr.dart';
+import '../state/appearance_settings.dart';
+import '../theme/app_colors.dart';
+import 'capybara.dart';
+import 'profile_scene.dart';
+import 'surface_list.dart';
+
+/// The name in the profile, the land behind the capybara and what it wears.
+class DressSheet extends StatefulWidget {
+  const DressSheet({super.key});
+
+  static Future<void> show(BuildContext context) =>
+      SheetFrame.show<void>(context, title: tr('Нарядить капибару'), child: const DressSheet());
+
+  @override
+  State<DressSheet> createState() => _DressSheetState();
+}
+
+class _DressSheetState extends State<DressSheet> {
+  final _settings = AppearanceSettings.instance;
+  late final _name = TextEditingController(text: _settings.name);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Widget _capybara(Set<CapybaraItem> clothes, double size) => Capybara(
+    size: size,
+    face: CapybaraFace.happy,
+    clothes: clothes,
+    mandarinHeight: clothes.contains(CapybaraItem.mandarin) ? 0 : null,
+  );
+
+  /// The drawing has an empty strip of 16 units out of 120 under the feet.
+  Widget _view(Scenery scene, double height, double size) => SizedBox(
+    height: height,
+    child: Stack(
+      children: [
+        Positioned.fill(child: SceneryView(scene: scene, horizon: 0.84)),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: height * 0.09 - size * 16 / 120,
+          child: Center(child: _capybara(_settings.clothes, size)),
+        ),
+      ],
+    ),
+  );
+
+  Widget _choice({
+    required String title,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required Widget child,
+  }) => Expanded(
+    child: Semantics(
+      button: true,
+      selected: isSelected,
+      label: title,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Column(
+          children: [
+            Container(
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isSelected ? AppColors.primary : AppColors.surfaceElevated,
+                  width: isSelected ? 3 : 1,
+                ),
+              ),
+              child: ClipRRect(borderRadius: BorderRadius.circular(16), child: child),
+            ),
+            const SizedBox(height: 5),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final header = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary);
+    return ListenableBuilder(
+      listenable: _settings,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(borderRadius: BorderRadius.circular(20), child: _view(_settings.scene, 190, 138)),
+          const SizedBox(height: 18),
+          Text(tr('Где живёт'), style: header),
+          const SizedBox(height: 10),
+          Row(
+            spacing: 8,
+            children: [
+              for (final scene in Scenery.values)
+                _choice(
+                  title: scene.title,
+                  isSelected: scene == _settings.scene,
+                  onTap: () => _settings.setScene(scene),
+                  child: SizedBox(
+                    height: 64,
+                    width: double.infinity,
+                    child: SceneryView(scene: scene, horizon: 0.84),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(tr('Что надеть'), style: header),
+          const SizedBox(height: 10),
+          Row(
+            spacing: 8,
+            children: [
+              for (final item in CapybaraItem.values)
+                _choice(
+                  title: item.title,
+                  isSelected: _settings.clothes.contains(item),
+                  onTap: () => _settings.toggleItem(item),
+                  child: ColoredBox(
+                    color: AppColors.surface,
+                    child: Center(
+                      child: Padding(padding: const EdgeInsets.only(top: 8), child: _capybara({item}, 62)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(tr('Как вас называть'), style: header),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _name,
+            maxLength: 24,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            onChanged: _settings.setName,
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: tr('Имя, если хочется'),
+              helperText: tr('Видно только вам, в профиле.'),
+            ),
+          ),
+          const SizedBox(height: 14),
+          ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Готово'))),
+        ],
+      ),
+    );
+  }
+}

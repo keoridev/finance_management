@@ -223,13 +223,28 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "saveFile" -> {
-                    files.create(call.argument<String>("name") ?: "arc-finance.json") { uri ->
+                    val bytes = call.argument<ByteArray>("bytes") ?: call.argument<String>("text").orEmpty().toByteArray()
+                    files.create(
+                        call.argument<String>("name") ?: "arc-finance.json",
+                        call.argument<String>("type") ?: BackupFolder.TYPE
+                    ) { uri ->
                         if (uri == null) return@create result.success(null)
                         away(result) {
-                            BackupFolder.writeText(this, uri, call.argument<String>("text").orEmpty())
+                            BackupFolder.write(this, uri, bytes)
                             true
                         }
                     }
+                }
+                "shareFile" -> {
+                    val isShown = runCatching {
+                        SharedFiles.share(
+                            this,
+                            call.argument<String>("name") ?: "arc-finance",
+                            call.argument<String>("type") ?: "*/*",
+                            call.argument<ByteArray>("bytes") ?: ByteArray(0)
+                        )
+                    }.getOrDefault(false)
+                    result.success(isShown)
                 }
                 "pickTextFile" -> {
                     // Some file managers do not know the type of a .json.

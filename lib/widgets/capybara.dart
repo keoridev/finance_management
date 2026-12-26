@@ -6,6 +6,19 @@ import '../l10n/tr.dart';
 
 enum CapybaraFace { calm, happy, surprised, sad }
 
+/// What the capybara can wear.
+enum CapybaraItem {
+  mandarin('Мандарин', isOnHead: true),
+  kalpak('Калпак', isOnHead: true),
+  glasses('Очки'),
+  scarf('Шарф');
+
+  final String _title;
+  final bool isOnHead;
+  String get title => tr(_title);
+  const CapybaraItem(this._title, {this.isOnHead = false});
+}
+
 /// The capybara, cut out of flat pieces like felt appliqué, with a ram's-horn
 /// curl on its haunch. The Android icon and widgets use the same drawing
 /// (res/drawable/ic_capybara.xml).
@@ -26,6 +39,9 @@ class Capybara extends StatelessWidget {
   /// How much of the curl is drawn, from 0 to 1.
   final double curl;
 
+  /// Besides the mandarin, which has its own height.
+  final Set<CapybaraItem> clothes;
+
   const Capybara({
     super.key,
     required this.size,
@@ -34,6 +50,7 @@ class Capybara extends StatelessWidget {
     this.squash = 0,
     this.mandarinHeight = 0,
     this.curl = 1,
+    this.clothes = const {},
   });
 
   @override
@@ -49,6 +66,7 @@ class Capybara extends StatelessWidget {
           squash: squash,
           mandarinHeight: mandarinHeight,
           curl: curl,
+          clothes: clothes,
         ),
       ),
     );
@@ -61,6 +79,7 @@ class _CapybaraPainter extends CustomPainter {
   final double squash;
   final double? mandarinHeight;
   final double curl;
+  final Set<CapybaraItem> clothes;
 
   const _CapybaraPainter({
     required this.face,
@@ -68,6 +87,7 @@ class _CapybaraPainter extends CustomPainter {
     required this.squash,
     required this.mandarinHeight,
     required this.curl,
+    required this.clothes,
   });
 
   static const _furColor = Color(0xFFC9874A);
@@ -162,8 +182,11 @@ class _CapybaraPainter extends CustomPainter {
       const Offset(106.5, 35.5),
       _stroke(2.6, AppColors.onHoney),
     );
+    if (clothes.contains(CapybaraItem.scarf)) _paintScarf(canvas);
     _paintMouth(canvas);
     _paintEye(canvas);
+    if (clothes.contains(CapybaraItem.glasses)) _paintGlasses(canvas);
+    if (clothes.contains(CapybaraItem.kalpak)) _paintKalpak(canvas);
 
     final height = mandarinHeight;
     if (height != null) {
@@ -176,6 +199,83 @@ class _CapybaraPainter extends CustomPainter {
       canvas.drawPath(_leaf, fill..color = AppColors.income);
     }
     canvas.restore();
+  }
+
+  static final _scarf = Path()
+    ..moveTo(53, 43)
+    ..cubicTo(62, 52, 77, 61, 93, 58)
+    ..cubicTo(95, 63, 93, 68, 90, 70)
+    ..cubicTo(74, 73, 56, 64, 47, 53)
+    ..cubicTo(47, 49, 49, 45, 53, 43)
+    ..close();
+
+  static final _scarfEnd = Path()
+    ..moveTo(62, 60)
+    ..lineTo(76, 65)
+    ..lineTo(72, 90)
+    ..lineTo(58, 87)
+    ..close();
+
+  void _paintScarf(Canvas canvas) {
+    final fill = Paint()..color = AppColors.primaryShade;
+    canvas.drawPath(_scarfEnd, fill);
+    final stripe = _stroke(2.4, const Color(0xFFFFF6E6));
+    canvas
+      ..drawLine(const Offset(60.6, 78), const Offset(73.6, 81), stripe)
+      ..drawLine(const Offset(59.8, 83), const Offset(72.8, 86), stripe)
+      ..drawPath(_scarf, fill..color = AppColors.primary);
+  }
+
+  void _paintGlasses(Canvas canvas) {
+    final frame = _stroke(2.2, AppColors.onHoney);
+    canvas
+      ..drawLine(const Offset(79, 33), const Offset(67, 29), frame)
+      ..drawLine(const Offset(93, 33.5), const Offset(98, 33), frame)
+      ..drawCircle(const Offset(86, 34), 7.2, Paint()..color = const Color(0x59FFFFFF))
+      ..drawCircle(const Offset(86, 34), 7.2, frame);
+  }
+
+  /// The white felt hat with a dark turned-up brim.
+  static final _kalpak = Path()
+    ..moveTo(65, 25)
+    ..cubicTo(67, 12, 73, 2, 80, -1)
+    ..cubicTo(88, 1, 97, 12, 100, 24)
+    ..close();
+
+  static final _brim = Path()
+    ..moveTo(61, 29)
+    ..cubicTo(63, 24, 65, 21, 67, 18.5)
+    ..quadraticBezierTo(83, 24, 98.5, 18)
+    ..cubicTo(101, 21, 103, 25, 104, 28)
+    ..quadraticBezierTo(83, 33, 61, 29)
+    ..close();
+
+  void _paintKalpak(Canvas canvas) {
+    canvas
+      ..drawPath(_kalpak, Paint()..color = const Color(0xFFFFFFFF))
+      ..drawPath(_brim, Paint()..color = const Color(0xFF26302D));
+    final thread = _stroke(1.5, const Color(0xFF26302D));
+    for (final side in const [-1.0, 1.0]) {
+      canvas
+        ..save()
+        ..translate(82, 10)
+        ..scale(side, 1)
+        ..drawPath(
+          spiralPath(
+            center: const Offset(5, -1),
+            radius: 3.2,
+            turns: 1.1,
+            from: Path()
+              ..moveTo(0, 8)
+              ..quadraticBezierTo(0, 2, 1.8, -1),
+          ),
+          thread,
+        )
+        ..restore();
+    }
+    canvas
+      ..drawLine(const Offset(80, -1), const Offset(80, -4), _stroke(2.2, AppColors.primaryShade))
+      ..drawCircle(const Offset(80, -4), 2, Paint()..color = AppColors.primaryShade);
   }
 
   Paint _stroke(double width, Color color) => Paint()
@@ -240,5 +340,6 @@ class _CapybaraPainter extends CustomPainter {
       old.blink != blink ||
       old.squash != squash ||
       old.mandarinHeight != mandarinHeight ||
-      old.curl != curl;
+      old.curl != curl ||
+      old.clothes != clothes;
 }

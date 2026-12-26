@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
 import '../models/daily_allowance.dart';
+import '../models/money_forecast.dart';
 import '../models/debt.dart';
 import '../models/bank.dart';
 import '../models/bank_statement.dart';
@@ -376,6 +377,22 @@ class FinanceController extends ChangeNotifier {
       payments: _recurringPayments.where((p) => spendable.containsKey(p.accountId)),
       now: DateTime.now(),
       payDays: _payDays,
+    );
+  }
+
+  /// Whether the money for spending lasts to the end of the month. Null while
+  /// too little is written down to tell.
+  MoneyForecast? get forecast {
+    final spendable = {
+      for (final a in _accounts)
+        if (a.type == AccountType.card || a.type == AccountType.cash) a.id: a.balance,
+    };
+    return MoneyForecast.of(
+      transactions: _transactions.where((t) => spendable.containsKey(t.accountId)),
+      balance: spendable.values.fold(0, (sum, b) => sum + b),
+      payments: _recurringPayments.where((p) => spendable.containsKey(p.accountId)),
+      now: DateTime.now(),
+      notEveryday: const {savingsCategoryId},
     );
   }
 

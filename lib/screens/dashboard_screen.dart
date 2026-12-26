@@ -147,6 +147,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 18),
               DailyAllowanceRow(
                 allowance: widget.controller.dailyAllowance,
+                forecast: widget.controller.selectedAccountId == null ? widget.controller.forecast : null,
                 onPayDay: () => PayDaySheet.show(context, widget.controller),
               ),
             ],

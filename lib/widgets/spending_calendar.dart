@@ -13,7 +13,35 @@ import '../l10n/tr.dart';
 class SpendingCalendar extends StatefulWidget {
   final FinanceController controller;
 
-  const SpendingCalendar({super.key, required this.controller});
+  /// Null lets the calendar leaf through the months itself.
+  final DateTime? month;
+
+  const SpendingCalendar({super.key, required this.controller, this.month});
+
+  /// The operations of one day.
+  static void openDay(BuildContext context, FinanceController controller, DateTime date) {
+    HapticFeedback.selectionClick();
+    SheetFrame.show<void>(
+      context,
+      title: AppDateFormatter.formatFullDate(date),
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          final account = controller.selectedAccountId;
+          final transactions = <Transaction>[
+            for (final t in controller.transactions)
+              if (DateUtils.isSameDay(t.date, date) && (account == null || t.accountId == account)) t,
+          ];
+          return transactions.isEmpty
+              ? Text(
+                  tr('В этот день ничего не записано.'),
+                  style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                )
+              : TransactionGroup(controller: controller, transactions: transactions);
+        },
+      ),
+    );
+  }
 
   @override
   State<SpendingCalendar> createState() => _SpendingCalendarState();
@@ -22,42 +50,12 @@ class SpendingCalendar extends StatefulWidget {
 class _SpendingCalendarState extends State<SpendingCalendar> {
   static const _weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   static const double _gap = 5;
-  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime _own = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime get _month => widget.month ?? _own;
 
   void _move(int months) {
     HapticFeedback.selectionClick();
-    setState(() => _month = DateTime(_month.year, _month.month + months));
-  }
-
-  List<Transaction> _of(int day) {
-    final account = widget.controller.selectedAccountId;
-    return [
-      for (final t in widget.controller.transactions)
-        if (DateUtils.isSameDay(t.date, DateTime(_month.year, _month.month, day)) &&
-            (account == null || t.accountId == account))
-          t,
-    ];
-  }
-
-  void _open(int day) {
-    HapticFeedback.selectionClick();
-    final date = DateTime(_month.year, _month.month, day);
-    SheetFrame.show<void>(
-      context,
-      title: AppDateFormatter.formatFullDate(date),
-      child: ListenableBuilder(
-        listenable: widget.controller,
-        builder: (context, _) {
-          final transactions = _of(day);
-          return transactions.isEmpty
-              ? Text(
-                  tr('В этот день ничего не записано.'),
-                  style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
-                )
-              : TransactionGroup(controller: widget.controller, transactions: transactions);
-        },
-      ),
-    );
+    setState(() => _own = DateTime(_month.year, _month.month + months));
   }
 
   @override
@@ -77,7 +75,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
     // Ranked, so that one rent payment does not make all other days pale.
     final ranked = spent.values.where((v) => v > 0).toSet().toList()..sort();
     final isThisMonth = _month.year == now.year && _month.month == now.month;
-    final title = AppDateFormatter.formatMonthYear(_month);
+    final title = widget.month == null ? AppDateFormatter.formatMonthYear(_month) : tr('По дням');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,6 +92,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
                 ),
               ),
             ),
+            if (widget.month == null) ...[
             IconButton(
               tooltip: tr('Предыдущий месяц'),
               onPressed: () => _move(-1),
@@ -104,8 +103,10 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
               onPressed: isThisMonth ? null : () => _move(1),
               icon: const Icon(Icons.chevron_right_rounded),
             ),
+            ],
           ],
         ),
+        if (widget.month != null) const SizedBox(height: 10),
         Row(
           children: [
             for (final name in _weekdays)
@@ -164,7 +165,13 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: isFuture ? null : () => _open(day),
+          onTap: isFuture
+              ? null
+              : () => SpendingCalendar.openDay(
+                  context,
+                  widget.controller,
+                  DateTime(_month.year, _month.month, day),
+                ),
           child: Center(
             child: Text(
               '$day',
