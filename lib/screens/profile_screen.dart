@@ -13,6 +13,7 @@ import '../widgets/savings_goals_card.dart';
 import '../widgets/surface_list.dart';
 import '../widgets/winter_arc_habit_grid.dart';
 import 'ai_roast_screen.dart';
+import 'debts_screen.dart';
 import 'killer_features_screen.dart';
 import 'recurring_payments_screen.dart';
 import 'settings_screen.dart';
@@ -59,6 +60,16 @@ class ProfileScreen extends StatelessWidget {
     listenable: controller,
     builder: (context, _) => _buildScreen(context),
   );
+
+  String _debtsLine() {
+    final theirs = controller.debts.total(isMine: false);
+    final mine = controller.debts.total(isMine: true);
+    if (theirs == 0 && mine == 0) return 'Кто должен вам и кому должны вы';
+    return [
+      if (theirs > 0) 'Вам ${CurrencyFormatter.shown(theirs)}',
+      if (mine > 0) 'вы ${CurrencyFormatter.shown(mine)}',
+    ].join(', ').replaceFirst('вы', theirs > 0 ? 'вы' : 'Вы');
+  }
 
   Widget _buildScreen(BuildContext context) {
     final payments = controller.recurringPayments;
@@ -118,6 +129,12 @@ class ProfileScreen extends StatelessWidget {
                       context,
                       RecurringPaymentsScreen(controller: controller),
                     ),
+                  ),
+                  SurfaceRow(
+                    icon: Icons.handshake_outlined,
+                    title: 'Долги',
+                    subtitle: _debtsLine(),
+                    onTap: () => DebtsScreen.open(context, controller),
                   ),
                   SurfaceRow(
                     icon: Icons.tune_rounded,

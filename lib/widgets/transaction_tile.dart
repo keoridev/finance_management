@@ -8,6 +8,7 @@ import '../models/transaction_type.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'receipt_detail_modal.dart';
+import 'split_bill_sheet.dart';
 
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
@@ -22,6 +23,7 @@ class TransactionTile extends StatelessWidget {
   final String? photoPath;
   final bool Function(String comment)? onCommentChanged;
   final PhotoChanged? onPhotoChanged;
+  final DebtsOfFriends? onDebts;
 
   /// Shows the date instead of the time, for lists not grouped by day.
   final bool showDate;
@@ -43,6 +45,7 @@ class TransactionTile extends StatelessWidget {
     this.photoPath,
     this.onCommentChanged,
     this.onPhotoChanged,
+    this.onDebts,
     this.showDate = true,
     this.onJoin,
   });
@@ -157,6 +160,7 @@ class TransactionTile extends StatelessWidget {
               photoPath: photoPath,
               onCommentChanged: onCommentChanged,
               onPhotoChanged: onPhotoChanged,
+              onDebts: onDebts,
             );
           }
         },

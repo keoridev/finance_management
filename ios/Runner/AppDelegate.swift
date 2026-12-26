@@ -58,11 +58,33 @@ import UserNotifications
       UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
         DispatchQueue.main.async { result(ok) }
       }
+    case "scheduleAt":
+      schedule(call.arguments as? [String: Any] ?? [:])
+      result(true)
+    case "cancelScheduledNotification":
+      let id = (call.arguments as? [String: Any])?["id"] as? Int ?? 0
+      UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["\(id)"])
+      result(true)
     case "openShortcuts":
       UIApplication.shared.open(URL(string: "shortcuts://")!) { result($0) }
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  /// One reminder at the given moment.
+  private func schedule(_ reminder: [String: Any]) {
+    guard let id = reminder["id"] as? Int, let at = reminder["at"] as? Double else { return }
+    let content = UNMutableNotificationContent()
+    content.title = reminder["title"] as? String ?? ""
+    content.body = reminder["body"] as? String ?? ""
+    content.sound = .default
+    let day = Calendar.current.dateComponents(
+      [.year, .month, .day, .hour, .minute], from: Date(timeIntervalSince1970: at / 1000))
+    UNUserNotificationCenter.current().add(
+      UNNotificationRequest(
+        identifier: "\(id)", content: content,
+        trigger: UNCalendarNotificationTrigger(dateMatching: day, repeats: false)))
   }
 
   /// A long statement takes a while, so it is read away from the screen.

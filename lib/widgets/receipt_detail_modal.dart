@@ -27,6 +27,7 @@ class ReceiptDetailModal extends StatefulWidget {
   final String? photoPath;
   final bool Function(String comment)? onCommentChanged;
   final PhotoChanged? onPhotoChanged;
+  final DebtsOfFriends? onDebts;
 
   const ReceiptDetailModal({
     super.key,
@@ -39,6 +40,7 @@ class ReceiptDetailModal extends StatefulWidget {
     this.photoPath,
     this.onCommentChanged,
     this.onPhotoChanged,
+    this.onDebts,
   });
 
   static Future<void> show(
@@ -52,6 +54,7 @@ class ReceiptDetailModal extends StatefulWidget {
     String? photoPath,
     bool Function(String comment)? onCommentChanged,
     PhotoChanged? onPhotoChanged,
+    DebtsOfFriends? onDebts,
   }) {
     HapticFeedback.mediumImpact();
     return showModalBottomSheet(
@@ -68,6 +71,7 @@ class ReceiptDetailModal extends StatefulWidget {
         photoPath: photoPath,
         onCommentChanged: onCommentChanged,
         onPhotoChanged: onPhotoChanged,
+        onDebts: onDebts,
       ),
     );
   }
@@ -458,7 +462,12 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
         buttons,
         const SizedBox(height: 4),
         TextButton.icon(
-          onPressed: () => SplitBillSheet.show(context, _transaction.title, _transaction.amount),
+          onPressed: () => SplitBillSheet.show(
+            context,
+            _transaction.title,
+            _transaction.amount,
+            onDebts: widget.onDebts,
+          ),
           icon: const Icon(Icons.group_outlined, size: 20),
           label: const Text('Разделить с друзьями'),
         ),

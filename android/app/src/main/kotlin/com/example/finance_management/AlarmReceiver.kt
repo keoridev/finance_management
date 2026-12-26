@@ -21,15 +21,16 @@ class AlarmReceiver : BroadcastReceiver() {
         // repeating reminders are stored in ReminderScheduler.
         var title = intent.getStringExtra("title")
         var body = intent.getStringExtra("body") ?: ""
+        var quickAction = intent.getStringExtra("quick_action")
         if (title == null) {
             val reminder = ReminderScheduler.find(context, id) ?: return
-            ReminderScheduler.arm(context, reminder)
+            if (reminder.at == null) ReminderScheduler.arm(context, reminder) else ReminderScheduler.cancel(context, id)
+            quickAction = reminder.action
             if (reminder.skipIfWinterChecked && ReminderScheduler.isWinterCheckedToday(context)) return
             title = reminder.title
             body = reminder.body
         }
 
-        val quickAction = intent.getStringExtra("quick_action")
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             if (quickAction != null) {

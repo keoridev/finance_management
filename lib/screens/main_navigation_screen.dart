@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_notification.dart';
 import '../models/quick_payment_shortcut.dart';
+import '../models/debt.dart';
 import '../models/transaction_type.dart';
 import '../models/workout_penalty.dart';
 import '../services/clipboard_parser_service.dart';
@@ -22,6 +23,7 @@ import '../widgets/ios_push_banner.dart';
 import '../widgets/workout_penalty_modal.dart';
 import 'analytics_screen.dart';
 import 'dashboard_screen.dart';
+import 'debts_screen.dart';
 import 'profile_screen.dart';
 import 'statement_screen.dart';
 import 'transactions_screen.dart';
@@ -106,6 +108,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     };
 
     WidgetLaunchService.onShared = _openShared;
+    WidgetLaunchService.onOpenDebts = () => WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) DebtsScreen.open(context, widget.controller);
+    });
 
     // Initialize Home Screen Widget handler for Android launcher and MBank push receiver
     WidgetLaunchService.initialize(
@@ -524,6 +529,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         );
       case BankEventOutcome.unknownRate:
         _showUnknownRate(parsed);
+      case BankEventOutcome.added when result.debt != null:
+        _showSettled(result.debt!, amount);
       case BankEventOutcome.added:
         final sign = parsed.type == TransactionType.income ? '+' : '−';
         _showBankBanner(
@@ -532,6 +539,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           actionLabel: 'Смотреть',
         );
     }
+  }
+
+  void _showSettled(Debt debt, String amount) {
+    final sign = debt.isMine ? '−' : '+';
+    _showBankBanner(
+      title: debt.isOpen ? 'Часть долга вернулась: ${debt.person}' : 'Долг закрыт: ${debt.person}',
+      body: debt.isOpen ? '$sign$amount, осталось ${CurrencyFormatter.format(debt.left)}' : '$sign$amount',
+      actionLabel: 'К долгам',
+      onAction: () => DebtsScreen.open(context, widget.controller),
+    );
   }
 
   /// Without a rate the payment would be recorded with a wrong sum.
@@ -685,6 +702,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
 
     int importedCount = 0;
+    final settled = <Debt>[];
     for (final raw in events.whereType<Map>()) {
       // One broken event must not lose the rest of the queue.
       try {
@@ -692,6 +710,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         if (_handledBankEvents.contains(_bankEventKey(event))) continue;
         final result = widget.controller.importBankEvent(event);
         if (result.outcome == BankEventOutcome.added) importedCount++;
+        if (result.debt case final debt?) settled.add(debt);
         if (result.outcome == BankEventOutcome.unknownRate && mounted) {
           _showUnknownRate(result.parsed!);
         }
@@ -703,7 +722,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (importedCount > 0 && mounted) {
       _showBankBanner(
         title: 'Операции из банков',
-        body: 'Записано: $importedCount',
+        body: [
+          'Записано: $importedCount',
+          if (settled.isNotEmpty) 'возврат долга: ${settled.map((d) => d.person).toSet().join(', ')}',
+        ].join(', '),
       );
     }
   }

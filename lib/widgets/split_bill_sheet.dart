@@ -4,19 +4,28 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'surface_list.dart';
 
-/// Divides an expense between friends and copies a message for them.
+/// Writes down what the friends owe: their names and the part of each.
+typedef DebtsOfFriends = void Function(List<String> names, double part);
+
+/// Divides an expense between friends: writes down what they owe and copies a
+/// message for them.
 class SplitBillSheet extends StatefulWidget {
   final String title;
   final double amount;
+  final DebtsOfFriends? onDebts;
 
-  const SplitBillSheet({super.key, required this.title, required this.amount});
+  const SplitBillSheet({super.key, required this.title, required this.amount, this.onDebts});
 
-  static Future<void> show(BuildContext context, String title, double amount) =>
-      SheetFrame.show<void>(
-        context,
-        title: 'Разделить счёт',
-        child: SplitBillSheet(title: title, amount: amount),
-      );
+  static Future<void> show(
+    BuildContext context,
+    String title,
+    double amount, {
+    DebtsOfFriends? onDebts,
+  }) => SheetFrame.show<void>(
+    context,
+    title: 'Разделить счёт',
+    child: SplitBillSheet(title: title, amount: amount, onDebts: onDebts),
+  );
 
   /// The part of a friend, cut to tyiyn. What is left over is paid by the person.
   static double partOf(double amount, int people) =>
@@ -38,6 +47,42 @@ class _SplitBillSheetState extends State<SplitBillSheet> {
   static const _most = 30;
   int _people = 2;
   bool _isCopied = false;
+  final _names = TextEditingController();
+
+  @override
+  void dispose() {
+    _names.dispose();
+    super.dispose();
+  }
+
+  List<String> get _typed => [
+    for (final name in _names.text.split(RegExp(r'[,;\n]')))
+      if (name.trim().isNotEmpty) name.trim(),
+  ];
+
+  void _namesChanged(String _) {
+    final needed = _typed.length + 1;
+    setState(() {
+      if (needed > _people && needed <= _most) _people = needed;
+    });
+  }
+
+  void _saveDebts(double part) {
+    final names = _typed;
+    HapticFeedback.mediumImpact();
+    widget.onDebts!([
+      for (var i = 0; i < _people - 1; i++) i < names.length ? names[i] : 'Друг ${i + 1}',
+    ], part);
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Записано, что вам должны ${CurrencyFormatter.format(part * (_people - 1))}. Это в «Долгах» профиля.',
+        ),
+      ),
+    );
+  }
 
   void _set(int people) {
     HapticFeedback.selectionClick();
@@ -59,6 +104,7 @@ class _SplitBillSheetState extends State<SplitBillSheet> {
   Widget build(BuildContext context) {
     final part = SplitBillSheet.partOf(widget.amount, _people);
     final own = widget.amount - part * (_people - 1);
+    final copyLabel = _isCopied ? 'Скопировано, вставьте в чат' : 'Скопировать для друзей';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -114,11 +160,27 @@ class _SplitBillSheetState extends State<SplitBillSheet> {
           'друзья вернут ${CurrencyFormatter.format(part * (_people - 1))}',
           style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
         ),
-        const SizedBox(height: 20),
-        ElevatedButton(
-          onPressed: _copy,
-          child: Text(_isCopied ? 'Скопировано, вставьте в чат' : 'Скопировать для друзей'),
-        ),
+        if (widget.onDebts != null) ...[
+          const SizedBox(height: 16),
+          TextField(
+            controller: _names,
+            textCapitalization: TextCapitalization.words,
+            onChanged: _namesChanged,
+            decoration: const InputDecoration(
+              labelText: 'Имена друзей через запятую',
+              hintText: 'Айбек, Гульнара',
+            ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: part <= 0 ? null : () => _saveDebts(part),
+            child: Text(_people == 2 ? 'Записать долг' : 'Записать долги'),
+          ),
+          TextButton(onPressed: _copy, child: Text(copyLabel)),
+        ] else ...[
+          const SizedBox(height: 20),
+          ElevatedButton(onPressed: _copy, child: Text(copyLabel)),
+        ],
       ],
     );
   }

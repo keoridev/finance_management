@@ -1,10 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/debt.dart';
 import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
+import '../utils/formatters.dart';
 import '../widgets/account_carousel.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/budget_limits_section.dart';
@@ -15,6 +17,7 @@ import '../widgets/glass_skeleton.dart';
 import '../widgets/transaction_group.dart';
 import '../widgets/quick_shortcuts_section.dart';
 import '../widgets/savings_goals_card.dart';
+import 'debts_screen.dart';
 import 'mbank_sync_screen.dart';
 import 'receipt_scanner_screen.dart';
 import 'settings_screen.dart';
@@ -144,7 +147,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 28),
 
             for (final block in AppearanceSettings.instance.order)
-              if (AppearanceSettings.instance.isVisible(block)) ...[
+              if (AppearanceSettings.instance.isVisible(block) &&
+                  (block != HomeBlock.debts || _openDebts.isNotEmpty)) ...[
                 KeyedSubtree(key: ValueKey(block), child: _buildBlock(block)),
                 const SizedBox(height: 28),
               ],
@@ -159,10 +163,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
     HomeBlock.shortcuts => _buildShortcuts(),
     HomeBlock.accounts => _buildAccounts(),
     HomeBlock.recent => _buildRecent(),
+    HomeBlock.debts => _buildDebts(),
     HomeBlock.limits => BudgetLimitsSection(controller: widget.controller),
     HomeBlock.goals => SavingsGoalsCard(controller: widget.controller),
     HomeBlock.subscriptions => DashboardSubscriptionsCard(controller: widget.controller),
   };
+
+  List<Debt> get _openDebts => [
+    for (final isMine in [false, true]) ...widget.controller.debts.open(isMine: isMine),
+  ];
+
+  Widget _buildDebts() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _buildTitle('Долги', 'Все долги', () => DebtsScreen.open(context, widget.controller)),
+      for (final (isMine, label) in const [(false, 'Вам должны'), (true, 'Вы должны')])
+        if (widget.controller.debts.total(isMine: isMine) case final total when total > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$label: ${widget.controller.debts.open(isMine: isMine).map((d) => d.person).toSet().join(', ')}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, color: AppColors.textPrimary),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  CurrencyFormatter.shown(total),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: isMine ? AppColors.expense : AppColors.income,
+                  ),
+                ),
+              ],
+            ),
+          ),
+    ],
+  );
 
   Widget _buildShortcuts() => QuickShortcutsSection(controller: widget.controller);
 

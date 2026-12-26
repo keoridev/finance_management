@@ -17,6 +17,7 @@ class WidgetLaunchService {
   static VoidCallback? onWinterCheckin;
   static VoidCallback? onDepositDream;
   static VoidCallback? onWorkoutPenalty;
+  static VoidCallback? onOpenDebts;
   static BankNotificationCallback? onBankNotification;
   static BankBalanceScrapedCallback? onBankBalanceScraped;
   static QuickShortcutCallback? onQuickShortcut;
@@ -135,6 +136,8 @@ class WidgetLaunchService {
       onDepositDream?.call();
     } else if (action == 'workout_penalty') {
       onWorkoutPenalty?.call();
+    } else if (action == 'open_debts') {
+      onOpenDebts?.call();
     } else if (action != null && action.startsWith('debt_reminder:')) {
       onQuickShortcut?.call(action);
     } else if (action != null && action.startsWith('shortcut_dynamic:')) {
@@ -253,6 +256,26 @@ class WidgetLaunchService {
         'title': title,
         'body': body,
         'delaySeconds': delaySeconds,
+      });
+    } catch (_) {}
+  }
+
+  /// One reminder at the given moment. It survives a restart of the phone. A tap
+  /// opens the app with [action].
+  static Future<void> scheduleAt({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+    String? action,
+  }) async {
+    try {
+      await _channel.invokeMethod('scheduleAt', {
+        'id': id,
+        'at': at.millisecondsSinceEpoch,
+        'title': title,
+        'body': body,
+        'action': action,
       });
     } catch (_) {}
   }

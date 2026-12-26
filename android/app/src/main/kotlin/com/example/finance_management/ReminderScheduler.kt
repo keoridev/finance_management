@@ -26,7 +26,11 @@ object ReminderScheduler {
         /** Hour of a daily reminder, null for an hourly one. */
         val hour: Int?,
         /** Do not disturb the user who has already checked in today. */
-        val skipIfWinterChecked: Boolean
+        val skipIfWinterChecked: Boolean,
+        /** The moment of a reminder that comes once, null for a repeating one. */
+        val at: Long? = null,
+        /** What the app opens with after a tap. */
+        val action: String? = null
     )
 
     fun schedule(context: Context, reminder: Reminder) {
@@ -35,6 +39,8 @@ object ReminderScheduler {
             .put("body", reminder.body)
             .put("skipIfWinterChecked", reminder.skipIfWinterChecked)
         if (reminder.hour != null) json.put("hour", reminder.hour)
+        if (reminder.at != null) json.put("at", reminder.at)
+        if (reminder.action != null) json.put("action", reminder.action)
         prefs(context).edit().putString(reminder.id.toString(), json.toString()).apply()
         arm(context, reminder)
     }
@@ -60,7 +66,9 @@ object ReminderScheduler {
                 title = json.getString("title"),
                 body = json.getString("body"),
                 hour = if (json.has("hour")) json.getInt("hour") else null,
-                skipIfWinterChecked = json.optBoolean("skipIfWinterChecked")
+                skipIfWinterChecked = json.optBoolean("skipIfWinterChecked"),
+                at = if (json.has("at")) json.getLong("at") else null,
+                action = if (json.has("action")) json.getString("action") else null
             )
         } catch (_: Exception) {
             null
@@ -71,7 +79,8 @@ object ReminderScheduler {
         // A few minutes of delay do not matter here, so exact alarms are not needed.
         alarmManager(context).setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
-            nextTrigger(reminder.hour, Calendar.getInstance()),
+            // One that was missed while the phone was off comes at once.
+            reminder.at ?: nextTrigger(reminder.hour, Calendar.getInstance()),
             alarmIntent(context, reminder.id)
         )
     }

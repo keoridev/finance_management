@@ -262,6 +262,18 @@ class MainActivity : FlutterActivity() {
                     scheduleNotification(id, title, body, delaySeconds)
                     result.success(true)
                 }
+                "scheduleAt" -> {
+                    ReminderScheduler.schedule(this, ReminderScheduler.Reminder(
+                        id = call.argument<Int>("id") ?: 0,
+                        title = call.argument<String>("title").orEmpty(),
+                        body = call.argument<String>("body").orEmpty(),
+                        hour = null,
+                        skipIfWinterChecked = false,
+                        at = call.argument<Number>("at")?.toLong(),
+                        action = call.argument<String>("action")
+                    ))
+                    result.success(true)
+                }
                 "cancelScheduledNotification" -> {
                     val id = call.argument<Int>("id") ?: 101
                     ReminderScheduler.cancel(this, id)

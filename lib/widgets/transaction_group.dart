@@ -105,6 +105,11 @@ class TransactionGroup extends StatelessWidget {
         final isDone = await controller.setTransactionPhoto(tx.id, path);
         return (isDone, controller.photoOf(tx.id));
       },
+      onDebts: (names, part) {
+        for (final name in names) {
+          controller.debts.add(person: name, amount: part, isMine: false, note: tx.title);
+        }
+      },
       onCategoryChanged: (id) => controller.updateTransactionCategory(tx.id, id),
     );
   }

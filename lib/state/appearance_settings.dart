@@ -8,6 +8,7 @@ enum HomeBlock {
   shortcuts('Быстрые платежи'),
   accounts('Банки и счета'),
   recent('Последние операции'),
+  debts('Долги'),
   limits('Лимиты на месяц'),
   goals('Копилки'),
   subscriptions('Подписки');

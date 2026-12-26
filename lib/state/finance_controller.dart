@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
 import '../models/daily_allowance.dart';
+import '../models/debt.dart';
 import '../models/bank.dart';
 import '../models/bank_statement.dart';
 import '../models/category_budget.dart';
@@ -23,6 +24,7 @@ import '../services/nbkr_rates_service.dart';
 import '../services/storage_service.dart';
 import '../services/widget_launch_service.dart';
 import '../utils/formatters.dart';
+import 'debt_book.dart';
 
 enum PeriodFilter {
   all('Все время'),
@@ -59,7 +61,10 @@ class BankEventResult {
   final BankEventOutcome outcome;
   final ParsedMBankNotification? parsed;
 
-  const BankEventResult(this.outcome, [this.parsed]);
+  /// The debt this transfer has given back, wholly or in part.
+  final Debt? debt;
+
+  const BankEventResult(this.outcome, [this.parsed, this.debt]);
 }
 
 enum CapybaraMoodState { zenHappy, chillNormal, shockedSpending, bankruptSad }
@@ -93,8 +98,11 @@ class FinanceController extends ChangeNotifier {
   String? _selectedAccountId;
   bool _isLoading = false;
 
+  final DebtBook debts = DebtBook();
+
   FinanceController() {
     _initData();
+    debts.addListener(notifyListeners);
   }
 
   // Getters
@@ -450,6 +458,9 @@ class FinanceController extends ChangeNotifier {
       );
     }
     if (balance != null) getAccountById(accountId)?.balance = balance * rate;
+    for (final id in ids) {
+      debts.settleWith(_transactions.firstWhere((t) => t.id == id));
+    }
     _statementChanged();
     return ids;
   }
@@ -458,6 +469,7 @@ class FinanceController extends ChangeNotifier {
   void undoStatement(List<String> ids, {required String accountId, required double balance}) {
     final gone = ids.toSet();
     _transactions.removeWhere((t) => gone.contains(t.id));
+    ids.forEach(debts.forgetTransaction);
     getAccountById(accountId)?.balance = balance;
     _statementChanged();
   }
@@ -687,6 +699,45 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Marks that [amount] of a debt came back. With an account the money is
+  /// written down there as well.
+  void payDebt(Debt debt, double amount, {String? accountId}) {
+    String? id;
+    if (accountId != null) {
+      id = newTransactionId();
+      _addDebtMoney(debt, amount, accountId, id: id, isGivenBack: true);
+    }
+    debts.pay(debt.id, amount, transactionId: id);
+  }
+
+  /// Writes down a debt. With an account the money that was given or taken is
+  /// written down there as well.
+  Debt addDebt({
+    required String person,
+    required double amount,
+    required bool isMine,
+    DateTime? due,
+    String note = '',
+    String? accountId,
+  }) {
+    final debt = debts.add(person: person, amount: amount, isMine: isMine, due: due, note: note);
+    if (accountId != null) _addDebtMoney(debt, amount, accountId);
+    return debt;
+  }
+
+  void _addDebtMoney(Debt debt, double amount, String accountId, {String? id, bool isGivenBack = false}) {
+    final isIncome = debt.isMine != isGivenBack;
+    addTransaction(
+      id: id,
+      title: '${isGivenBack ? 'Возврат долга' : 'Долг'}: ${debt.person}',
+      amount: amount,
+      date: DateTime.now(),
+      type: isIncome ? TransactionType.income : TransactionType.expense,
+      categoryId: isIncome ? 'cat_other_income' : 'cat_other_expense',
+      accountId: accountId,
+    );
+  }
+
   /// Moves the "change" of a manual expense into the first savings goal.
   void _applySmartRoundUp(double amount, String accountId, DateTime date) {
     _lastRoundUpAmount = null;
@@ -898,6 +949,7 @@ class FinanceController extends ChangeNotifier {
     _shiftBalances(tx, -tx.amount);
     _shiftGoalProgress(tx, isRemoved: true);
     _transactions.removeAt(index);
+    debts.forgetTransaction(tx.id);
     invalidateCapybaraHealthCache();
     if (moveToArchive) {
       _archivedTransactions.removeWhere((t) => t.id == tx.id);
@@ -1384,6 +1436,7 @@ class FinanceController extends ChangeNotifier {
     _selectedAccountId = null;
     invalidateCapybaraHealthCache();
     _savingsGoals = [];
+    debts.clear();
     await StorageService.clearAll();
     await AttachmentService.clear();
     _saveToStorage();
@@ -1693,6 +1746,7 @@ class FinanceController extends ChangeNotifier {
     }
 
     await AttachmentService.init();
+    await debts.load();
 
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -1864,9 +1918,13 @@ class FinanceController extends ChangeNotifier {
       bankName: bank?.name,
       cardDigits: digits,
     );
+    final recorded = !added || eventId == null
+        ? null
+        : _transactions.where((t) => t.id == _bankTxId(eventId)).firstOrNull;
     return BankEventResult(
       added ? BankEventOutcome.added : BankEventOutcome.duplicate,
       parsed,
+      recorded == null ? null : debts.settleWith(recorded),
     );
   }
 
@@ -2306,6 +2364,7 @@ class FinanceController extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     _saveDebounceTimer?.cancel();
+    debts.dispose();
     super.dispose();
   }
 }

@@ -235,13 +235,18 @@ class _SharedReadingSheetState extends State<SharedReadingSheet> {
     final account = widget.controller.getAccountById(_accountId);
     final isIncome = _isIncome;
     SoundPlayer.playAtmSound();
+    final id = FinanceController.newTransactionId();
     widget.controller.addTransaction(
+      id: id,
       title: title,
       amount: amount,
       date: DateTime.now(),
       type: _type,
       categoryId: categoryId,
       accountId: _accountId,
+    );
+    widget.controller.debts.settleWith(
+      widget.controller.transactions.firstWhere((t) => t.id == id),
     );
     TransactionSuccessOverlay.show(
       context,
