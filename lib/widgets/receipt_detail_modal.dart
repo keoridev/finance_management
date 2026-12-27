@@ -26,6 +26,10 @@ class ReceiptDetailModal extends StatefulWidget {
   /// The categories to choose from. Empty when the category cannot be changed.
   final List<TransactionCategory> categories;
   final bool Function(String categoryId)? onCategoryChanged;
+
+  /// How many other payments to the same shop stand in another category.
+  final int Function(String categoryId)? strayCount;
+  final int Function(String categoryId)? onMoveStray;
   final String? photoPath;
   final bool Function(String comment)? onCommentChanged;
   final PhotoChanged? onPhotoChanged;
@@ -48,6 +52,8 @@ class ReceiptDetailModal extends StatefulWidget {
     this.onAmountChanged,
     this.categories = const [],
     this.onCategoryChanged,
+    this.strayCount,
+    this.onMoveStray,
     this.photoPath,
     this.onCommentChanged,
     this.onPhotoChanged,
@@ -65,6 +71,8 @@ class ReceiptDetailModal extends StatefulWidget {
     bool Function(double amount)? onAmountChanged,
     List<TransactionCategory> categories = const [],
     bool Function(String categoryId)? onCategoryChanged,
+    int Function(String categoryId)? strayCount,
+    int Function(String categoryId)? onMoveStray,
     String? photoPath,
     bool Function(String comment)? onCommentChanged,
     PhotoChanged? onPhotoChanged,
@@ -85,6 +93,8 @@ class ReceiptDetailModal extends StatefulWidget {
         onAmountChanged: onAmountChanged,
         categories: categories,
         onCategoryChanged: onCategoryChanged,
+        strayCount: strayCount,
+        onMoveStray: onMoveStray,
         photoPath: photoPath,
         onCommentChanged: onCommentChanged,
         onPhotoChanged: onPhotoChanged,
@@ -108,6 +118,10 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   bool _isWriting = false;
   late TransactionCategory? _category = widget.category;
   bool _isChoosingCategory = false;
+
+  /// Payments to the same shop to move after this one, and how many were moved.
+  int _stray = 0;
+  int _moved = 0;
   bool _isEditing = false;
   bool _isCopied = false;
   String? _error;
@@ -331,6 +345,8 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
       return;
     }
     setState(() {
+      if (category.id != _category?.id) _stray = widget.strayCount?.call(category.id) ?? 0;
+      _moved = 0;
       _category = category;
       _isChoosingCategory = false;
       _isCopied = false;
@@ -388,7 +404,30 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
             ],
           ),
           const SizedBox(height: 8),
-        ],
+        ] else if (_moved > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              tr('Перенесено прошлых операций: {0}', [_moved]),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+          )
+        else if (_stray > 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                final moved = widget.onMoveStray?.call(_category!.id) ?? 0;
+                setState(() {
+                  _moved = moved;
+                  _stray = 0;
+                });
+              },
+              style: TextButton.styleFrom(padding: const EdgeInsets.only(right: 12)),
+              child: Text(tr('Перенести и прошлые с этим названием: {0}', [_stray])),
+            ),
+          ),
       ],
     );
   }

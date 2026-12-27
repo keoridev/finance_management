@@ -27,6 +27,7 @@ import '../models/workout_penalty.dart';
 import '../services/attachment_service.dart';
 import '../services/mbank_parser_service.dart';
 import '../services/merchant_memory_service.dart';
+import '../services/smart_categories.dart';
 import '../services/nbkr_rates_service.dart';
 import '../services/payment_warnings.dart';
 import '../services/storage_service.dart';
@@ -1087,6 +1088,48 @@ class FinanceController extends ChangeNotifier {
     return true;
   }
 
+  /// The payment of a receipt, when a bank has already told about it.
+  Transaction? paymentOfReceipt(double total, DateTime date) => _transactions
+      .where((t) =>
+          t.type == TransactionType.expense &&
+          (t.amount - total).abs() < 0.01 &&
+          t.date.difference(date).inHours.abs() < 36 &&
+          photoOf(t.id) == null)
+      .firstOrNull;
+
+  /// Other payments to the shop of this one that stand in another category.
+  List<Transaction> strayPayments(String transactionId, String categoryId) {
+    final tx = _transactions.where((t) => t.id == transactionId).firstOrNull;
+    if (tx == null || tx.type != TransactionType.expense) return const [];
+    final words = MerchantMemoryService.wordsOf(tx.title);
+    if (words.isEmpty) return const [];
+    return [
+      for (final t in _transactions)
+        if (t.id != transactionId &&
+            t.type == tx.type &&
+            t.categoryId != categoryId &&
+            MerchantMemoryService.isSameShop(t.title, tx.title))
+          t,
+    ];
+  }
+
+  int moveStrayPayments(String transactionId, String categoryId) {
+    final ids = {for (final t in strayPayments(transactionId, categoryId)) t.id};
+    if (ids.isEmpty || getCategoryById(categoryId) == null) return 0;
+    for (var i = 0; i < _transactions.length; i++) {
+      final old = _transactions[i];
+      if (!ids.contains(old.id)) continue;
+      final moved = old.copyWith(categoryId: categoryId);
+      _shiftGoalProgress(old, isRemoved: true);
+      _shiftGoalProgress(moved, isRemoved: false);
+      _transactions[i] = moved;
+    }
+    invalidateCapybaraHealthCache();
+    _saveToStorage();
+    notifyListeners();
+    return ids.length;
+  }
+
   void toggleSmartRoundUp(bool value) {
     _smartRoundUpEnabled = value;
     SharedPreferences.getInstance().then((prefs) {
@@ -1574,7 +1617,9 @@ class FinanceController extends ChangeNotifier {
 
   /// The category of a new payment, by its name.
   String expenseCategoryFor(String title) {
-    final guess = MerchantMemoryService.learnedCategory(title) ?? MerchantMemoryService.guessCategory(title);
+    final guess = MerchantMemoryService.learnedCategory(title) ??
+        MerchantMemoryService.guessCategory(title) ??
+        SmartCategories.guess(title);
     final expenses = _categories.where((c) => c.type == TransactionType.expense);
     return (expenses.where((c) => c.id == guess).firstOrNull ?? expenses.first).id;
   }

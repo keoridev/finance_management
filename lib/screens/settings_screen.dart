@@ -34,6 +34,8 @@ import 'appearance_screen.dart';
 import 'archived_transactions_screen.dart';
 import '../services/backup_service.dart';
 import '../services/ai_roast_service.dart';
+import '../services/merchant_memory_service.dart';
+import '../services/smart_categories.dart';
 import '../services/widget_launch_service.dart';
 import '../l10n/tr.dart';
 
@@ -230,6 +232,19 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             onTap: () => _showCategoriesModal(context),
           ),
           _Item(
+            icon: Icons.storefront_outlined,
+            title: tr('Угадывать категорию'),
+            subtitle: tr('Даже для незнакомого магазина, по названию. Ваши исправления запоминаются. Магазинов выучено: {0}', [
+              MerchantMemoryService.learnedCount,
+            ]),
+            words: 'умные автоматически акылдуу',
+            value: SmartCategories.isOn,
+            onChanged: (v) async {
+              await MerchantMemoryService.setSmart(v);
+              if (mounted) setState(() {});
+            },
+          ),
+          _Item(
             icon: Icons.event_available_outlined,
             title: tr('День зарплаты'),
             subtitle: PayDaySheet.label(controller.payDays) ?? tr('До него считается, сколько можно тратить в день'),
@@ -379,14 +394,14 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           _Item(
             icon: Icons.document_scanner_outlined,
             title: tr('Сканер чеков'),
-            subtitle: tr('Снимите чек, и покупки запишутся сами. Нужен ключ Gemini'),
+            subtitle: tr('Снимите чек, и покупки запишутся сами. Работает без интернета'),
             words: 'камера фото сүрөт',
             onTap: () => open(ReceiptScannerScreen(controller: controller)),
           ),
           _Item(
             icon: Icons.key_rounded,
             title: tr('Ключ Gemini'),
-            subtitle: tr('Нужен только сканеру чеков и «Прожарке трат». Всё остальное работает без него'),
+            subtitle: tr('Нужен только «Прожарке трат». Всё остальное работает без него'),
             words: 'api google ии',
             onTap: () => _showApiKeyModal(context),
           ),
@@ -943,7 +958,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              tr('С ним работают сканер чеков и прожарка трат. Ключ хранится только на этом телефоне.'),
+              tr('С ним работает прожарка трат, а чеки можно перечитать точнее. Ключ хранится только на этом телефоне.'),
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.3),
             ),
             const SizedBox(height: 14),

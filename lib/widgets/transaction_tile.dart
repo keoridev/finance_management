@@ -22,6 +22,8 @@ class TransactionTile extends StatelessWidget {
   final bool Function(double amount)? onAmountChanged;
   final List<TransactionCategory> categories;
   final bool Function(String categoryId)? onCategoryChanged;
+  final int Function(String categoryId)? strayCount;
+  final int Function(String categoryId)? onMoveStray;
   final String? photoPath;
   final bool Function(String comment)? onCommentChanged;
   final PhotoChanged? onPhotoChanged;
@@ -51,6 +53,8 @@ class TransactionTile extends StatelessWidget {
     this.onAmountChanged,
     this.categories = const [],
     this.onCategoryChanged,
+    this.strayCount,
+    this.onMoveStray,
     this.photoPath,
     this.onCommentChanged,
     this.onPhotoChanged,
@@ -169,6 +173,8 @@ class TransactionTile extends StatelessWidget {
               onAmountChanged: onAmountChanged,
               categories: categories,
               onCategoryChanged: onCategoryChanged,
+              strayCount: strayCount,
+              onMoveStray: onMoveStray,
               photoPath: photoPath,
               onCommentChanged: onCommentChanged,
               onPhotoChanged: onPhotoChanged,

@@ -8,6 +8,7 @@ import 'package:finance_management/state/app_lock.dart';
 import 'package:finance_management/state/finance_controller.dart';
 import 'package:finance_management/utils/clock.dart';
 import 'package:finance_management/widgets/lock_gate.dart';
+import 'package:finance_management/widgets/surface_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -289,9 +290,15 @@ void main() {
     await t.tap(find.text('Деньги и планы'));
     await t.pumpAndSettle();
     expect(find.text('День зарплаты'), findsOneWidget);
-    await t.tap(find.byType(Switch));
+    // The guessing of categories is on from the start, the rounding is not.
+    final rounding = find.descendant(
+      of: find.ancestor(of: find.text('Округление в копилку'), matching: find.byType(SurfaceRow)),
+      matching: find.byType(Switch),
+    );
+    expect(t.widget<Switch>(rounding).value, isFalse);
+    await t.tap(rounding);
     await t.pump();
-    expect(t.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(t.widget<Switch>(rounding).value, isTrue);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
   });

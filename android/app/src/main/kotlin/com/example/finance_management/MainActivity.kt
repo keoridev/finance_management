@@ -244,6 +244,16 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                // The QR code is found at once, the letters take seconds.
+                "readReceiptQr" -> {
+                    val file = java.io.File(call.argument<String>("path").orEmpty())
+                    away(result) { ReceiptPhoto.qr(file) }
+                }
+                "readReceiptText" -> {
+                    val file = java.io.File(call.argument<String>("path").orEmpty())
+                    val context = applicationContext
+                    away(result) { ReceiptPhoto.text(context, file) }
+                }
                 "saveFile" -> {
                     val bytes = call.argument<ByteArray>("bytes") ?: call.argument<String>("text").orEmpty().toByteArray()
                     files.create(

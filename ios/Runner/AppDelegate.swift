@@ -65,6 +65,14 @@ import UserNotifications
       } else {
         result(PendingRecords.takeReview())
       }
+    case "readReceiptQr", "readReceiptText":
+      let path = (call.arguments as? [String: Any])?["path"] as? String ?? ""
+      let isQr = call.method == "readReceiptQr"
+      DispatchQueue.global(qos: .userInitiated).async {
+        let data = FileManager.default.contents(atPath: path) ?? Data()
+        let answer = isQr ? ScreenReader.qr(in: data) : try? ScreenReader.receipt(data)
+        DispatchQueue.main.async { result(answer) }
+      }
     case "pickStatement":
       guard #available(iOS 14.0, *) else { return result(FlutterMethodNotImplemented) }
       FilePicker.open([.pdf]) { url in

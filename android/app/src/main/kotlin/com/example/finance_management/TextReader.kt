@@ -34,6 +34,21 @@ object TextReader {
         return recognise(context, pictures) { utF8Text.orEmpty() }.joinToString("\n")
     }
 
+    /** A photo made ready by [ReceiptPhoto]. Wide gaps between columns stay. */
+    fun readPrepared(context: Context, picture: Bitmap): String {
+        val tesseract = TessBaseAPI()
+        try {
+            check(tesseract.init(prepareModels(context), LANGUAGES)) { "no language data" }
+            tesseract.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK
+            tesseract.setVariable("preserve_interword_spaces", "1")
+            tesseract.setImage(picture)
+            return tesseract.utF8Text.orEmpty()
+        } finally {
+            tesseract.recycle()
+            picture.recycle()
+        }
+    }
+
     /** The words of a scanned statement with their places on the page. */
     fun words(context: Context, file: File): List<PlacedWord> =
         recognise(context, pagesOf(file, MAX_SCANNED_PAGES)) { wordsOf() }

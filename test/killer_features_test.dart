@@ -263,55 +263,13 @@ void main() {
     });
   });
 
-  group('ReceiptVisionService Tests', () {
-    test('Frunze preset identifies energy drinks and outputs Capybara alert', () {
-      final receipt = ReceiptVisionService.getPreset('Фрунзе', dreamGoal: 'Mac M3');
-      expect(receipt.merchant, 'Гипермаркет «Фрунзе»');
-      expect(receipt.totalAmount, greaterThan(400.0));
-
-      final energyDrink = receipt.items.firstWhere((i) => i.name.contains('Flash Up'));
-      expect(energyDrink.isImpulseOrJunk, isTrue);
-      expect(
-        energyDrink.capybaraComment,
-        contains('140 сом'),
-      );
-    });
-
-    test('Local OCR parser flags energy drinks and calculates total correctly', () {
-      const sampleText = '''
-        Супермаркет Народный
-        Энергетик Red Bull 200
-        Хлеб бородинский 45
-        Сыр плавленый 120
-        ИТОГО: 365
-      ''';
-
-      final parsed = ReceiptVisionService.parseRawText(sampleText, dreamGoal: 'Mac M3');
-      expect(parsed.items.length, 3);
-      expect(parsed.totalAmount, 365.0);
-
-      final junkItem = parsed.items.firstWhere((i) => i.isImpulseOrJunk);
-      expect(junkItem.name, contains('Red Bull'));
-      expect(junkItem.price, 200.0);
-      expect(
-        junkItem.capybaraComment,
-        contains('200 сом'),
-      );
-    });
-
-    test('Local OCR parser accepts non-junk groceries without warnings', () {
-      const cleanText = '''
-        Магазин у дома
-        Молоко 85
-        Кефир 70
-        ИТОГО: 155
-      ''';
-
-      final parsed = ReceiptVisionService.parseRawText(cleanText, dreamGoal: 'Mac M3');
-      expect(parsed.items.length, 2);
-      expect(parsed.items.every((i) => !i.isImpulseOrJunk), isTrue);
-      expect(parsed.totalAmount, 155.0);
-    });
+  test('the answer of Gemini is read, and a broken one is not', () {
+    final receipt = ReceiptVisionService.parse(
+      '```json\n{"shop":"Народный","items":[{"name":"Хлеб","sum":45,"quantity":1}],"total":45}\n```',
+    )!;
+    expect((receipt.shop, receipt.total, receipt.lines.single.name), ('Народный', 45, 'Хлеб'));
+    expect(ReceiptVisionService.parse('{"items": [], "total": 0}'), isNull);
+    expect(ReceiptVisionService.parse('не вижу чека'), isNull);
   });
 
   group('Hardcore Social Blocker (Dictator Mode) Tests', () {

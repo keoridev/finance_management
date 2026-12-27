@@ -78,6 +78,14 @@ class WidgetLaunchService {
   static Future<Map<String, dynamic>?> readShared() async =>
       _channel.invokeMapMethod<String, dynamic>('readShared');
 
+  /// The QR code on a photo. Null when there is none.
+  static Future<String?> readReceiptQr(String path) =>
+      _channel.invokeMethod<String>('readReceiptQr', {'path': path});
+
+  /// The letters on a photo of a receipt, read on the phone. Takes seconds.
+  static Future<String?> readReceiptText(String path) =>
+      _channel.invokeMethod<String>('readReceiptText', {'path': path});
+
   /// Lets the person pick a PDF and reads it like [readShared]. Null when
   /// nothing was picked.
   static Future<Map<String, dynamic>?> pickStatement() async =>

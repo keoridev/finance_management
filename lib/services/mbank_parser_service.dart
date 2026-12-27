@@ -2,6 +2,7 @@ import '../models/bank.dart';
 import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
 import 'merchant_memory_service.dart';
+import 'smart_categories.dart';
 
 class ParsedMBankNotification {
   final double amount;
@@ -348,7 +349,9 @@ class MBankParserService {
     // The rest of the text helps: «Пополнение баланса MegaCom, терминал 12».
     // But not for transfers, where it is written by people.
     return MerchantMemoryService.guessCategory(name) ??
-        (_transfer.hasMatch(text.toLowerCase()) ? null : MerchantMemoryService.guessCategory(text));
+        (_transfer.hasMatch(text.toLowerCase())
+            ? null
+            : MerchantMemoryService.guessCategory(text) ?? SmartCategories.guess(name));
   }
 
   static const String _name = r"""[A-Za-zА-Яа-яЁёҮүӨөҢң0-9][A-Za-zА-Яа-яЁёҮүӨөҢң0-9 "'«»&!\-#]{1,40}?""";

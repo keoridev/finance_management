@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'smart_categories.dart';
 
 /// Chooses a category by the name of the shop. What the person has chosen for a
 /// shop always wins over the built-in list.
@@ -8,6 +9,7 @@ class MerchantMemoryService {
   /// The old store mixed the built-in list with first words of titles, so one
   /// transfer to «Айбек» could decide for unrelated payments. It is not read.
   static const String _prefKey = 'arc_learned_merchants_v2';
+  static const String _smartKey = 'arc_smart_categories';
 
   /// Words of a shop name, joined with a space, to the category.
   static final Map<String, String> _learned = {};
@@ -88,9 +90,31 @@ class MerchantMemoryService {
           _learned.putIfAbsent('${entry.key}', () => '${entry.value}');
         }
       }
+      SmartCategories.isOn = prefs.getBool(_smartKey) ?? true;
     } catch (e) {
       debugPrint('[MerchantMemoryService] Error loading rules: $e');
     }
+    await SmartCategories.load();
+    for (final entry in _learned.entries) {
+      if (!entry.key.startsWith('+')) SmartCategories.learn(entry.key, entry.value);
+    }
+  }
+
+  static Future<void> setSmart(bool isOn) async {
+    SmartCategories.isOn = isOn;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_smartKey, isOn);
+  }
+
+  /// How many shops the person has taught.
+  static int get learnedCount => _learned.keys.where((k) => !k.startsWith('+')).length;
+
+  /// Everything the person has taught is gone, the built-in knowledge stays.
+  static Future<void> forgetAll() async {
+    _learned.clear();
+    SmartCategories.forget();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_prefKey);
   }
 
   /// The category the person chose for this shop.
@@ -154,6 +178,7 @@ class MerchantMemoryService {
     final key = '${isIncome ? '+' : ''}${(words.toList()..sort()).join(' ')}';
     if (_learned[key] == categoryId) return;
     _learned[key] = categoryId;
+    if (!isIncome) SmartCategories.learn(words.join(' '), categoryId);
     await init();
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -166,6 +191,7 @@ class MerchantMemoryService {
   /// The next [init] reads everything anew.
   static void reset() {
     _learned.clear();
+    SmartCategories.forget();
     _isLoaded = false;
   }
 
@@ -175,6 +201,8 @@ class MerchantMemoryService {
     'пополнение', 'исходящий', 'входящий', 'кафе', 'магазин', 'магазине', 'аптека', 'аптеке', 'сом', 'kgs', 'банк',
     'mbank', 'счет', 'счёт', 'карта', 'осоо', 'зао', 'оао', 'для', 'экран', 'qr',
   };
+
+  static bool isSameShop(String one, String other) => setEquals(wordsOf(one), wordsOf(other));
 
   /// What is left of the name of a shop: no numbers, no general words.
   static Set<String> wordsOf(String text) => text

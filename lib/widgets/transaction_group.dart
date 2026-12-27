@@ -167,6 +167,8 @@ class TransactionGroup extends StatelessWidget {
         }
       },
       onCategoryChanged: (id) => controller.updateTransactionCategory(tx.id, id),
+      strayCount: (id) => controller.strayPayments(tx.id, id).length,
+      onMoveStray: (id) => controller.moveStrayPayments(tx.id, id),
     );
   }
 }

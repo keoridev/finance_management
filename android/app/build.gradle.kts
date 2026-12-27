@@ -50,5 +50,7 @@ dependencies {
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
     // Takes the operations out of bank statements.
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // Finds the QR code on a photo of a receipt.
+    implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
 }

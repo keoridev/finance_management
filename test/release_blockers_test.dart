@@ -41,7 +41,7 @@ void main() {
     expect(manifest, contains('android.permission.INTERNET'));
   });
 
-  testWidgets('A photo that cannot be recognised never becomes a sample receipt', (
+  testWidgets('A photo without a receipt records nothing', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -67,16 +67,15 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
-    // No API key is configured, so recognition of this photo must fail.
-    await tester.tap(find.byIcon(Icons.photo_library_rounded));
+    // Nothing is found on this photo.
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Выбрать снимок'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Гипермаркет «Фрунзе»'), findsNothing);
-    expect(find.textContaining('API-ключ'), findsOneWidget);
-    final save = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'Записать расход'),
-    );
-    expect(save.onPressed, isNull);
+    expect(find.text('Не получилось'), findsOneWidget);
+    expect(find.text('Записать расход'), findsNothing);
+    expect(controller.transactions, isEmpty);
   });
 }

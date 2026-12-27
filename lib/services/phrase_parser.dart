@@ -4,6 +4,7 @@ import '../models/transaction_category.dart';
 import '../models/transaction_type.dart';
 import 'mbank_parser_service.dart';
 import 'merchant_memory_service.dart';
+import 'smart_categories.dart';
 
 /// One record told in words: «такси 200».
 class PhraseEntry {
@@ -196,6 +197,7 @@ abstract final class PhraseParser {
       MerchantMemoryService.learnedCategory(title) ??
       MerchantMemoryService.categoryOfWord(title) ??
       MerchantMemoryService.guessCategory(title) ??
+      SmartCategories.guess(title) ??
       'cat_other_expense';
 
   /// The account named in the words, and the words without it.
