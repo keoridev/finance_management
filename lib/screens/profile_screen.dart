@@ -26,6 +26,7 @@ import '../widgets/winter_arc_habit_grid.dart';
 import 'ai_roast_screen.dart';
 import 'appearance_screen.dart';
 import 'debts_screen.dart';
+import 'help_screen.dart';
 import 'killer_features_screen.dart';
 import 'recurring_payments_screen.dart';
 import 'settings_screen.dart';
@@ -196,6 +197,12 @@ class ProfileScreen extends StatelessWidget {
                 SurfaceList(
                   children: [
                     SurfaceRow(
+                      icon: Icons.help_outline_rounded,
+                      title: tr('Как всё работает'),
+                      subtitle: tr('Коротко и простыми словами: остаток, конверты, копилка'),
+                      onTap: () => HelpScreen.open(context, controller),
+                    ),
+                    SurfaceRow(
                       icon: Icons.palette_outlined,
                       title: tr('Оформление'),
                       subtitle: tr('Фон, цвета и порядок на главном экране'),
@@ -214,7 +221,7 @@ class ProfileScreen extends StatelessWidget {
                     SurfaceRow(
                       icon: Icons.tune_rounded,
                       title: tr('Помощники'),
-                      subtitle: tr('Пауза перед переводом, сканер чеков, соцсети'),
+                      subtitle: tr('Пауза перед переводом и в соцсетях, сканер чеков'),
                       onTap: () => _open(
                         context,
                         KillerFeaturesScreen(

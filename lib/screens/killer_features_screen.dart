@@ -148,7 +148,7 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
             children: [
-              SectionTitle(tr('Во время покупок')),
+              SectionTitle(tr('Быстрая запись')),
               if (!_canShowOverlay)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -177,18 +177,6 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                     onChanged: (enabled) => _toggleOverlayFeature(
                       enabled,
                       controller.toggleFloatingCapy,
-                    ),
-                  ),
-                  SurfaceRow.toggle(
-                    icon: Icons.pause_circle_outline_rounded,
-                    title: tr('Пауза перед переводом'),
-                    subtitle:
-                        tr('При переводе от 50 сом приложение спросит, нужна ли '
-                        'эта трата, и напомнит о цели'),
-                    value: controller.capybaraFilterEnabled && _canShowOverlay,
-                    onChanged: (enabled) => _toggleOverlayFeature(
-                      enabled,
-                      controller.toggleCapybaraFilter,
                     ),
                   ),
                   SurfaceRow(
@@ -222,9 +210,21 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                   ),
                 ],
               ),
-              SectionTitle(tr('Дисциплина')),
+              SectionTitle(tr('Меньше лишних трат')),
               SurfaceList(
                 children: [
+                  SurfaceRow.toggle(
+                    icon: Icons.pause_circle_outline_rounded,
+                    title: tr('Пауза перед переводом'),
+                    subtitle:
+                        tr('При переводе от 50 сом приложение спросит, нужна ли '
+                        'эта трата, и напомнит о цели'),
+                    value: controller.capybaraFilterEnabled && _canShowOverlay,
+                    onChanged: (enabled) => _toggleOverlayFeature(
+                      enabled,
+                      controller.toggleCapybaraFilter,
+                    ),
+                  ),
                   SurfaceRow.toggle(
                     icon: Icons.timer_outlined,
                     title: tr('Пауза в соцсетях'),

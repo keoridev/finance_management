@@ -3,6 +3,8 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import 'goal_sheet.dart';
 import '../l10n/tr.dart';
+import '../models/help_topic.dart';
+import 'help.dart';
 
 /// What the person is saving for, each with its picture.
 class SavingsGoalsCard extends StatelessWidget {
@@ -19,20 +21,24 @@ class SavingsGoalsCard extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                tr('Цели и копилка'),
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
-                  color: AppColors.textPrimary,
-                ),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      tr('Цели и копилка'),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const HelpButton(HelpTopic.goals),
+                ],
               ),
             ),
-            TextButton(
-              onPressed: () => EditGoalSheet.show(context, controller),
-              child: Text(tr('Новая цель')),
-            ),
+            TextButton(onPressed: () => EditGoalSheet.show(context, controller), child: Text(tr('Новая цель'))),
           ],
         ),
         if (goals.isEmpty)

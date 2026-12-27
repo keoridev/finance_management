@@ -4,6 +4,8 @@ import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../l10n/tr.dart';
+import '../models/help_topic.dart';
+import 'help.dart';
 
 /// Ninety days without impulse purchases, one square a day.
 class WinterArcHabitGrid extends StatelessWidget {
@@ -19,32 +21,32 @@ class WinterArcHabitGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final streak = controller.noSpendStreak;
     final isChecked = controller.isWinterCheckedToday;
-    final shields = controller.winterShields;
 
     return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Winter Arc, ${controller.winterArcRankTitle.toLowerCase()}',
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  tr('Дни без лишних трат'),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                ),
+              ),
+              const HelpButton(HelpTopic.streak),
+            ],
           ),
-          const SizedBox(height: 2),
           Text(
             streakLabel(streak),
             style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            tr('Цель — {0} дней без импульсивных трат. '
-            '{1}', [_days, shields > 0 ? tr('В запасе {0} {1}.', [shields, plural(shields, tr('щит'), tr('щита'), tr('щитов'))]) : '']),
+            tr('Сегодня обошлось без покупок, о которых вы не думали заранее? Отметьте день. Цель {0} дней.', [_days]),
             style: TextStyle(
               fontSize: 13,
               height: 1.4,
@@ -118,7 +120,7 @@ class WinterArcHabitGrid extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('Начать серию заново?')),
-        content: Text(tr('Счётчик дней вернётся к нулю. Щиты останутся.')),
+        content: Text(tr('Счётчик дней вернётся к нулю.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),

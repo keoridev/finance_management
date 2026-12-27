@@ -33,8 +33,8 @@ class WorkoutPenaltyModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Only a real overspend earns a shield, not the social network pause
-    final earnsShield = controller.activeWorkoutPenalty != null;
+    // Not the pause in a social network
+    final isOverspend = controller.activeWorkoutPenalty != null;
     final excess = penalty.excessAmount > 0
         ? tr(' Перерасход: {0}.', [CurrencyFormatter.shown(penalty.excessAmount)])
         : '';
@@ -48,8 +48,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
               child: Text(
                 tr('{0}.{1} Чтобы сохранить серию, сделайте '
                 '{2} {3} или вдвое больше '
-                'отжиманий.'
-                '{4}', [tr(penalty.reason), excess, penalty.reps, tr(penalty.exercise), earnsShield ? tr(' За это добавится один щит.') : '']),
+                'отжиманий.', [tr(penalty.reason), excess, penalty.reps, tr(penalty.exercise)]),
                 style: TextStyle(
                   fontSize: 15,
                   height: 1.45,
@@ -71,7 +70,7 @@ class WorkoutPenaltyModal extends StatelessWidget {
             messenger.showSnackBar(
               SnackBar(
                 content: Text(
-                  earnsShield ? tr('Серия сохранена, щит добавлен') : tr('Отлично'),
+                  isOverspend ? tr('Серия сохранена') : tr('Отлично'),
                 ),
               ),
             );

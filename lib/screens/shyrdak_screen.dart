@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/tr.dart';
+import '../models/help_topic.dart';
+import '../widgets/help.dart';
 import '../models/shyrdak.dart';
 import '../models/transaction_category.dart';
 import '../state/finance_controller.dart';
@@ -62,6 +64,7 @@ class _ShyrdakScreenState extends State<ShyrdakScreen> {
         appBar: AppBar(
           title: Text(tr('Шырдак месяца')),
           actions: [
+            const HelpButton(HelpTopic.rug),
             IconButton(
               tooltip: tr('Поделиться'),
               onPressed: rug.isEmpty ? null : () => ShyrdakPosterSheet.show(context, widget.controller, rug),

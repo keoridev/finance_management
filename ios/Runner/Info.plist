@@ -43,6 +43,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID нужен, чтобы открывать приложение без кода.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Камера нужна, чтобы снять чек или добавить фото к операции.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

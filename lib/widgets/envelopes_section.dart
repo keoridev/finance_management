@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/tr.dart';
+import '../models/help_topic.dart';
+import 'help.dart';
 import '../models/envelope.dart';
 import '../state/envelope_book.dart';
 import '../state/finance_controller.dart';
@@ -95,9 +97,16 @@ class EnvelopesSection extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                tr('Конверты'),
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      tr('Конверты'),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    ),
+                  ),
+                  const HelpButton(HelpTopic.envelopes),
+                ],
               ),
             ),
             TextButton(

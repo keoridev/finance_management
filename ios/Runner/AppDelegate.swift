@@ -1,4 +1,5 @@
 import Flutter
+import LocalAuthentication
 import UIKit
 import UserNotifications
 
@@ -25,6 +26,25 @@ import UserNotifications
   /// treats the rest as not available.
   private func answer(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     switch call.method {
+    case "biometrics":
+      var error: NSError?
+      if LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
+        result("ready")
+      } else {
+        result(error?.code == LAError.biometryNotEnrolled.rawValue ? "empty" : "none")
+      }
+    case "askBiometrics":
+      let arguments = call.arguments as? [String: Any] ?? [:]
+      let context = LAContext()
+      context.localizedCancelTitle = arguments["cancel"] as? String
+      // Without it a wrong face offers the password of the phone.
+      context.localizedFallbackTitle = ""
+      ask(.deviceOwnerAuthenticationWithBiometrics, context, arguments["title"], result)
+    case "hasScreenLock":
+      result(LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil))
+    case "askScreenLock":
+      let arguments = call.arguments as? [String: Any] ?? [:]
+      ask(.deviceOwnerAuthentication, LAContext(), arguments["title"], result)
     case "clientReady":
       result(true)
     case "getPendingBankNotifications":
@@ -125,6 +145,15 @@ import UserNotifications
       UIApplication.shared.open(URL(string: "shortcuts://")!) { result($0) }
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// The phone checks its owner itself and says only yes or no.
+  private func ask(
+    _ policy: LAPolicy, _ context: LAContext, _ title: Any?, _ result: @escaping FlutterResult
+  ) {
+    context.evaluatePolicy(policy, localizedReason: title as? String ?? "ARC Finance") { isOwner, _ in
+      DispatchQueue.main.async { result(isOwner) }
     }
   }
 

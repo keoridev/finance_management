@@ -28,6 +28,7 @@ import 'mbank_sync_screen.dart';
 import 'receipt_scanner_screen.dart';
 import 'settings_screen.dart';
 import '../l10n/tr.dart';
+import '../widgets/first_steps.dart';
 
 class DashboardScreen extends StatefulWidget {
   final FinanceController controller;
@@ -141,6 +142,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const SizedBox(height: 12),
         FinishedRugRow(controller: controller, month: month),
       ],
+      FirstSteps(key: const ValueKey('first steps'), controller: controller),
       const SizedBox(height: 28),
       for (final block in settings.order)
         if (settings.isVisible(block) &&
@@ -268,7 +270,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildTitle(tr('Счета'), tr('Чтение банков'), () {
+        _buildTitle(tr('Счета'), tr('Запись из банка'), () {
           Navigator.of(context).push(
             CupertinoPageRoute(builder: (_) => MBankSyncScreen(controller: controller)),
           );

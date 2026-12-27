@@ -40,6 +40,7 @@ class MainActivity : FlutterActivity() {
     private var bankReceiver: BroadcastReceiver? = null
     private val systemWindow = SystemWindow(this)
     private val files = FileAccess(systemWindow)
+    private val phoneLock = PhoneLock(this, systemWindow)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,8 +83,14 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onPause() {
+        phoneLock.onPause()
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        phoneLock.onResume()
         sanitizeFlutterSharedPreferences()
         setupBankNotificationReceiver()
         tryRebindNotificationListener()
@@ -199,6 +206,19 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "getAppIcon" -> result.success(AppIcon.current(this))
                 "setAppIcon" -> result.success(AppIcon.choose(this, call.argument<String>("name") ?: ""))
+                "biometrics" -> result.success(phoneLock.biometrics())
+                "askBiometrics" -> phoneLock.askBiometrics(
+                    call.argument<String>("title") ?: "ARC Finance",
+                    call.argument<String>("cancel") ?: "OK"
+                ) { result.success(it) }
+                "hasScreenLock" -> result.success(phoneLock.hasScreenLock())
+                "askScreenLock" -> phoneLock.askScreenLock(call.argument<String>("title") ?: "ARC Finance") {
+                    result.success(it)
+                }
+                "hideInRecents" -> {
+                    phoneLock.hideInRecents(call.argument<Boolean>("isHidden") ?: false)
+                    result.success(true)
+                }
                 "clientReady" -> {
                     isDartReady = true
                     sendPendingQuickAction()

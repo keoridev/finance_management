@@ -151,7 +151,7 @@ void main() {
     expect(find.text('Общий баланс'), findsOneWidget);
   });
 
-  testWidgets('SettingsScreen houses Widget Configurator and Currency Rates', (WidgetTester tester) async {
+  testWidgets('SettingsScreen leads to the widgets and the currency rates', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -165,9 +165,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Настройки'), findsOneWidget);
-    expect(find.text('Курсы НБКР'), findsOneWidget);
-    expect(find.text('Виджеты на рабочий стол'), findsOneWidget);
     expect(find.text('Банки и счета'), findsOneWidget);
+    await tester.tap(find.text('Вид приложения'));
+    await tester.pumpAndSettle();
+    expect(find.text('Виджеты на рабочий стол'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Деньги и планы'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Курсы валют'));
+    await tester.pumpAndSettle();
+    expect(find.text('Курсы НБКР'), findsOneWidget);
   });
 
   testWidgets('AddTransactionModal renders clean input and compact bank chips without duplicate plus', (WidgetTester tester) async {

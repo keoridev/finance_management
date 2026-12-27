@@ -1,8 +1,8 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/account.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/transaction_type.dart';
 import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
@@ -19,7 +19,13 @@ import '../widgets/edit_account_modal.dart';
 import '../widgets/surface_list.dart';
 import '../widgets/ios_home_widget_preview.dart';
 import '../widgets/widget_installation_guide_modal.dart';
+import '../state/app_lock.dart';
+import '../widgets/export_sheet.dart';
+import 'help_screen.dart';
+import 'killer_features_screen.dart';
 import 'mbank_sync_screen.dart';
+import 'receipt_scanner_screen.dart';
+import 'security_screen.dart';
 import 'recurring_payments_screen.dart';
 import 'backup_screen.dart';
 import 'splash_screen.dart';
@@ -31,7 +37,60 @@ import '../services/ai_roast_service.dart';
 import '../services/widget_launch_service.dart';
 import '../l10n/tr.dart';
 
-class SettingsScreen extends StatelessWidget {
+/// One line of the settings: opens something, or is a switch.
+class _Item {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final bool? value;
+  final ValueChanged<bool>? onChanged;
+
+  /// Other words people may look for it by, in both languages. Never shown.
+  final String words;
+
+  const _Item({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+    this.value,
+    this.onChanged,
+    this.words = '',
+  });
+
+  Widget row() => value == null
+      ? SurfaceRow(icon: icon, title: title, subtitle: subtitle, onTap: onTap)
+      : SurfaceRow.toggle(icon: icon, title: title, subtitle: subtitle, value: value!, onChanged: onChanged);
+
+  bool matches(List<String> query) {
+    final all = _plain('$title $subtitle $words');
+    return query.every(all.contains);
+  }
+
+  static String _plain(String text) => text.toLowerCase().replaceAll('ё', 'е');
+}
+
+class _Group {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<_Item> items;
+
+  /// The group has a screen of its own; [items] are only for the search.
+  final VoidCallback? open;
+
+  const _Group({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.items,
+    this.open,
+  });
+}
+
+/// A short list of groups, each on its own page, and a search over all of them.
+class SettingsScreen extends StatefulWidget {
   final FinanceController controller;
   final NotificationController? notificationController;
 
@@ -42,268 +101,438 @@ class SettingsScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return GlassBackgroundScaffold(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          title: Text(
-            tr('Настройки'),
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObserver {
+  final TextEditingController _search = TextEditingController();
+
+  /// Null while it is not known.
+  final ValueNotifier<bool?> _canNotify = ValueNotifier(null);
+  final ValueNotifier<bool?> _readsBanks = ValueNotifier(null);
+
+  FinanceController get controller => widget.controller;
+  NotificationController? get _reminders => widget.notificationController;
+
+  late final Listenable _changes = Listenable.merge([
+    controller,
+    AppearanceSettings.instance,
+    AppLock.instance,
+    BackupService.instance,
+    _reminders,
+    _canNotify,
+    _readsBanks,
+    _search,
+  ]);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _search.dispose();
+    _canNotify.dispose();
+    _readsBanks.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Permissions are given in the settings of the phone.
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final canNotify = await WidgetLaunchService.hasNotificationPermission();
+    final reads =
+        await WidgetLaunchService.isNotificationListenerEnabled() ||
+        await WidgetLaunchService.isAccessibilityServiceEnabled();
+    if (!mounted) return;
+    _canNotify.value = canNotify;
+    _readsBanks.value = reads;
+  }
+
+  List<_Group> _groups(BuildContext context) {
+    void open(Widget screen) => Navigator.of(context).push(CupertinoPageRoute<void>(builder: (_) => screen));
+    final isIphone = defaultTargetPlatform == TargetPlatform.iOS;
+    final reminders = _reminders;
+    final lastCopy = BackupService.instance.last;
+    return [
+      _Group(
+        icon: Icons.lock_outline_rounded,
+        title: tr('Вход и защита'),
+        subtitle: SecurityScreen.state,
+        open: () => SecurityScreen.open(context),
+        items: [
+          _Item(
+            icon: Icons.lock_outline_rounded,
+            title: tr('Код для входа'),
+            subtitle: SecurityScreen.state,
+            words: 'пароль пин pin замок блокировка отпечаток палец лицо face id сырсөз кулпу манжа жүз',
+            onTap: () => SecurityScreen.open(context),
           ),
-          leading: IconButton(
-            icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 20,
-              color: AppColors.textPrimary,
-            ),
-            onPressed: () => Navigator.of(context).pop(),
+          _Item(
+            icon: Icons.visibility_off_outlined,
+            title: tr('Скрыть суммы'),
+            subtitle: tr('Вместо денег звёздочки: в приложении, на виджетах и в напоминаниях'),
+            value: AppearanceSettings.instance.areSumsHidden,
+            onChanged: (_) => AppearanceSettings.instance.toggleSums(),
           ),
-        ),
-        body: ListenableBuilder(
-          listenable: controller,
-          builder: (context, _) => Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 580),
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                children: [
-                // 1. Official rates
-                CurrencyRatesCard(controller: controller),
-                const SizedBox(height: 20),
-
-                SurfaceList(
-                  children: [
-                    SurfaceRow(
-                      icon: Icons.palette_outlined,
-                      title: tr('Оформление'),
-                      subtitle: tr('Фон, цвет, тыйыны и главный экран'),
-                      onTap: () => Navigator.of(context).push(
-                        CupertinoPageRoute(builder: (_) => const AppearanceScreen()),
-                      ),
-                    ),
-                    // In both languages, to be found by anyone.
-                    SurfaceRow(
-                      icon: Icons.translate_rounded,
-                      title: 'Тил / Язык',
-                      subtitle: AppearanceSettings.instance.language.label,
-                      onTap: () => _chooseLanguage(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-
-                // 2. Раздел: Виджеты на рабочий стол
-                _buildSectionHeader(tr('Рабочий стол')),
-                const SizedBox(height: 8),
-                SurfaceList(
-                  children: [
-                    SurfaceRow(
-                      icon: Icons.widgets_rounded,
-                      title: tr('Виджеты на рабочий стол'),
-                      subtitle: tr('Посмотреть и добавить на экран'),
-                      onTap: () => _showWidgetsModal(context),
-                    ),
-                    SurfaceRow(
-                      icon: Icons.phone_iphone_rounded,
-                      title: tr('Как добавить вручную'),
-                      subtitle: tr('Шаги для Android и iPhone'),
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        WidgetInstallationGuideModal.show(context);
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-
-                // 3. Раздел: Финансы и счета
-                _buildSectionHeader(tr('Финансы и счета')),
-                const SizedBox(height: 8),
-                SurfaceList(
-                  children: [
-                    SurfaceRow(
-                      icon: Icons.account_balance_rounded,
-                      title: tr('Банки и счета'),
-                      subtitle: tr('Счетов: {0}', [controller.accounts.length]),
-                      onTap: () => _showAccountsModal(context),
-                    ),
-                    SurfaceRow(
-                      icon: Icons.category_rounded,
-                      title: tr('Категории расходов и доходов'),
-                      subtitle: tr('Категорий расходов: {0}', [controller.categories.where((c) => c.type == TransactionType.expense).length]),
-                      onTap: () => _showCategoriesModal(context),
-                    ),
-                    SurfaceRow(
-                      icon: Icons.autorenew_rounded,
-                      title: tr('Подписки и регулярные платежи'),
-                      subtitle: controller.recurringPayments.isEmpty ? tr('Пока ничего не добавлено') : tr('Всего: {0}', [controller.recurringPayments.length]),
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (_) => RecurringPaymentsScreen(controller: controller),
-                          ),
-                        );
-                      },
-                    ),
-                    SurfaceRow(
-                      icon: Icons.event_available_outlined,
-                      title: tr('День зарплаты'),
-                      subtitle: PayDaySheet.label(controller.payDays) ??
-                          tr('До него считается, сколько можно тратить в день'),
-                      onTap: () => PayDaySheet.show(context, controller),
-                    ),
-                    SurfaceRow(
-                      icon: Icons.receipt_long_outlined,
-                      title: tr('Загрузить выписку банка'),
-                      subtitle: tr('Все операции из PDF сразу'),
-                      onTap: () => StatementScreen.pick(context, controller),
-                    ),
-                    SurfaceRow(
-                      icon: Icons.sync_alt_rounded,
-                      title: tr('Синхронизация с банком'),
-                      subtitle: tr('Платежи и баланс записываются сами'),
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (_) => MBankSyncScreen(controller: controller),
-                          ),
-                        );
-                      },
-                    ),
-                    SurfaceRow(
-                      icon: Icons.key_rounded,
-                      title: tr('Ключ Gemini'),
-                      subtitle: tr('Для сканера чеков и прожарки трат'),
-                      onTap: () => _showApiKeyModal(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-
-                // 4. Раздел: Уведомления и интерфейс
-                _buildSectionHeader(tr('Уведомления и интерфейс')),
-                const SizedBox(height: 8),
-                SurfaceList(
-                  children: [
-                    SurfaceRow.toggle(
-                      icon: Icons.pets_rounded,
-                      title: tr('Советы капибары'),
-                      subtitle: tr('Подсказки о тратах при запуске'),
-                      value: controller.capybaraWidgetEnabled,
-                      onChanged: (val) {
-                        controller.toggleCapybaraWidget(val);
-                      },
-                    ),
-                    SurfaceRow.toggle(
-                      icon: Icons.savings_rounded,
-                      title: tr('Округление в копилку'),
-                      subtitle:
-                          tr('Сдача до {0} сом с расходов, записанных вручную, уходит в первую копилку', [controller.smartRoundUpStep]),
-                      value: controller.smartRoundUpEnabled,
-                      onChanged: controller.toggleSmartRoundUp,
-                    ),
-                    SurfaceRow(
-                      icon: Icons.notifications_active_rounded,
-                      title: tr('Напоминания'),
-                      subtitle: tr('Записать траты, отметить день, отложить на цель'),
-                      onTap: () => _showNotificationsModal(context),
-                    ),
-                    SurfaceRow(
-                      icon: Icons.flash_on_rounded,
-                      title: tr('Заставка'),
-                      subtitle: tr('Посмотреть ещё раз'),
-                      onTap: () {
-                        HapticFeedback.heavyImpact();
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => SplashScreen(controller: controller),
-                          ),
-                        );
-                      },
-                    ),
-                    SurfaceRow(
-                      icon: Icons.mark_chat_unread_rounded,
-                      title: tr('Доступ к уведомлениям Android'),
-                      subtitle: tr('Чтобы записывать платежи по уведомлениям банка'),
-                      onTap: () async {
-                        HapticFeedback.lightImpact();
-                        await WidgetLaunchService.openNotificationListenerSettings();
-                      },
-                    ),
-                    const _SocialBlockerSettingsTile(),
-                  ],
-                ),
-                const SizedBox(height: 22),
-
-                // 5. Раздел: Данные и система
-                _buildSectionHeader(tr('Данные')),
-                const SizedBox(height: 8),
-                SurfaceList(
-                  children: [
-                    ListenableBuilder(
-                      listenable: BackupService.instance,
-                      builder: (context, _) => SurfaceRow(
-                        icon: Icons.save_outlined,
-                        title: tr('Резервная копия'),
-                        subtitle: BackupScreen.when(BackupService.instance.last),
-                        onTap: () => BackupScreen.open(context, controller),
-                      ),
-                    ),
-                    SurfaceRow(
-                      icon: Icons.inventory_2_rounded,
-                      title: tr('Архив удалённых операций'),
-                      subtitle: tr('Операций: {0}', [controller.archivedTransactions.length]),
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (_) => ArchivedTransactionsScreen(controller: controller),
-                          ),
-                        );
-                      },
-                    ),
-                    SurfaceRow(
-                      icon: Icons.delete_outline_rounded,
-                      title: tr('Сбросить данные приложения'),
-                      subtitle: tr('Операции, счета и цели будут удалены'),
-                      onTap: () => _confirmResetData(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 36),
-
-                const Center(child: Capybara(size: 72)),
-                const SizedBox(height: 8),
-                Text(
-                  'ARC Finance 2.4.0',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 80),
-              ],
+        ],
+      ),
+      _Group(
+        icon: Icons.account_balance_rounded,
+        title: tr('Банки и счета'),
+        subtitle: tr('Остатки, запись платежей из банка, выписка'),
+        items: [
+          _Item(
+            icon: Icons.credit_card_rounded,
+            title: tr('Мои счета'),
+            subtitle: tr('Добавить, переименовать или исправить остаток. Сейчас: {0}', [controller.accounts.length]),
+            words: 'карта наличные баланс удалить счёт накталай калдык',
+            onTap: () => _showAccountsModal(context),
+          ),
+          _Item(
+            icon: Icons.sync_alt_rounded,
+            title: tr('Запись платежей из банка'),
+            subtitle: isIphone
+                ? tr('Через «Команды»: касание по крышке, Apple Pay, SMS')
+                : _readsBanks.value ?? false
+                ? tr('Включена. Оплаты и остаток записываются сами')
+                : tr('Выключена. Включите, чтобы не записывать оплаты руками'),
+            words: 'синхронизация чтение mbank bakai optima simbank уведомления чек билдирме',
+            onTap: () => open(MBankSyncScreen(controller: controller)),
+          ),
+          _Item(
+            icon: Icons.receipt_long_outlined,
+            title: tr('Загрузить выписку банка'),
+            subtitle: tr('Файл PDF из приложения банка: добавятся все операции сразу'),
+            onTap: () => StatementScreen.pick(context, controller),
+          ),
+        ],
+      ),
+      _Group(
+        icon: Icons.payments_outlined,
+        title: tr('Деньги и планы'),
+        subtitle: tr('Категории, день зарплаты, подписки, курсы валют'),
+        items: [
+          _Item(
+            icon: Icons.category_rounded,
+            title: tr('Категории'),
+            subtitle: tr('На что вы тратите: еда, дорога, свои. Сейчас: {0}', [
+              controller.categories.where((c) => c.type == TransactionType.expense).length,
+            ]),
+            onTap: () => _showCategoriesModal(context),
+          ),
+          _Item(
+            icon: Icons.event_available_outlined,
+            title: tr('День зарплаты'),
+            subtitle: PayDaySheet.label(controller.payDays) ?? tr('До него считается, сколько можно тратить в день'),
+            words: 'аванс айлык маяна',
+            onTap: () => PayDaySheet.show(context, controller),
+          ),
+          _Item(
+            icon: Icons.autorenew_rounded,
+            title: tr('Подписки и регулярные платежи'),
+            subtitle: controller.recurringPayments.isEmpty
+                ? tr('Интернет, связь, аренда, кредит. Приложение напомнит заранее')
+                : tr('Всего: {0}', [controller.recurringPayments.length]),
+            words: 'кредит аренда интернет насыя ижара',
+            onTap: () => RecurringPaymentsScreen.open(context, controller),
+          ),
+          _Item(
+            icon: Icons.savings_outlined,
+            title: tr('Округление в копилку'),
+            subtitle: tr('Записали трату 430 сом, ещё 70 уйдёт в первую копилку. Только для трат, записанных вручную'),
+            words: 'сдача кайтарым',
+            value: controller.smartRoundUpEnabled,
+            onChanged: controller.toggleSmartRoundUp,
+          ),
+          _Item(
+            icon: Icons.currency_exchange_rounded,
+            title: tr('Курсы валют'),
+            subtitle: tr('Официальные курсы НБКР и перевод в сомы'),
+            words: 'доллар рубль евро тенге конвертер сом которуу',
+            onTap: () => SheetFrame.show<void>(
+              context,
+              title: tr('Курсы валют'),
+              child: CurrencyRatesCard(controller: controller),
             ),
           ),
+        ],
+      ),
+      _Group(
+        icon: Icons.notifications_none_rounded,
+        title: tr('Напоминания'),
+        subtitle: tr('О чём и когда напоминать'),
+        items: [
+          if (_canNotify.value == false)
+            _Item(
+              icon: Icons.notifications_off_outlined,
+              title: tr('Разрешите уведомления'),
+              subtitle: tr('Сейчас телефон их не показывает, поэтому напоминания не приходят'),
+              onTap: () async {
+                await WidgetLaunchService.requestNotificationPermission();
+                await _refresh();
+              },
+            ),
+          if (reminders != null) ...[
+            _Item(
+              icon: Icons.edit_note_rounded,
+              title: tr('Записать траты'),
+              subtitle: tr('Каждый час спросит, не забыли ли вы что-то записать'),
+              value: reminders.hourlyReminderEnabled,
+              onChanged: reminders.toggleHourlyReminder,
+            ),
+            _Item(
+              icon: Icons.grid_view_rounded,
+              title: tr('Отметить день без лишних трат'),
+              subtitle: tr('В 21:00, если день ещё не отмечен'),
+              value: reminders.winterArcReminderEnabled,
+              onChanged: reminders.toggleWinterArcReminder,
+            ),
+            _Item(
+              icon: Icons.star_outline_rounded,
+              title: tr('Отложить на цель'),
+              subtitle: tr('Каждый день в 19:00'),
+              value: reminders.dreamSavingsReminderEnabled,
+              onChanged: reminders.toggleDreamSavingsReminder,
+            ),
+          ],
+          _Item(
+            icon: Icons.event_repeat_rounded,
+            title: tr('Скорое списание'),
+            subtitle: tr('Заранее скажет о подписке или платеже'),
+            value: controller.paymentWarnings.isOn,
+            onChanged: (isOn) {
+              if (isOn) WidgetLaunchService.requestNotificationPermission();
+              controller.warnAboutPayments(isOn);
+            },
+          ),
+          _Item(
+            icon: Icons.pets_rounded,
+            title: tr('Советы капибары'),
+            subtitle: tr('Короткая подсказка о деньгах при открытии приложения'),
+            value: controller.capybaraWidgetEnabled,
+            onChanged: controller.toggleCapybaraWidget,
+          ),
+        ],
+      ),
+      _Group(
+        icon: Icons.palette_outlined,
+        title: tr('Вид приложения'),
+        subtitle: tr('Цвета, язык, виджеты на рабочем столе'),
+        items: [
+          _Item(
+            icon: Icons.palette_outlined,
+            title: tr('Оформление'),
+            subtitle: tr('Готовые темы, цвета, узор, шапка, порядок на главном экране'),
+            words: 'тёмная тема иконка тыйын фон караңгы түс белги',
+            onTap: () => open(const AppearanceScreen()),
+          ),
+          // In both languages, to be found by anyone.
+          _Item(
+            icon: Icons.translate_rounded,
+            title: 'Тил / Язык',
+            subtitle: AppearanceSettings.instance.language.label,
+            onTap: () => _chooseLanguage(context),
+          ),
+          _Item(
+            icon: Icons.widgets_outlined,
+            title: tr('Виджеты на рабочий стол'),
+            subtitle: tr('Баланс и быстрые траты, не открывая приложение'),
+            onTap: () => _showWidgetsModal(context),
+          ),
+          _Item(
+            icon: Icons.add_to_home_screen_rounded,
+            title: tr('Как поставить виджет'),
+            subtitle: tr('Шаги для Android и iPhone'),
+            onTap: () => WidgetInstallationGuideModal.show(context),
+          ),
+          _Item(
+            icon: Icons.play_circle_outline_rounded,
+            title: tr('Посмотреть заставку'),
+            subtitle: tr('Капибара и мандарин, как при запуске'),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => SplashScreen(controller: controller)),
+            ),
+          ),
+        ],
+      ),
+      _Group(
+        icon: Icons.tune_rounded,
+        title: tr('Помощники'),
+        subtitle: tr('Пауза перед переводом и в соцсетях, сканер чеков'),
+        items: [
+          _Item(
+            icon: Icons.tune_rounded,
+            title: tr('Паузы и быстрая запись'),
+            subtitle: tr('Пауза перед переводом, пауза в соцсетях, кнопка поверх банка'),
+            words: 'instagram tiktok youtube блокировка поверх окон тыныгуу',
+            onTap: () => open(KillerFeaturesScreen(controller: controller, notificationController: reminders)),
+          ),
+          _Item(
+            icon: Icons.document_scanner_outlined,
+            title: tr('Сканер чеков'),
+            subtitle: tr('Снимите чек, и покупки запишутся сами. Нужен ключ Gemini'),
+            words: 'камера фото сүрөт',
+            onTap: () => open(ReceiptScannerScreen(controller: controller)),
+          ),
+          _Item(
+            icon: Icons.key_rounded,
+            title: tr('Ключ Gemini'),
+            subtitle: tr('Нужен только сканеру чеков и «Прожарке трат». Всё остальное работает без него'),
+            words: 'api google ии',
+            onTap: () => _showApiKeyModal(context),
+          ),
+        ],
+      ),
+      _Group(
+        icon: Icons.save_outlined,
+        title: tr('Копия и данные'),
+        subtitle: lastCopy == null ? tr('Копии пока нет. Без неё записи не вернуть') : BackupScreen.when(lastCopy),
+        items: [
+          _Item(
+            icon: Icons.save_outlined,
+            title: tr('Резервная копия'),
+            subtitle: BackupScreen.when(lastCopy),
+            words: 'восстановить перенести новый телефон backup калыбына келтирүү көчүрмө',
+            onTap: () => BackupScreen.open(context, controller),
+          ),
+          _Item(
+            icon: Icons.table_chart_outlined,
+            title: tr('Выгрузить в Excel'),
+            subtitle: tr('Операции, месяцы и категории одной таблицей'),
+            onTap: () => ExportSheet.show(context, controller),
+          ),
+          _Item(
+            icon: Icons.inventory_2_outlined,
+            title: tr('Удалённые операции'),
+            subtitle: tr('Здесь их можно вернуть. Сейчас: {0}', [controller.archivedTransactions.length]),
+            words: 'архив корзина жок кылынган',
+            onTap: () => open(ArchivedTransactionsScreen(controller: controller)),
+          ),
+          _Item(
+            icon: Icons.delete_outline_rounded,
+            title: tr('Удалить все записи'),
+            subtitle: tr('Операции, счета и цели. Перед этим приложение переспросит'),
+            words: 'сбросить очистить тазалоо өчүрүү',
+            onTap: () => _confirmResetData(context),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  void _openGroup(BuildContext context, int index) {
+    final own = _groups(context)[index].open;
+    if (own != null) return own();
+    Navigator.of(context).push(
+      CupertinoPageRoute<void>(
+        builder: (_) => ListenableBuilder(
+          listenable: _changes,
+          builder: (context, _) {
+            final group = _groups(context)[index];
+            return GlassBackgroundScaffold(
+              appBar: AppBar(title: Text(group.title)),
+              child: _page([
+                SurfaceList(children: [for (final item in group.items) item.row()]),
+              ]),
+            );
+          },
         ),
+      ),
+    );
+  }
+
+  Widget _page(List<Widget> children) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 580),
+      child: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+        children: children,
       ),
     ),
   );
-}
 
-  Widget _buildSectionHeader(String title) => Padding(
-    padding: const EdgeInsets.only(bottom: 2),
-    child: Text(
-      title,
-      style: TextStyle(
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
-      ),
-    ),
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _changes,
+    builder: (context, _) {
+      final groups = _groups(context);
+      final query = _Item._plain(_search.text).split(' ').where((word) => word.isNotEmpty).toList();
+      final found = query.isEmpty
+          ? const <_Item>[]
+          : [
+              for (final group in groups)
+                for (final item in group.items)
+                  if (item.matches(query)) item,
+            ];
+      return GlassBackgroundScaffold(
+        appBar: AppBar(title: Text(tr('Настройки'))),
+        child: _page([
+          TextField(
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: tr('Найти настройку'),
+              prefixIcon: Icon(Icons.search_rounded, color: AppColors.textSecondary),
+              suffixIcon: query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: tr('Стереть'),
+                      icon: Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                      onPressed: _search.clear,
+                    ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (query.isEmpty) ...[
+            SurfaceList(
+              children: [
+                SurfaceRow(
+                  icon: Icons.help_outline_rounded,
+                  title: tr('Как всё работает'),
+                  subtitle: tr('Коротко и простыми словами: остаток, конверты, копилка'),
+                  onTap: () => HelpScreen.open(context, controller),
+                ),
+                for (final (i, group) in groups.indexed)
+                  SurfaceRow(
+                    icon: group.icon,
+                    title: group.title,
+                    subtitle: group.subtitle,
+                    onTap: () => _openGroup(context, i),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 30),
+            Center(child: Capybara(size: 72, clothes: AppearanceSettings.instance.clothes)),
+            const SizedBox(height: 8),
+            Text(
+              'ARC Finance 2.4.0',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+          ] else if (found.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                tr('Такого нет. Попробуйте другое слово, например «язык» или «копия».'),
+                style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.textSecondary),
+              ),
+            )
+          else
+            SurfaceList(children: [for (final item in found) item.row()]),
+        ]),
+      );
+    },
   );
 
   // --- Modals for organized subpages ---
@@ -407,7 +636,7 @@ class SettingsScreen extends StatelessWidget {
                             Text(
                               tr('Добавить счет'),
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.accentText,
                               ),
@@ -456,7 +685,7 @@ class SettingsScreen extends StatelessWidget {
                                   if (acc.lastDigits?.isNotEmpty ?? false) tr('карта {0}', [acc.lastDigits]),
                                 ].join(', '),
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 13,
                                   color: AppColors.textMuted,
                                 ),
                               ),
@@ -591,7 +820,7 @@ class SettingsScreen extends StatelessWidget {
                           Text(
                             tr('Создать'),
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: AppColors.accentText,
                             ),
@@ -623,7 +852,7 @@ class SettingsScreen extends StatelessWidget {
                         Text(
                           c.name,
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13,
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.w500,
                           ),
@@ -641,191 +870,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showNotificationsModal(BuildContext context) {
-    HapticFeedback.lightImpact();
-    final notifCtrl = notificationController;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    tr('Напоминания'),
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close_rounded, color: AppColors.textSecondary),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _buildNotificationToggle(
-                icon: Icons.access_time_filled_rounded,
-                iconColor: AppColors.iosBlue,
-                title: tr('Записать траты'),
-                subtitle: tr('Каждый час'),
-                value: notifCtrl?.hourlyReminderEnabled ?? true,
-                onChanged: (val) {
-                  notifCtrl?.toggleHourlyReminder(val);
-                  setModalState(() {});
-                },
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Divider(color: AppColors.surfaceElevated),
-              ),
-              _buildNotificationToggle(
-                icon: Icons.shield_rounded,
-                iconColor: AppColors.accentText,
-                title: tr('Отметить день'),
-                subtitle: tr('В 21:00, если день ещё не отмечен'),
-                value: notifCtrl?.winterArcReminderEnabled ?? true,
-                onChanged: (val) {
-                  notifCtrl?.toggleWinterArcReminder(val);
-                  setModalState(() {});
-                },
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Divider(color: AppColors.surfaceElevated),
-              ),
-              _buildNotificationToggle(
-                icon: Icons.star_rounded,
-                iconColor: AppColors.iosGreen,
-                title: tr('Отложить на цель'),
-                subtitle: tr('В 19:00'),
-                value: notifCtrl?.dreamSavingsReminderEnabled ?? true,
-                onChanged: (val) {
-                  notifCtrl?.toggleDreamSavingsReminder(val);
-                  setModalState(() {});
-                },
-              ),
-              const SizedBox(height: 18),
-              InkWell(
-                onTap: () async {
-                  HapticFeedback.lightImpact();
-                  await notifCtrl?.requestSystemPermission();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(tr('Готово')),
-                      ),
-                    );
-                  }
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Text(
-                      tr('Разрешить уведомления'),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.onHoney,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNotificationToggle({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool>? onChanged,
-  }) {
-    return Row(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 17, color: iconColor),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Switch.adaptive(
-          value: value,
-          onChanged: (val) {
-            HapticFeedback.selectionClick();
-            onChanged?.call(val);
-          },
-          activeTrackColor: AppColors.income,
-        ),
-      ],
-    );
-  }
-
   void _confirmResetData(BuildContext context) {
     HapticFeedback.heavyImpact();
     showDialog(
@@ -837,7 +881,7 @@ class SettingsScreen extends StatelessWidget {
           side: BorderSide(color: AppColors.iosRed, width: 1),
         ),
         title: Text(
-          tr('Сбросить все данные?'),
+          tr('Удалить все записи?'),
           style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
         ),
         content: Text(
@@ -855,7 +899,7 @@ class SettingsScreen extends StatelessWidget {
               controller.resetAllData();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(tr('Данные удалены')),
+                  content: Text(tr('Записи удалены')),
                 ),
               );
             },
@@ -863,7 +907,7 @@ class SettingsScreen extends StatelessWidget {
               backgroundColor: AppColors.iosRed,
               foregroundColor: AppColors.onTone,
             ),
-            child: Text(tr('Сбросить')),
+            child: Text(tr('Удалить')),
           ),
         ],
       ),
@@ -962,65 +1006,6 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _SocialBlockerSettingsTile extends StatefulWidget {
-  const _SocialBlockerSettingsTile();
-
-  @override
-  State<_SocialBlockerSettingsTile> createState() => _SocialBlockerSettingsTileState();
-}
-
-class _SocialBlockerSettingsTileState extends State<_SocialBlockerSettingsTile> {
-  bool _enabled = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadState();
-  }
-
-  Future<void> _loadState() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) {
-      setState(() {
-        _enabled = prefs.getString('arc_social_blocker_mode') == 'always';
-      });
-    }
-  }
-
-  Future<void> _toggle(bool val) async {
-    HapticFeedback.lightImpact();
-    setState(() => _enabled = val);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('arc_social_blocker_mode', val ? 'always' : 'off');
-    await WidgetLaunchService.syncSocialBlocker(hasPenalty: false);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            val
-                ? tr('Пауза в соцсетях включена')
-                : tr('Пауза в соцсетях выключена'),
-            style: TextStyle(color: AppColors.textPrimary),
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceRow.toggle(
-      icon: Icons.timer_outlined,
-      title: tr('Пауза в соцсетях'),
-      subtitle: 'Instagram, TikTok, YouTube, X',
-      value: _enabled,
-      onChanged: _toggle,
     );
   }
 }

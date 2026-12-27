@@ -6,10 +6,12 @@ import 'screens/splash_screen.dart';
 import 'services/backup_service.dart';
 import 'services/merchant_memory_service.dart';
 import 'services/widget_launch_service.dart';
+import 'state/app_lock.dart';
 import 'state/appearance_settings.dart';
 import 'state/finance_controller.dart';
 import 'utils/formatters.dart';
 import 'theme/app_theme.dart';
+import 'widgets/lock_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +19,9 @@ void main() async {
   await MerchantMemoryService.init();
   await AppearanceSettings.instance.load();
   await BackupService.instance.load();
+  // Before the app: the lock is the first to hear about the button «back».
+  WidgetsBinding.instance.addObserver(AppLock.instance);
+  await AppLock.instance.load();
   final controller = FinanceController();
   await controller.loadFromStorage();
 
@@ -107,7 +112,7 @@ class _FinanceAppState extends State<FinanceApp> with WidgetsBindingObserver {
       theme: AppTheme.current,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: AppTheme.systemBars,
-        child: child!,
+        child: LockGate(child: child!),
       ),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,

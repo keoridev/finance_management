@@ -244,6 +244,15 @@ class WidgetLaunchService {
     }
   }
 
+  /// Null where it is not known.
+  static Future<bool?> hasNotificationPermission() async {
+    try {
+      return await _channel.invokeMethod<bool>('hasNotificationPermission');
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Requests runtime notification permission on Android 13+ (POST_NOTIFICATIONS)
   static Future<bool> requestNotificationPermission() async {
     try {

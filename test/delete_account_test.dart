@@ -22,6 +22,9 @@ void main() {
     await tester.tap(find.text('Банки и счета'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Мои счета'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byTooltip('Удалить счёт Simbank'));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Удалить'));

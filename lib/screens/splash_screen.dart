@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../services/widget_launch_service.dart';
 import '../models/holiday.dart';
+import '../state/app_lock.dart';
 import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
@@ -65,6 +66,11 @@ class _SplashScreenState extends State<SplashScreen>
     super.didChangeDependencies();
     if (_hasStarted) return;
     _hasStarted = true;
+    if (AppLock.instance.isLocked) {
+      // Nobody sees it under the lock, and after the code it would only delay.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _navigateToMain());
+      return;
+    }
     if (MediaQuery.disableAnimationsOf(context)) {
       // Show the finished picture for a moment instead of the motion
       _timeline.value = 0.75;

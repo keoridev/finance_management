@@ -16,6 +16,8 @@ import '../widgets/edit_account_modal.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/surface_list.dart';
 import '../l10n/tr.dart';
+import '../models/help_topic.dart';
+import '../widgets/help.dart';
 
 class MBankSyncScreen extends StatefulWidget {
   final FinanceController controller;
@@ -225,13 +227,14 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         backgroundColor: AppColors.background,
         elevation: 0,
         title: Text(
-          tr('Чтение банков'),
+          tr('Запись платежей из банка'),
         ),
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: AppColors.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
+          const HelpButton(HelpTopic.banks),
           IconButton(
             icon: Icon(Icons.refresh_rounded, color: AppColors.textSecondary),
             tooltip: tr('Проверить статус'),
@@ -407,7 +410,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           Text(
             tr('Пришли, пока приложение было закрыто.'),
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               color: AppColors.textMuted,
             ),
           ),
@@ -438,7 +441,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   Expanded(
                     child: Text(
                       '$title: $body',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary),
+                      style: TextStyle(fontSize: 13, color: AppColors.textPrimary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -454,7 +457,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                     child: Text(
                       isScreen ? tr('С экрана') : tr('Уведомление'),
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: isScreen ? AppColors.iosBlue : AppColors.iosBlue,
                       ),
@@ -543,7 +546,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
           Text(
             tr('Выберите пример или вставьте текст из банка. Так видно, что приложение запишет.'),
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               color: AppColors.textMuted,
             ),
           ),
@@ -574,7 +577,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                       child: Text(
                         sample.length > 28 ? '${sample.substring(0, 28)}...' : sample,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                           color: isSelected ? AppColors.accentText : AppColors.textSecondary,
                         ),
@@ -641,7 +644,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                           Text(
                             parsed.type == TransactionType.income ? tr('Доход') : tr('Расход'),
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 13,
                               fontWeight: FontWeight.w800,
                               color: parsed.type == TransactionType.income
                                   ? AppColors.income
@@ -659,7 +662,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                               child: Text(
                                 tr('Зарплата'),
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.accentText,
                                 ),
@@ -689,14 +692,14 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                     const SizedBox(height: 4),
                     Text(
                       tr('Баланс после операции: {0}', [CurrencyFormatter.format(parsed.balanceAfter!)]),
-                      style: TextStyle(fontSize: 12, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+                      style: TextStyle(fontSize: 13, color: AppColors.textPrimary.withValues(alpha: 0.7)),
                     ),
                   ],
                   if (parsed.cardLastDigits != null) ...[
                     const SizedBox(height: 4),
                     Text(
                       tr('Карта: *{0}', [parsed.cardLastDigits]),
-                      style: TextStyle(fontSize: 12, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+                      style: TextStyle(fontSize: 13, color: AppColors.textPrimary.withValues(alpha: 0.7)),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -733,7 +736,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
                   Expanded(
                     child: Text(
                       tr('Суммы в тексте нет. Попробуйте: «MBank: Оплата 1250 сом, Globus».'),
-                      style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 13, color: AppColors.textMuted),
                     ),
                   ),
                 ],
