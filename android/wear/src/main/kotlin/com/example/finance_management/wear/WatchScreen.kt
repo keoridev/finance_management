@@ -117,16 +117,15 @@ class WatchScreen(context: Context) : FrameLayout(context) {
         more.visibility = if (budget.buttons.isEmpty()) View.GONE else View.VISIBLE
         more.addView(text(13f, Ink.MUTED, regular).apply { text = budget.say("Частые траты") }, wide())
         for ((name, sum) in budget.buttons) {
-            val row = LinearLayout(context).apply {
+            val row = column().apply {
                 background = filled(Ink.RAISED, 16f)
-                setPadding(dp(14), 0, dp(14), 0)
-                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(7), dp(14), dp(7))
+                gravity = Gravity.CENTER
                 minimumHeight = dp(48)
                 setOnClickListener { onButton(name, sum) }
             }
-            row.addView(text(14f, Color.WHITE, regular).apply { text = name; gravity = Gravity.START; maxLines = 1 },
-                LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(text(14f, Ink.HONEY, bold).apply { text = budget.sum(sum); maxLines = 1 })
+            row.addView(text(13f, Color.WHITE, regular).apply { text = name; maxLines = 1 }, wide())
+            row.addView(text(15f, Ink.HONEY, bold).apply { text = budget.sum(sum); maxLines = 1 }, wide())
             more.addView(row, wide().apply { topMargin = dp(6) })
         }
     }
