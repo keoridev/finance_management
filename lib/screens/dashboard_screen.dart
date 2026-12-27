@@ -21,6 +21,7 @@ import '../widgets/pay_day_sheet.dart';
 import '../widgets/phrase_sheet.dart';
 import '../widgets/quick_shortcuts_section.dart';
 import '../widgets/savings_goals_card.dart';
+import '../widgets/shyrdak_rows.dart';
 import 'debts_screen.dart';
 import 'mbank_sync_screen.dart';
 import 'receipt_scanner_screen.dart';
@@ -168,6 +169,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             if (widget.controller.newSalary case final salary?) ...[
               const SizedBox(height: 12),
               NewSalaryRow(controller: widget.controller, salary: salary),
+            ],
+            if (widget.controller.finishedRug case final month?) ...[
+              const SizedBox(height: 12),
+              FinishedRugRow(controller: widget.controller, month: month),
             ],
             const SizedBox(height: 28),
 

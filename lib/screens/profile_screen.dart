@@ -149,6 +149,7 @@ class ProfileScreen extends StatelessWidget {
                           ? tr('Разложить зарплату: аренда, еда, копилка, остальное')
                           : controller.envelopeStates
                                 .where((e) => e.left > 0)
+                                .take(3)
                                 .map(
                                   (e) =>
                                       '${Envelope.titleOf(e.id, controller.getCategoryById(e.id))} ${CurrencyFormatter.shown(e.left)}',

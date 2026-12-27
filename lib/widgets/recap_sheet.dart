@@ -1,11 +1,9 @@
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import '../l10n/tr.dart';
 import '../models/period_report.dart';
 import '../screens/analytics_screen.dart';
-import '../services/file_sharing.dart';
+import '../services/picture_sharing.dart';
 import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
@@ -55,19 +53,7 @@ class _RecapSheetState extends State<RecapSheet> {
       _isBusy = true;
       _message = null;
     });
-    bool? isDone = false;
-    try {
-      final boundary = _picture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 3);
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      final bytes = data!.buffer.asUint8List();
-      isDone = isSaved
-          ? await FileSharing.save(bytes, name: _name, type: 'image/png')
-          : await FileSharing.share(bytes, name: _name, type: 'image/png');
-    } catch (e) {
-      debugPrint('[RecapSheet] $e');
-    }
+    final isDone = await sharePicture(_picture, name: _name, isSaved: isSaved);
     if (!mounted) return;
     setState(() {
       _isBusy = false;

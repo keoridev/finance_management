@@ -10,6 +10,7 @@ import '../widgets/category_band.dart';
 import '../widgets/export_sheet.dart';
 import '../widgets/forecast_section.dart';
 import '../widgets/recap_sheet.dart';
+import '../widgets/shyrdak_rows.dart';
 import '../widgets/spending_calendar.dart';
 import '../widgets/transaction_group.dart';
 import '../widgets/tunduk_chart.dart';
@@ -157,6 +158,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ),
           ],
           if (!_isYear) ...[
+            // The rug is made of all the accounts.
+            if (account == null) ...[
+              const SizedBox(height: 28),
+              ShyrdakSection(controller: controller, month: _month),
+            ],
             const SizedBox(height: 28),
             SpendingCalendar(controller: controller, month: _month),
           ],

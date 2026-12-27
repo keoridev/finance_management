@@ -32,6 +32,7 @@ import '../services/payment_warnings.dart';
 import '../services/storage_service.dart';
 import '../services/subscription_finder.dart';
 import '../services/widget_launch_service.dart';
+import '../utils/clock.dart';
 import '../utils/formatters.dart';
 import '../widgets/capybara.dart';
 import 'appearance_settings.dart';
@@ -468,6 +469,31 @@ class FinanceController extends ChangeNotifier {
     final days = now.difference(first).inDays;
     final usual = math.max(regular, days < 25 ? 0.0 : sum / days * 30);
     return usual < 100 ? null : (usual / 100).roundToDouble() * 100;
+  }
+
+  static const String _seenRugKey = 'arc_seen_rug';
+  String _seenRug = '';
+
+  static String _rugName(DateTime month) => '${month.year}-${month.month}';
+
+  /// The last month, if its rug has been finished these days and not seen yet.
+  DateTime? get finishedRug {
+    final now = Clock.now();
+    final month = DateTime(now.year, now.month - 1);
+    if (now.day > 5 || _seenRug == _rugName(month)) return null;
+    final end = DateTime(now.year, now.month);
+    final days = {
+      for (final t in _transactions.skipWhile((t) => !t.date.isBefore(end)).takeWhile((t) => !t.date.isBefore(month)))
+        if (t.type == TransactionType.expense) t.date.day,
+    };
+    // An almost empty one is nothing to look at.
+    return days.length < 8 ? null : month;
+  }
+
+  void seeRug(DateTime month) {
+    _seenRug = _rugName(month);
+    _saveToStorage();
+    notifyListeners();
   }
 
   static const String _payDaysKey = 'arc_pay_days';
@@ -1754,6 +1780,7 @@ class FinanceController extends ChangeNotifier {
     invalidateCapybaraHealthCache();
     _savingsGoals = [];
     _payDays = {};
+    _seenRug = '';
     _ignoredSubscriptions = {};
     _toldSubscriptions = {};
     debts.clear();
@@ -2072,6 +2099,7 @@ class FinanceController extends ChangeNotifier {
       final first = _accounts.indexWhere((a) => a.id == 'acc_mbank' && a.lastDigits == '4820');
       if (first != -1) _accounts[first] = _accounts[first].copyWith(lastDigits: '');
       _payDays = {for (final d in prefs.getStringList(_payDaysKey) ?? <String>[]) ?int.tryParse(d)};
+      _seenRug = prefs.getString(_seenRugKey) ?? '';
       _ignoredSubscriptions = {...?prefs.getStringList(_ignoredSubscriptionsKey)};
       _toldSubscriptions = {...?prefs.getStringList(_toldSubscriptionsKey)};
       _hiddenAccounts = (prefs.getStringList(_hiddenAccountsKey) ?? []).toSet();
@@ -2690,6 +2718,7 @@ class FinanceController extends ChangeNotifier {
         await prefs.setBool('arc_floating_capy_enabled', _floatingCapyEnabled);
         await prefs.setBool('arc_capybara_widget_enabled', _capybaraWidgetEnabled);
         await prefs.setStringList(_payDaysKey, [for (final d in _payDays) '$d']);
+        await prefs.setString(_seenRugKey, _seenRug);
         await prefs.setStringList(_ignoredSubscriptionsKey, _ignoredSubscriptions.toList());
         await prefs.setStringList(_toldSubscriptionsKey, _toldSubscriptions.toList());
         await prefs.setStringList(_hiddenAccountsKey, _hiddenAccounts.toList());
