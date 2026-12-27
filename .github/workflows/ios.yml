@@ -68,6 +68,10 @@ jobs:
           find "$APP" -name "*.appintents" -o -name "*.appex" -o -name "extract.actionsdata"
           test -d "$APP/PlugIns/ArcLive.appex"
           test -d "$APP/Watch/ArcWatch.app/PlugIns/ArcFace.appex"
+          for PART in PlugIns/ArcLive.appex Watch/ArcWatch.app Watch/ArcWatch.app/PlugIns/ArcFace.appex; do
+            test -f "$APP/$PART/GolosText.ttf"
+            /usr/libexec/PlistBuddy -c "Print :ArcGroup" "$APP/$PART/Info.plist"
+          done
           for ICON in AppIconKalpak AppIconTunduk AppIconCoin; do
             /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$ICON" "$APP/Info.plist"
           done

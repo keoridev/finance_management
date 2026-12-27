@@ -92,6 +92,8 @@ struct WidgetData: Codable, Equatable {
 
   static func som(_ value: Double) -> String {
     let formatter = NumberFormatter()
+    // Of the phone's own language some write 1240 without a space.
+    formatter.locale = Locale(identifier: "en_US")
     formatter.numberStyle = .decimal
     formatter.groupingSeparator = "\u{00A0}"
     formatter.decimalSeparator = ","

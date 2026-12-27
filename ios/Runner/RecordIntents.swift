@@ -199,6 +199,7 @@ enum Recorder {
 
   static func format(_ sum: FoundSum) -> String {
     let formatter = NumberFormatter()
+    formatter.locale = Locale(identifier: "en_US")
     formatter.numberStyle = .decimal
     formatter.groupingSeparator = "\u{00A0}"
     formatter.decimalSeparator = ","

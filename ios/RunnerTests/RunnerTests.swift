@@ -161,6 +161,8 @@ final class BankTextTests: XCTestCase {
     XCTAssertEqual(data.perDay(on: today.addingTimeInterval(86_400 * 5)), 200)
     XCTAssertNil(data.daysLeft(on: today.addingTimeInterval(86_400 * 10)))
     XCTAssertEqual(data.untilWhen(on: today), "До конца месяца 10 дней")
+    XCTAssertEqual(WidgetData.som(1240), "1\u{00A0}240\u{00A0}сом")
+    XCTAssertEqual(WidgetData.som(43315.5), "43\u{00A0}315,50\u{00A0}сом")
     data.day = number - 1
     data.todaySpent = "Сегодня −50 сом"
     XCTAssertEqual(data.spent(on: today), "Сегодня без трат")
@@ -223,10 +225,20 @@ final class BankTextTests: XCTestCase {
     try draw("daily-poor", small, ArcColor.green, DailyView(data: poor, date: now))
     try draw("quick", medium, ArcColor.surface, QuickView(data: .sample, date: now))
     try draw("quick-done", medium, ArcColor.surface, QuickView(data: done, date: now))
-    for family in [WidgetFamily.accessoryCircular, .accessoryRectangular, .accessoryInline] {
-      let size = family == .accessoryCircular ? CGSize(width: 72, height: 72) : CGSize(width: 160, height: 72)
+    // A gauge is drawn only in a window.
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 90, height: 90))
+    window.rootViewController = UIHostingController(
+      rootView: DailyLockView(data: .sample, date: now, family: .accessoryCircular)
+        .environment(\.colorScheme, .dark).background(.black))
+    window.makeKeyAndVisible()
+    window.layoutIfNeeded()
+    let circle = UIGraphicsImageRenderer(bounds: window.bounds).pngData { _ in
+      window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+    }
+    try circle.write(to: folder.appendingPathComponent("lock-circle.png"))
+    for family in [WidgetFamily.accessoryRectangular, .accessoryInline] {
       try draw(
-        "lock-\(family.rawValue)", size, .black,
+        "lock-\(family.rawValue)", CGSize(width: 160, height: 72), .black,
         DailyLockView(data: .sample, date: now, family: family).foregroundStyle(.white))
     }
   }
