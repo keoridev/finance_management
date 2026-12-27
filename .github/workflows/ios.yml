@@ -56,11 +56,7 @@ jobs:
           name: widgets
           path: /tmp/arc-widgets
           if-no-files-found: ignore
-      - name: Pictures for the log
-        if: ${{ !cancelled() }}
-        run: for F in /tmp/arc-widgets/*.png; do echo "PNG $(basename "$F")"; base64 -i "$F" | fold -w 4000 | sed 's/^/B64 /'; done
       - run: flutter build ios --release --no-codesign
-        if: ${{ !cancelled() }}
       # Without these files Shortcuts shows no actions, though the build is green.
       - name: The actions and the Dynamic Island are in the app
         run: |
