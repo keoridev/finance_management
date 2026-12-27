@@ -4,13 +4,13 @@ import '../theme/app_colors.dart';
 import 'surface_list.dart';
 import '../l10n/tr.dart';
 
-/// Steps for putting the app or its widgets on the home screen by hand.
+/// Steps for putting the widgets on the home screen by hand.
 class WidgetInstallationGuideModal extends StatefulWidget {
   const WidgetInstallationGuideModal({super.key});
 
   static Future<void> show(BuildContext context) => SheetFrame.show(
     context,
-    title: tr('Как добавить на экран'),
+    title: tr('Как поставить виджет'),
     child: const WidgetInstallationGuideModal(),
   );
 
@@ -29,10 +29,10 @@ class _WidgetInstallationGuideModalState
   ];
 
   static const _iosSteps = [
-    'Откройте сайт приложения в Safari.',
-    'Нажмите «Поделиться» — квадрат со стрелкой вверх.',
-    'Выберите «На экран „Домой“».',
-    'Нажмите «Добавить»: на экране появится значок ARC Finance.',
+    'Удерживайте палец на пустом месте рабочего стола.',
+    'Нажмите «Изменить» или плюс вверху и выберите «Добавить виджет».',
+    'Найдите ARC Finance: баланс, «Можно в день» и частые траты.',
+    'Для экрана блокировки: удерживайте на нём палец, нажмите «Настроить» и выберите место под часами.',
   ];
 
   bool _isIos = defaultTargetPlatform == TargetPlatform.iOS;
@@ -88,7 +88,7 @@ class _WidgetInstallationGuideModalState
           Padding(
             padding: EdgeInsets.only(bottom: 16),
             child: Text(
-              tr('Виджеты с балансом есть только на Android.'),
+              tr('Нужна iOS 17 или новее.'),
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
           ),

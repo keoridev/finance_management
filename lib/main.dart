@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/tr.dart';
+// Started by the native side, so it has to be compiled into the app.
+export 'quick_entry.dart' show phraseReader, quickMain;
 import 'screens/splash_screen.dart';
 import 'services/backup_service.dart';
 import 'services/merchant_memory_service.dart';

@@ -78,6 +78,7 @@ class MainActivity : FlutterActivity() {
     private fun preloadWidgetFromCache() {
         try {
             WidgetStore.updateAll(this)
+            QuickNote.restoreLine(this)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -285,6 +286,15 @@ class MainActivity : FlutterActivity() {
                         away(result) { FileAccess.copyToCache(this, uri, "backup.json")?.readText() ?: "" }
                     }
                 }
+                "offerQuickTile" -> QuickTileService.offer(this) { result.success(it) }
+                "setQuickLine" -> {
+                    QuickNote.setLine(this, call.arguments == true)
+                    result.success(null)
+                }
+                "openQuickRecord" -> {
+                    startActivity(QuickRecordActivity.intent(this))
+                    result.success(null)
+                }
                 "listen" -> {
                     val language = call.argument<String>("language") ?: "ru-RU"
                     val isOpen = systemWindow.ask(
@@ -353,7 +363,8 @@ class MainActivity : FlutterActivity() {
                             title = call.argument<String>("title") ?: "ARC Finance",
                             body = call.argument<String>("body") ?: "",
                             hour = call.argument<Int>("hour"),
-                            skipIfWinterChecked = call.argument<Boolean>("skipIfWinterChecked") ?: false
+                            skipIfWinterChecked = call.argument<Boolean>("skipIfWinterChecked") ?: false,
+                            canReply = call.argument<Boolean>("canReply") ?: false
                         )
                     )
                     result.success(true)

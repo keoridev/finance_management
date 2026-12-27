@@ -1,4 +1,7 @@
+import CoreText
+import SwiftUI
 import UIKit
+import WidgetKit
 import XCTest
 
 @testable import Runner
@@ -134,6 +137,98 @@ final class BankTextTests: XCTestCase {
       "arc-finance-2026-12-02-0900.json", "arc-finance-2026-11-01.json",
     ]
     XCTAssertEqual(BackupFolder.surplus(names, keep: 2), ["arc-finance-2026-12-01-0900.json"])
+  }
+
+  /// The same Dart code as in the app, in an engine without a window.
+  func testAPhraseIsReadWithoutTheApp() async throws {
+    let read = await PhraseReader.read("такси 200")
+    let answer = try XCTUnwrap(read)
+    XCTAssertEqual(answer.told, "Такси, 200\u{00A0}сом")
+    XCTAssertEqual(answer.events.count, 1)
+    XCTAssertEqual(answer.events.first?["amount"] as? Double, 200)
+    XCTAssertEqual(answer.events.first?["categoryId"] as? String, "cat_transport")
+    let empty = await PhraseReader.read("такси")
+    XCTAssertEqual(empty?.events.count, 0)
+  }
+
+  func testTheSumForADayIsCountedFromTheDate() {
+    var data = WidgetData()
+    let today = Date()
+    let number = WidgetData.dayNumber(today)
+    data.free = 1000
+    data.until = number + 9
+    XCTAssertEqual(data.perDay(on: today), 100)
+    XCTAssertEqual(data.perDay(on: today.addingTimeInterval(86_400 * 5)), 200)
+    XCTAssertNil(data.daysLeft(on: today.addingTimeInterval(86_400 * 10)))
+    XCTAssertEqual(data.untilWhen(on: today), "До конца месяца 10 дней")
+    data.day = number - 1
+    data.todaySpent = "Сегодня −50 сом"
+    XCTAssertEqual(data.spent(on: today), "Сегодня без трат")
+  }
+
+  func testARecordChangesTheWidgetsAndUndoBringsThemBack() {
+    PendingRecords.clearPayments()
+    var data = WidgetData()
+    data.total = 1000
+    data.free = 500
+    data.until = WidgetData.dayNumber(Date())
+    WidgetStore.save(data)
+    let id = PendingRecords.addQuick("Такси", 180, "cat_transport")
+    XCTAssertEqual(WidgetStore.load().balance, "820\u{00A0}сом")
+    XCTAssertEqual(WidgetStore.load().todaySpent, "Сегодня −180\u{00A0}сом")
+    XCTAssertEqual(WidgetStore.load().free, 320)
+    XCTAssertTrue(PendingRecords.undo(id))
+    XCTAssertEqual(WidgetStore.load().balance, "1\u{00A0}000\u{00A0}сом")
+    XCTAssertEqual(PendingRecords.paymentsJson(), "[]")
+    // The app has taken it: the app will undo it when it is opened.
+    XCTAssertTrue(PendingRecords.undo("phrase_1"))
+    XCTAssertTrue(PendingRecords.paymentsJson().contains("\"target\":\"phrase_1\""))
+    PendingRecords.clearPayments()
+  }
+
+  /// Pictures of the widgets, to be looked at.
+  @MainActor
+  func testWidgetsAreDrawn() throws {
+    guard #available(iOS 17.0, *) else { return }
+    let fonts = try FileManager.default.subpathsOfDirectory(atPath: Bundle.main.bundlePath)
+    let font = try XCTUnwrap(fonts.first { $0.hasSuffix("GolosText.ttf") && !$0.contains("PlugIns") })
+    CTFontManagerRegisterFontsForURL(
+      Bundle.main.bundleURL.appendingPathComponent(font) as CFURL, .process, nil)
+    XCTAssertFalse(UIFont.fontNames(forFamilyName: "Golos Text").isEmpty)
+
+    let folder = URL(fileURLWithPath: "/tmp/arc-widgets")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    func draw(_ name: String, _ size: CGSize, _ ground: Color, _ view: some View) throws {
+      let renderer = ImageRenderer(
+        content: view.frame(width: size.width, height: size.height)
+          .background(ground).clipShape(RoundedRectangle(cornerRadius: 22)))
+      renderer.scale = 2
+      try XCTUnwrap(renderer.uiImage?.pngData()).write(to: folder.appendingPathComponent("\(name).png"))
+    }
+    let small = CGSize(width: 158, height: 158)
+    let medium = CGSize(width: 338, height: 158)
+    let now = Date()
+    var hidden = WidgetData.sample
+    hidden.isHidden = true
+    hidden.balance = WidgetData.hiddenSum
+    hidden.isKyrgyz = true
+    var poor = WidgetData.sample
+    poor.free = 0
+    var done = WidgetData.sample
+    done.recorded = .init(id: "1", title: "Такси", amount: 180, at: now)
+    try draw("balance-small", small, ArcColor.honey, BalanceView(data: .sample, date: now, isWide: false))
+    try draw("balance-wide", medium, ArcColor.honey, BalanceView(data: .sample, date: now, isWide: true))
+    try draw("daily", small, ArcColor.green, DailyView(data: .sample, date: now))
+    try draw("daily-hidden", small, ArcColor.green, DailyView(data: hidden, date: now))
+    try draw("daily-poor", small, ArcColor.green, DailyView(data: poor, date: now))
+    try draw("quick", medium, ArcColor.surface, QuickView(data: .sample, date: now))
+    try draw("quick-done", medium, ArcColor.surface, QuickView(data: done, date: now))
+    for family in [WidgetFamily.accessoryCircular, .accessoryRectangular, .accessoryInline] {
+      let size = family == .accessoryCircular ? CGSize(width: 72, height: 72) : CGSize(width: 160, height: 72)
+      try draw(
+        "lock-\(family.rawValue)", size, .black,
+        DailyLockView(data: .sample, date: now, family: family).foregroundStyle(.white))
+    }
   }
 
   private func picture(isDark: Bool) -> Data {

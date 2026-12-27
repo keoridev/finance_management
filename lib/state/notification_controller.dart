@@ -124,6 +124,7 @@ class NotificationController extends ChangeNotifier {
       title: tr('Ничего не забыли записать?'),
       body:
           tr('Кофе, такси, продукты: запишите, пока помните сумму.'),
+      canReply: true,
     );
     _syncReminder(
       isEnabled: _winterArcReminderEnabled,
@@ -150,6 +151,7 @@ class NotificationController extends ChangeNotifier {
     required String body,
     int? hour,
     bool skipIfWinterChecked = false,
+    bool canReply = false,
   }) {
     if (!isEnabled) {
       WidgetLaunchService.cancelScheduledNotification(id);
@@ -161,6 +163,7 @@ class NotificationController extends ChangeNotifier {
       body: body,
       hour: hour,
       skipIfWinterChecked: skipIfWinterChecked,
+      canReply: canReply,
     );
   }
 

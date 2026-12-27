@@ -2,6 +2,7 @@ import Flutter
 import LocalAuthentication
 import UIKit
 import UserNotifications
+import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -9,7 +10,8 @@ import UserNotifications
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    PaymentUndo.remove = PendingRecords.removePayment
+    PaymentUndo.remove = PendingRecords.undo
+    QuickPayment.record = PendingRecords.addQuick
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -20,6 +22,7 @@ import UserNotifications
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     channel.setMethodCallHandler(answer)
     SharedFile.onArrival = { channel.invokeMethod("onShared", arguments: nil) }
+    WidgetAction.onArrival = { channel.invokeMethod("onQuickAction", arguments: $0) }
   }
 
   /// The part of the Android channel that makes sense on an iPhone. The app
@@ -46,6 +49,15 @@ import UserNotifications
       let arguments = call.arguments as? [String: Any] ?? [:]
       ask(.deviceOwnerAuthentication, LAContext(), arguments["title"], result)
     case "clientReady":
+      WidgetAction.isAppReady = true
+      result(true)
+    case "getInitialQuickAction":
+      result(WidgetAction.take())
+    case "syncWidgetData":
+      let language = UserDefaults.standard.string(forKey: "flutter.arc_language")
+      WidgetStore.save(
+        WidgetStore.read(call.arguments as? [String: Any] ?? [:], isKyrgyz: language == "ky"))
+      if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
       result(true)
     case "getPendingBankNotifications":
       result(PendingRecords.paymentsJson())

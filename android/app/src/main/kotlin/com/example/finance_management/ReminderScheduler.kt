@@ -30,7 +30,9 @@ object ReminderScheduler {
         /** The moment of a reminder that comes once, null for a repeating one. */
         val at: Long? = null,
         /** What the app opens with after a tap. */
-        val action: String? = null
+        val action: String? = null,
+        /** «Ничего не забыли записать?» can be answered in the notification. */
+        val canReply: Boolean = false
     )
 
     fun schedule(context: Context, reminder: Reminder) {
@@ -41,6 +43,7 @@ object ReminderScheduler {
         if (reminder.hour != null) json.put("hour", reminder.hour)
         if (reminder.at != null) json.put("at", reminder.at)
         if (reminder.action != null) json.put("action", reminder.action)
+        if (reminder.canReply) json.put("canReply", true)
         prefs(context).edit().putString(reminder.id.toString(), json.toString()).apply()
         arm(context, reminder)
     }
@@ -68,7 +71,8 @@ object ReminderScheduler {
                 hour = if (json.has("hour")) json.getInt("hour") else null,
                 skipIfWinterChecked = json.optBoolean("skipIfWinterChecked"),
                 at = if (json.has("at")) json.getLong("at") else null,
-                action = if (json.has("action")) json.getString("action") else null
+                action = if (json.has("action")) json.getString("action") else null,
+                canReply = json.optBoolean("canReply")
             )
         } catch (_: Exception) {
             null

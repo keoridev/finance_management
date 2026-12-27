@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/capybara_tips.dart';
@@ -36,7 +37,7 @@ const _copper = Color(0xFFD98F2B);
 const _onHoney = Color(0xFF0E2429);
 const _green = Color(0xFF8BD3A0);
 
-/// Shows the Android home screen widgets with the person's own numbers and
+/// Shows the home screen widgets with the person's own numbers and
 /// puts them on the home screen.
 class IosHomeWidgetPreview extends StatefulWidget {
   final FinanceController controller;
@@ -50,6 +51,10 @@ class IosHomeWidgetPreview extends StatefulWidget {
 class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
   _HomeWidget _selected = _HomeWidget.finance;
   int _tipTaps = 0;
+
+  /// An iPhone has fewer of them and lets only the person add them.
+  static bool get _isIphone => defaultTargetPlatform == TargetPlatform.iOS;
+  static const _onIphone = [_HomeWidget.finance, _HomeWidget.mini, _HomeWidget.daily, _HomeWidget.quick];
 
   Future<void> _pin() async {
     HapticFeedback.mediumImpact();
@@ -67,7 +72,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: [for (final kind in _HomeWidget.values) _buildTab(kind)],
+          children: [for (final kind in _isIphone ? _onIphone : _HomeWidget.values) _buildTab(kind)],
         ),
         const SizedBox(height: 18),
         ListenableBuilder(
@@ -96,13 +101,14 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
         ),
         const SizedBox(height: 18),
         ElevatedButton(
-          onPressed: _pin,
-          child: Text(tr('Добавить на рабочий стол')),
+          onPressed: _isIphone ? () => WidgetInstallationGuideModal.show(context) : _pin,
+          child: Text(tr(_isIphone ? 'Как поставить виджет' : 'Добавить на рабочий стол')),
         ),
-        TextButton(
-          onPressed: () => WidgetInstallationGuideModal.show(context),
-          child: Text(tr('Как добавить вручную')),
-        ),
+        if (!_isIphone)
+          TextButton(
+            onPressed: () => WidgetInstallationGuideModal.show(context),
+            child: Text(tr('Как добавить вручную')),
+          ),
       ],
     );
   }

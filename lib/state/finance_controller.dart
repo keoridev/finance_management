@@ -27,6 +27,7 @@ import '../models/workout_penalty.dart';
 import '../services/attachment_service.dart';
 import '../services/mbank_parser_service.dart';
 import '../services/merchant_memory_service.dart';
+import '../services/phrase_parser.dart';
 import '../services/smart_categories.dart';
 import '../services/nbkr_rates_service.dart';
 import '../services/payment_warnings.dart';
@@ -884,6 +885,66 @@ class FinanceController extends ChangeNotifier {
     note: note,
     isAutoBank: isAutoBank,
   );
+
+  /// What was told in words, in the app or without opening it.
+  void recordPhrase(PhraseEntry entry, {required String id, String? chosenCategory, String? note}) {
+    final account = _accounts.where((a) => a.id == entry.accountId).firstOrNull ?? _accounts.first;
+    if (entry.isWithdrawal) {
+      return withdrawCash(id: id, amount: entry.amount, date: entry.date, accountId: account.id, note: note);
+    }
+    final category = chosenCategory ?? entry.categoryId;
+    addTransaction(
+      id: id,
+      title: entry.title,
+      amount: entry.amount,
+      date: entry.date,
+      type: entry.type,
+      categoryId: getCategoryById(category) != null
+          ? category
+          : entry.isIncome
+          ? 'cat_other_income'
+          : 'cat_other_expense',
+      accountId: account.id,
+      note: note,
+    );
+    if (chosenCategory != null) {
+      MerchantMemoryService.learnMerchant(entry.title, chosenCategory, isIncome: entry.isIncome);
+    }
+  }
+
+  /// A phrase from the shade of the phone, from Siri or from the watch.
+  BankEventResult _importPhrase(Map<String, dynamic> event) {
+    final eventId = event['eventId'] as String? ?? '';
+    final amount = (event['amount'] as num?)?.toDouble() ?? 0;
+    if (eventId.isEmpty || amount <= 0) return const BankEventResult(BankEventOutcome.ignored);
+    final type = TransactionType.values.asNameMap()[event['type']] ?? TransactionType.expense;
+    final entry = PhraseEntry(
+      title: event['title'] as String? ?? 'Расход',
+      amount: amount,
+      type: type,
+      categoryId: event['categoryId'] as String? ?? 'cat_other_expense',
+      accountId: event['accountId'] as String?,
+      date: DateTime.fromMillisecondsSinceEpoch(
+        (event['timestamp'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+    final parsed = ParsedMBankNotification(
+      amount: amount,
+      type: type,
+      title: entry.title,
+      categoryId: entry.categoryId,
+      rawText: event['body'] as String? ?? '',
+      timestamp: entry.date,
+    );
+    if (_isBankEventRecorded(eventId)) return BankEventResult(BankEventOutcome.duplicate, parsed);
+    recordPhrase(
+      entry,
+      id: _bankTxId(eventId),
+      chosenCategory: event['isChosen'] == true ? entry.categoryId : null,
+      note: event['from'] == 'widget' ? tr('Записано с виджета') : tr('Записано фразой: {0}', [parsed.rawText]),
+    );
+    return BankEventResult(BankEventOutcome.added, parsed);
+  }
 
   /// The bank did not say that an expense was a withdrawal, but the person did.
   bool turnIntoWithdrawal(String id) {
@@ -2181,6 +2242,7 @@ class FinanceController extends ChangeNotifier {
       lastWinterCheckIn: _lastWinterCheckInDate,
       accountName: activeAccountLabel,
       todaySpent: todaySpentLabel,
+      spentToday: todayExpense,
       quickButtons: quickButtonsForWidget,
       allowance: widgetAllowance,
     );
@@ -2235,6 +2297,7 @@ class FinanceController extends ChangeNotifier {
       lastWinterCheckIn: _lastWinterCheckInDate,
       accountName: activeAccountLabel,
       todaySpent: todaySpentLabel,
+      spentToday: todayExpense,
       quickButtons: quickButtonsForWidget,
       allowance: widgetAllowance,
     );
@@ -2272,6 +2335,12 @@ class FinanceController extends ChangeNotifier {
   /// the queue read after a restart carry the same event, so it is recognised
   /// by its `eventId` rather than by the amount.
   BankEventResult importBankEvent(Map<String, dynamic> event) {
+    if (event['source'] == 'phrase') return _importPhrase(event);
+    if (event['source'] == 'undo') {
+      final id = _bankTxId('${event['target']}');
+      if (_transactions.any((t) => t.id == id)) deleteTransaction(id);
+      return const BankEventResult(BankEventOutcome.ignored);
+    }
     var parsed = MBankParserService.fromEvent(event);
     if (parsed == null) return const BankEventResult(BankEventOutcome.ignored);
 

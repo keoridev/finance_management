@@ -190,6 +190,7 @@ class WidgetLaunchService {
     DateTime? lastWinterCheckIn,
     String? accountName,
     String? todaySpent,
+    double spentToday = 0,
     List<QuickPaymentShortcut>? quickButtons,
     DailyAllowance? allowance,
   }) async {
@@ -225,6 +226,8 @@ class WidgetLaunchService {
     try {
       await _channel.invokeMethod('syncWidgetData', {
         'balance': formatted,
+        'total': balance,
+        'spentToday': spentToday,
         'isHidden': CurrencyFormatter.isHidden,
         'streak': streak,
         'isWinterChecked': isWinterChecked,
@@ -304,6 +307,31 @@ class WidgetLaunchService {
     'language': AppLanguage.current == AppLanguage.ky ? 'ky-KG' : 'ru-RU',
     'prompt': tr('Например: такси 200'),
   });
+
+  /// Asks Android to put «Записать трату» among the buttons in the shade.
+  /// False when the phone cannot be asked and the person has to do it.
+  static Future<bool> offerQuickTile() async {
+    try {
+      return await _channel.invokeMethod<bool>('offerQuickTile') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static const String quickLineKey = 'arc_quick_line';
+
+  /// The line in the shade that can be answered with a phrase.
+  static Future<void> setQuickLine(bool isOn) async {
+    try {
+      await _channel.invokeMethod('setQuickLine', isOn);
+    } catch (_) {}
+  }
+
+  static Future<void> openQuickRecord() async {
+    try {
+      await _channel.invokeMethod('openQuickRecord');
+    } catch (_) {}
+  }
 
   /// One reminder at the given moment. It survives a restart of the phone. A tap
   /// opens the app with [action].
@@ -533,9 +561,11 @@ class WidgetLaunchService {
     required String body,
     int? hour,
     bool skipIfWinterChecked = false,
+    bool canReply = false,
   }) async {
     try {
       await _channel.invokeMethod('scheduleRepeatingReminder', {
+        'canReply': canReply,
         'id': id,
         'title': title,
         'body': body,

@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/surface_list.dart';
 import 'ai_roast_screen.dart';
+import 'quick_entry_screen.dart';
 import 'receipt_scanner_screen.dart';
 import '../l10n/tr.dart';
 
@@ -167,6 +168,12 @@ class _KillerFeaturesScreenState extends State<KillerFeaturesScreen>
                 ),
               SurfaceList(
                 children: [
+                  SurfaceRow(
+                    icon: Icons.bolt_rounded,
+                    title: tr('Не открывая приложение'),
+                    subtitle: tr('Голосом или из шторки: сказали «такси 200», и готово'),
+                    onTap: () => QuickEntryScreen.open(context, reminders: widget.notificationController),
+                  ),
                   SurfaceRow.toggle(
                     icon: Icons.bubble_chart_outlined,
                     title: tr('Кнопка поверх банка'),

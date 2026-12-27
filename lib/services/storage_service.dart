@@ -226,6 +226,58 @@ class StorageService {
     }
   }
 
+  /// The accounts and the categories from the copy in the settings: enough to
+  /// write a phrase down, without opening the database a second time.
+  static Future<(List<Account>, List<TransactionCategory>)> loadForQuickEntry() async {
+    final prefs = await _getPrefs();
+    try {
+      final accounts = prefs.getString(_keyAccounts) ?? '';
+      final categories = prefs.getString(_keyCategories) ?? '';
+      return (
+        accounts.isEmpty ? const <Account>[] : _accountsOf(accounts),
+        categories.isEmpty ? const <TransactionCategory>[] : _categoriesOf(categories),
+      );
+    } catch (e) {
+      debugPrint('[StorageService] No copy for the quick entry: $e');
+      return (const <Account>[], const <TransactionCategory>[]);
+    }
+  }
+
+  static List<Account> _accountsOf(String raw) {
+    final List list = jsonDecode(raw);
+    return list.map((m) {
+      final typeIndex = (m['type'] as num?)?.toInt() ?? 0;
+      final colorInt = (m['color'] as num?)?.toInt() ?? 0xFF0A84FF;
+      return Account(
+        id: m['id'] as String? ?? 'acc_mbank',
+        name: m['name'] as String? ?? 'MBank',
+        bankName: m['bankName'] as String? ?? 'MBank',
+        lastDigits: m['lastDigits'] as String?,
+        balance: (m['balance'] as num?)?.toDouble() ?? 0.0,
+        currency: m['currency'] as String? ?? 'сом',
+        type: AccountType.values[typeIndex.clamp(0, AccountType.values.length - 1)],
+        color: Color(colorInt),
+        background: CardBackground.of(m['background'] as String?),
+      );
+    }).toList();
+  }
+
+  static List<TransactionCategory> _categoriesOf(String raw) {
+    final List list = jsonDecode(raw);
+    return list.map((m) {
+      final typeIndex = (m['type'] as num?)?.toInt() ?? 0;
+      final iconCode = (m['icon'] as num?)?.toInt() ?? 0xe577;
+      final colorInt = (m['color'] as num?)?.toInt() ?? 0xFF0A84FF;
+      return TransactionCategory(
+        id: m['id'] as String? ?? 'cat_custom',
+        name: m['name'] as String? ?? 'Категория',
+        icon: DatabaseService.iconFromCode(iconCode),
+        color: Color(colorInt),
+        type: TransactionType.values[typeIndex.clamp(0, TransactionType.values.length - 1)],
+      );
+    }).toList();
+  }
+
   /// Internal loader for migrating older SharedPreferences data
   static Future<Map<String, dynamic>?> _loadLegacySharedPreferences() async {
     try {
@@ -242,22 +294,7 @@ class StorageService {
       // Accounts
       final accountsRaw = prefs.getString(_keyAccounts);
       if (accountsRaw != null && accountsRaw.isNotEmpty) {
-        final List list = jsonDecode(accountsRaw);
-        result['accounts'] = list.map((m) {
-          final typeIndex = (m['type'] as num?)?.toInt() ?? 0;
-          final colorInt = (m['color'] as num?)?.toInt() ?? 0xFF0A84FF;
-          return Account(
-            id: m['id'] as String? ?? 'acc_mbank',
-            name: m['name'] as String? ?? 'MBank',
-            bankName: m['bankName'] as String? ?? 'MBank',
-            lastDigits: m['lastDigits'] as String?,
-            balance: (m['balance'] as num?)?.toDouble() ?? 0.0,
-            currency: m['currency'] as String? ?? 'сом',
-            type: AccountType.values[typeIndex.clamp(0, AccountType.values.length - 1)],
-            color: Color(colorInt),
-            background: CardBackground.of(m['background'] as String?),
-          );
-        }).toList();
+        result['accounts'] = _accountsOf(accountsRaw);
       }
 
       // Transactions
@@ -317,19 +354,7 @@ class StorageService {
       // Categories
       final catRaw = prefs.getString(_keyCategories);
       if (catRaw != null && catRaw.isNotEmpty) {
-        final List list = jsonDecode(catRaw);
-        result['categories'] = list.map((m) {
-          final typeIndex = (m['type'] as num?)?.toInt() ?? 0;
-          final iconCode = (m['icon'] as num?)?.toInt() ?? 0xe577;
-          final colorInt = (m['color'] as num?)?.toInt() ?? 0xFF0A84FF;
-          return TransactionCategory(
-            id: m['id'] as String? ?? 'cat_custom',
-            name: m['name'] as String? ?? 'Категория',
-            icon: DatabaseService.iconFromCode(iconCode),
-            color: Color(colorInt),
-            type: TransactionType.values[typeIndex.clamp(0, TransactionType.values.length - 1)],
-          );
-        }).toList();
+        result['categories'] = _categoriesOf(catRaw);
       }
 
       // Budgets

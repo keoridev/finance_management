@@ -24,6 +24,7 @@ import '../widgets/export_sheet.dart';
 import 'help_screen.dart';
 import 'killer_features_screen.dart';
 import 'mbank_sync_screen.dart';
+import 'quick_entry_screen.dart';
 import 'receipt_scanner_screen.dart';
 import 'security_screen.dart';
 import 'recurring_payments_screen.dart';
@@ -382,12 +383,19 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       _Group(
         icon: Icons.tune_rounded,
         title: tr('Помощники'),
-        subtitle: tr('Пауза перед переводом и в соцсетях, сканер чеков'),
+        subtitle: tr('Быстрая запись, сканер чеков, пауза перед тратой'),
         items: [
           _Item(
+            icon: Icons.bolt_rounded,
+            title: tr('Быстрая запись'),
+            subtitle: tr('Голосом или из шторки, не открывая приложение'),
+            words: 'siri шторка голос микрофон уведомление плитка үн айтуу',
+            onTap: () => QuickEntryScreen.open(context, reminders: reminders),
+          ),
+          _Item(
             icon: Icons.tune_rounded,
-            title: tr('Паузы и быстрая запись'),
-            subtitle: tr('Пауза перед переводом, пауза в соцсетях, кнопка поверх банка'),
+            title: tr('Паузы и кнопка поверх банка'),
+            subtitle: tr('Пауза перед переводом и в соцсетях, прожарка трат'),
             words: 'instagram tiktok youtube блокировка поверх окон тыныгуу',
             onTap: () => open(KillerFeaturesScreen(controller: controller, notificationController: reminders)),
           ),

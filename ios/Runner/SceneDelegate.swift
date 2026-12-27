@@ -9,11 +9,33 @@ class SceneDelegate: FlutterSceneDelegate {
   ) {
     super.scene(scene, willConnectTo: session, options: connectionOptions)
     SharedFile.take(connectionOptions.urlContexts)
+    WidgetAction.take(connectionOptions.urlContexts)
   }
 
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     super.scene(scene, openURLContexts: URLContexts)
     SharedFile.take(URLContexts)
+    WidgetAction.take(URLContexts)
+  }
+}
+
+/// A button of a widget that opens the app. It waits here for the Flutter side.
+enum WidgetAction {
+  private static let known: Set = ["add_expense", "add_income"]
+  private static var waiting: String?
+  static var isAppReady = false
+  static var onArrival: ((String) -> Void)?
+
+  static func take(_ contexts: Set<UIOpenURLContext>) {
+    guard let url = contexts.first(where: { $0.url.scheme == "arcfinance" })?.url,
+      let action = url.host, known.contains(action)
+    else { return }
+    if isAppReady, let onArrival { onArrival(action) } else { waiting = action }
+  }
+
+  static func take() -> String? {
+    defer { waiting = nil }
+    return waiting
   }
 }
 

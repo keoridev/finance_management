@@ -101,6 +101,28 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- «такси 200» over whatever is open, without opening the app -->
+        <activity
+            android:name=".QuickRecordActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="${applicationId}.quick"
+            android:theme="@style/QuickRecordTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize" />
+        <service
+            android:name=".QuickTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_record"
+            android:label="@string/quick_tile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".PhraseReceiver" android:exported="false" />
+
         <!-- Native Android Launcher Home Screen Widget: Classic Quick Actions -->
         <receiver
             android:name=".ArcFinanceWidgetProvider"

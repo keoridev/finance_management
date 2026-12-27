@@ -104,6 +104,44 @@ struct RecordApplePayIntent: LiveActivityIntent {
   }
 }
 
+/// «Привет, Siri, запиши трату в ARC Finance», then «такси 200».
+@available(iOS 17.0, *)
+struct RecordPhraseIntent: LiveActivityIntent {
+  static var title: LocalizedStringResource = "Записать трату"
+  static var description = IntentDescription(
+    "Записывает трату или доход одной фразой, например «такси 200». Приложение не открывается.")
+
+  @Parameter(title: "Что и сколько", requestValueDialog: "На что потратили и сколько?")
+  var phrase: String
+
+  static var parameterSummary: some ParameterSummary { Summary("Записать \(\.$phrase)") }
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    guard let answer = await PhraseReader.read(phrase) else {
+      return .result(dialog: "Не получилось записать. Откройте приложение")
+    }
+    if answer.events.isEmpty { throw $phrase.needsValueError("\(answer.told)") }
+    answer.events.forEach(PendingRecords.addPayment)
+    await Recorder.showPhrase(answer)
+    return .result(dialog: "Записано: \(answer.told)")
+  }
+}
+
+/// Siri knows these words without any setting up.
+@available(iOS 17.0, *)
+struct ArcShortcuts: AppShortcutsProvider {
+  static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: RecordPhraseIntent(),
+      phrases: [
+        "Запиши трату в \(.applicationName)", "Запиши расход в \(.applicationName)",
+        "Запиши в \(.applicationName)", "Добавь трату в \(.applicationName)",
+        "Записать трату в \(.applicationName)",
+      ],
+      shortTitle: "Записать трату", systemImageName: "mic")
+  }
+}
+
 /// Keeps what was read for the app and shows it in the island.
 @available(iOS 17.0, *)
 enum Recorder {
@@ -152,6 +190,13 @@ enum Recorder {
         detail: "Нажмите, чтобы выбрать"))
   }
 
+  static func showPhrase(_ answer: PhraseReader.Answer) async {
+    let ids = answer.events.compactMap { $0["id"] as? String }.joined(separator: ",")
+    // Siri is waiting for the answer, so the record goes to the lock screen.
+    await show(
+      .init(mark: .done, amount: "", title: answer.told, detail: "Записано", paymentId: ids), isBrief: true)
+  }
+
   static func format(_ sum: FoundSum) -> String {
     let formatter = NumberFormatter()
     formatter.numberStyle = .decimal
@@ -163,9 +208,11 @@ enum Recorder {
     return "\(number)\u{00A0}\(sum.currency == "KGS" ? "сом" : sum.currency)"
   }
 
-  private static func show(_ state: PaymentAttributes.ContentState) async {
+  private static func show(_ state: PaymentAttributes.ContentState, isBrief: Bool = false) async {
     let headline = [state.amount, state.title].filter { !$0.isEmpty }.joined(separator: ", ")
     guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+      // Siri says it herself.
+      if isBrief { return }
       return await notify(headline, state.detail)
     }
     for old in Activity<PaymentAttributes>.activities {
@@ -174,6 +221,7 @@ enum Recorder {
     do {
       let content = ActivityContent(state: state, staleDate: nil)
       let activity = try Activity.request(attributes: PaymentAttributes(), content: content)
+      if isBrief { return await activity.end(content, dismissalPolicy: .after(.now + 120)) }
       // Opens the island for a moment; phones without it show a banner.
       await activity.update(
         content,

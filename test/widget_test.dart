@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -483,7 +484,26 @@ void main() {
     await tester.ensureVisible(find.text('Добавить на рабочий стол'));
     await tester.tap(find.text('Добавить на рабочий стол'));
     await tester.pumpAndSettle();
-    expect(find.text('Как добавить на экран'), findsOneWidget);
+    expect(find.text('Как поставить виджет'), findsOneWidget);
+  });
+
+  testWidgets('an iPhone is offered its own widgets and told how to add them', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final controller = FinanceController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: SingleChildScrollView(child: IosHomeWidgetPreview(controller: controller))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Можно в день 2×2'), findsOneWidget);
+    expect(find.text('Winter Arc 2×2'), findsNothing);
+    await tester.ensureVisible(find.text('Как поставить виджет'));
+    await tester.tap(find.text('Как поставить виджет'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Для экрана блокировки'), findsOneWidget);
+    expect(find.text('Нужна iOS 17 или новее.'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   test('The streak is written with the right word ending', () {

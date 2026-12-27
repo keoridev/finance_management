@@ -22,10 +22,12 @@ class AlarmReceiver : BroadcastReceiver() {
         var title = intent.getStringExtra("title")
         var body = intent.getStringExtra("body") ?: ""
         var quickAction = intent.getStringExtra("quick_action")
+        var canReply = false
         if (title == null) {
             val reminder = ReminderScheduler.find(context, id) ?: return
             if (reminder.at == null) ReminderScheduler.arm(context, reminder) else ReminderScheduler.cancel(context, id)
             quickAction = reminder.action
+            canReply = reminder.canReply
             if (reminder.skipIfWinterChecked && ReminderScheduler.isWinterCheckedToday(context)) return
             title = reminder.title
             body = reminder.body
@@ -52,6 +54,7 @@ class AlarmReceiver : BroadcastReceiver() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+        if (canReply) builder.addAction(QuickNote.reply(context, id)).addAction(QuickNote.speak(context))
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

@@ -11,6 +11,7 @@ class BootReceiver : BroadcastReceiver() {
 
             // Alarms do not survive a reboot
             ReminderScheduler.rescheduleAll(context)
+            QuickNote.restoreLine(context)
         }
     }
 }

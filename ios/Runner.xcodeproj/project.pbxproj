@@ -26,6 +26,15 @@
 		BCF01F3C50909E9CFD609440 /* BankText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 938F256AD8275E33A9071052 /* BankText.swift */; };
 		BD31271FC4693A2DA4A6F85E /* PaymentActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E301BF2C7D616CB8E60C46DB /* PaymentActivity.swift */; };
 		EEB185731372FBAC4EF7654F /* PaymentActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E301BF2C7D616CB8E60C46DB /* PaymentActivity.swift */; };
+		E772FF6598C671576AF5225F /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22A6B2695257DD7160EADD49 /* WidgetData.swift */; };
+		CF43E3C91CE46CEB7747DB96 /* QuickPayment.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3B4B0F9EC2CBC5B15D9B39 /* QuickPayment.swift */; };
+		0C48257A3BA3FCE83643B0FB /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF33CA91DAC0D46944FA66E /* WidgetViews.swift */; };
+		75EBDA019247A553818F5499 /* PhraseReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6C5D92D9A26D4331AB0EB0 /* PhraseReader.swift */; };
+		649360BF8A5BB096D8410494 /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22A6B2695257DD7160EADD49 /* WidgetData.swift */; };
+		131C81825D20CF2FA12085AA /* QuickPayment.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3B4B0F9EC2CBC5B15D9B39 /* QuickPayment.swift */; };
+		64D6502564C12DF758103BCB /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF33CA91DAC0D46944FA66E /* WidgetViews.swift */; };
+		7F6085EE54BAC9702BB7D35F /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A5AEE0D8A183A95E215DAC6 /* HomeWidgets.swift */; };
+		AE5B697D4E991B4E766B4B88 /* GolosText.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2697D53A063C8DECADA85295 /* GolosText.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -97,6 +106,14 @@
 		A1F0C0DE00000000000000A2 /* PdfReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PdfReader.swift; sourceTree = "<group>"; };
 		C87AA2DFAD959E934782351A /* RecordIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecordIntents.swift; sourceTree = "<group>"; };
 		E301BF2C7D616CB8E60C46DB /* PaymentActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentActivity.swift; sourceTree = "<group>"; };
+		22A6B2695257DD7160EADD49 /* WidgetData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetData.swift; sourceTree = "<group>"; };
+		AE3B4B0F9EC2CBC5B15D9B39 /* QuickPayment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickPayment.swift; sourceTree = "<group>"; };
+		BBF33CA91DAC0D46944FA66E /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
+		3E6C5D92D9A26D4331AB0EB0 /* PhraseReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhraseReader.swift; sourceTree = "<group>"; };
+		F6C85817D4A6BB38E209566C /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
+		4A5AEE0D8A183A95E215DAC6 /* HomeWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
+		E6AC7B7AD931F509667AA8F8 /* ArcLive.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ArcLive.entitlements; sourceTree = "<group>"; };
+		2697D53A063C8DECADA85295 /* GolosText.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = GolosText.ttf; path = ../assets/fonts/GolosText.ttf; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -122,6 +139,9 @@
 			isa = PBXGroup;
 			children = (
 				E301BF2C7D616CB8E60C46DB /* PaymentActivity.swift */,
+				22A6B2695257DD7160EADD49 /* WidgetData.swift */,
+				AE3B4B0F9EC2CBC5B15D9B39 /* QuickPayment.swift */,
+				BBF33CA91DAC0D46944FA66E /* WidgetViews.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -187,6 +207,8 @@
 				A1F0C0DE00000000000000A2 /* PdfReader.swift */,
 				0D934AC2D6736386E3D22400 /* PendingRecords.swift */,
 				C87AA2DFAD959E934782351A /* RecordIntents.swift */,
+				3E6C5D92D9A26D4331AB0EB0 /* PhraseReader.swift */,
+				F6C85817D4A6BB38E209566C /* Runner.entitlements */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -195,6 +217,9 @@
 			isa = PBXGroup;
 			children = (
 				1BCD27D5A82F231E9FEDAD8B /* ArcLive.swift */,
+				4A5AEE0D8A183A95E215DAC6 /* HomeWidgets.swift */,
+				E6AC7B7AD931F509667AA8F8 /* ArcLive.entitlements */,
+				2697D53A063C8DECADA85295 /* GolosText.ttf */,
 				542E9F901382A4AD60F39C17 /* Info.plist */,
 			);
 			name = ArcLive;
@@ -285,9 +310,10 @@
 			};
 			buildConfigurationList = 97C146E91CF9000F007C117D /* Build configuration list for PBXProject "Runner" */;
 			compatibilityVersion = "Xcode 9.3";
-			developmentRegion = en;
+			developmentRegion = ru;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				ru,
 				en,
 				Base,
 			);
@@ -329,6 +355,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AE5B697D4E991B4E766B4B88 /* GolosText.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -390,6 +417,10 @@
 				A1F0C0DE00000000000000A1 /* PdfReader.swift in Sources */,
 				6543A283351628B00A9EA3B7 /* PendingRecords.swift in Sources */,
 				2A23FB3FF900E9EAFBB6D00C /* RecordIntents.swift in Sources */,
+				E772FF6598C671576AF5225F /* WidgetData.swift in Sources */,
+				CF43E3C91CE46CEB7747DB96 /* QuickPayment.swift in Sources */,
+				0C48257A3BA3FCE83643B0FB /* WidgetViews.swift in Sources */,
+				75EBDA019247A553818F5499 /* PhraseReader.swift in Sources */,
 				EEB185731372FBAC4EF7654F /* PaymentActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -399,6 +430,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				5D5D4CE5F12F79FC3B500F37 /* ArcLive.swift in Sources */,
+				649360BF8A5BB096D8410494 /* WidgetData.swift in Sources */,
+				131C81825D20CF2FA12085AA /* QuickPayment.swift in Sources */,
+				64D6502564C12DF758103BCB /* WidgetViews.swift in Sources */,
+				7F6085EE54BAC9702BB7D35F /* HomeWidgets.swift in Sources */,
 				BD31271FC4693A2DA4A6F85E /* PaymentActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -447,6 +482,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = ArcLive/ArcLive.entitlements;
 				INFOPLIST_FILE = ArcLive/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -523,6 +559,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -591,6 +628,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = ArcLive/ArcLive.entitlements;
 				INFOPLIST_FILE = ArcLive/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -727,6 +765,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -750,6 +789,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -771,6 +811,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = ArcLive/ArcLive.entitlements;
 				INFOPLIST_FILE = ArcLive/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
