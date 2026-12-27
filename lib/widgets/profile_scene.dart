@@ -145,6 +145,15 @@ class _SceneryViewState extends State<SceneryView> with SingleTickerProviderStat
 
 Color _snowIn(DayLight light) => light == DayLight.night ? const Color(0xFFD5DEEF) : const Color(0xFFFFFFFF);
 
+/// Snow on the ground in front. Never quite white: the pattern of the page
+/// lies on it and would not be seen on a white ground.
+Color _driftIn(DayLight light) => switch (light) {
+  DayLight.dawn => const Color(0xFFDFE3F0),
+  DayLight.day => const Color(0xFFD9E8F0),
+  DayLight.dusk => const Color(0xFFE6DFE6),
+  DayLight.night => _snowIn(light),
+};
+
 class _SkyPainter extends CustomPainter {
   final Scenery scene;
   final DayLight light;
@@ -451,7 +460,7 @@ class _LandPainter extends CustomPainter {
           ..lineTo(foot.dx, foot.dy - h * (top - (top - bottom) * 0.32))
           ..lineTo(foot.dx - h * half * 0.45, foot.dy - h * (top - (top - bottom) * 0.45))
           ..close(),
-        Paint()..color = _snowIn(light),
+        Paint()..color = _driftIn(light),
       );
     }
   }
@@ -469,7 +478,7 @@ class _LandPainter extends CustomPainter {
       drift
         ..lineTo(size.width, size.height)
         ..close(),
-      Paint()..color = _snowIn(light),
+      Paint()..color = _driftIn(light),
     );
   }
 
