@@ -6,6 +6,8 @@ import '../utils/formatters.dart';
 import '../widgets/app_icon_picker.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/dress_sheet.dart';
+import '../widgets/felt_ornament.dart';
+import '../widgets/look_picker.dart';
 import '../widgets/surface_list.dart';
 import '../l10n/tr.dart';
 
@@ -32,6 +34,8 @@ class AppearanceScreen extends StatelessWidget {
               periodLabel: tr('Пример'),
             ),
             const SizedBox(height: 24),
+            const LookPicker(),
+            const SizedBox(height: 12),
             _header(tr('Фон')),
             const SizedBox(height: 10),
             SegmentedButton<AppGround>(
@@ -93,13 +97,37 @@ class AppearanceScreen extends StatelessWidget {
                   ),
               ],
             ),
+            const SizedBox(height: 20),
+            _header(tr('Узор')),
+            const SizedBox(height: 4),
+            Text(
+              tr('Под балансом, в заставке и на картах, где не выбран свой фон.'),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              spacing: 8,
+              children: [
+                for (final pattern in FeltPattern.values)
+                  Expanded(
+                    child: _PatternChoice(
+                      pattern: pattern,
+                      isSelected: pattern == settings.pattern,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        settings.setPattern(pattern);
+                      },
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(height: 16),
             SurfaceList(
               children: [
                 SurfaceRow(
                   icon: Icons.checkroom_rounded,
                   title: tr('Капибара и вид в профиле'),
-                  subtitle: tr('Горы, озеро, жайлоо или ночь, наряд и ваше имя'),
+                  subtitle: tr('Где живёт, что носит и как вас называть'),
                   onTap: () => DressSheet.show(context),
                 ),
                 SurfaceRow.toggle(
@@ -240,6 +268,53 @@ class _Swatch extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+class _PatternChoice extends StatelessWidget {
+  final FeltPattern pattern;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _PatternChoice({required this.pattern, required this.isSelected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: isSelected,
+    label: pattern.title,
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Column(
+        children: [
+          Container(
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: isSelected ? Border.all(color: AppColors.textPrimary, width: 2) : null,
+            ),
+            child: FeltOrnament(color: AppColors.primaryShade, height: 22, pattern: pattern),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              pattern.title,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );

@@ -119,7 +119,7 @@ void main() {
       photo: photo,
     );
 
-    expect(card().background, CardBackground.horns);
+    expect(card().background, CardBackground.theme);
     controller.editSavingsGoal(
       controller.savingsGoals.first.id,
       title: 'На мечту',
@@ -160,7 +160,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Тундук'));
     await tester.pump();
     expect(tester.widget<AccountCard>(find.byType(AccountCard)).account.background, CardBackground.tunduk);
-    expect(controller.accounts.first.background, CardBackground.horns, reason: 'ещё не сохранено');
+    expect(controller.accounts.first.background, CardBackground.theme, reason: 'ещё не сохранено');
     await tester.tap(find.text('Сохранить'));
     await tester.pump(const Duration(seconds: 1));
     expect(controller.accounts.first.background, CardBackground.tunduk);

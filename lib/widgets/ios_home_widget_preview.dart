@@ -163,7 +163,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
               ),
             ),
           ),
-          FeltOrnament(color: _copper, height: 16),
+          FeltOrnament(color: _copper, height: 16, pattern: FeltPattern.horns),
           Container(
             color: _copper,
             padding: const EdgeInsets.all(10),
@@ -222,7 +222,7 @@ class _IosHomeWidgetPreviewState extends State<IosHomeWidgetPreview> {
               ),
             ),
           ),
-          const FeltOrnament(color: Color(0xFF4F9A66), height: 16),
+          const FeltOrnament(color: Color(0xFF4F9A66), height: 16, pattern: FeltPattern.horns),
           const SizedBox(height: 10),
         ],
       ),

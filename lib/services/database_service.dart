@@ -352,7 +352,7 @@ class DatabaseService {
           'currency': a.currency,
           'type': a.type.index,
           'color': a.color.toARGB32(),
-          'background': a.background.name,
+          'background': a.background.stored,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       await batchAcc.commit(noResult: true);

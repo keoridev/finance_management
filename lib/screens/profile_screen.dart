@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/scene_moment.dart';
 import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
@@ -207,23 +209,48 @@ class ProfileScreen extends StatelessWidget {
 
 /// The land with the capybara on it, up to the edges of the screen. A tap opens
 /// the choice of the land and the clothes.
-class _Hero extends StatelessWidget {
+class _Hero extends StatefulWidget {
   final FinanceController controller;
   final VoidCallback onSettings;
 
   const _Hero({required this.controller, required this.onSettings});
 
+  @override
+  State<_Hero> createState() => _HeroState();
+}
+
+class _HeroState extends State<_Hero> {
   static const double _land = 40;
+
+  /// The sun moves, and at some minute it is evening.
+  late final Timer _minute = Timer.periodic(const Duration(minutes: 1), (_) {
+    if (TickerMode.valuesOf(context).enabled) setState(() {});
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _minute;
+  }
+
+  @override
+  void dispose() {
+    _minute.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: AppearanceSettings.instance,
     builder: (context, _) {
       final settings = AppearanceSettings.instance;
-      final scene = Clock.isBedtime ? Scenery.night : settings.scene;
+      final scene = settings.scene;
+      final moment = settings.sceneMoment;
+      final isDark = scene.lightAt(moment) == DayLight.night;
+      final ink = scene.inkAt(moment);
       final top = MediaQuery.paddingOf(context).top;
       final height = 286.0 + top;
-      final face = Clock.isBedtime ? CapybaraFace.asleep : switch (controller.capybaraMood) {
+      final face = Clock.isBedtime ? CapybaraFace.asleep : switch (widget.controller.capybaraMood) {
         CapybaraMoodState.zenHappy => CapybaraFace.happy,
         CapybaraMoodState.chillNormal => CapybaraFace.calm,
         CapybaraMoodState.shockedSpending => CapybaraFace.surprised,
@@ -231,22 +258,29 @@ class _Hero extends StatelessWidget {
       };
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: AppTheme.systemBars.copyWith(
-          statusBarIconBrightness: scene == Scenery.night ? Brightness.light : Brightness.dark,
-          statusBarBrightness: scene == Scenery.night ? Brightness.dark : Brightness.light,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
         ),
         child: SizedBox(
           height: height,
           child: Stack(
             children: [
               Positioned.fill(
-                child: SceneryView(scene: scene, horizon: 1 - _land / height, holiday: settings.holiday),
+                child: SceneryView(
+                  scene: scene,
+                  horizon: 1 - _land / height,
+                  holiday: settings.holiday,
+                  moment: moment,
+                  isMoving: settings.isSceneLive,
+                ),
               ),
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
                 child: RotatedBox(
-                  quarterTurns: 2,
+                  // Horns may hang, yurts may not.
+                  quarterTurns: settings.pattern == FeltPattern.yurts ? 0 : 2,
                   child: FeltOrnament(color: AppColors.background, height: 20),
                 ),
               ),
@@ -291,20 +325,20 @@ class _Hero extends StatelessWidget {
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
-                            color: scene.ink,
+                            color: ink,
                           ),
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.checkroom_rounded, size: 23, color: scene.ink),
+                      icon: Icon(Icons.checkroom_rounded, size: 23, color: ink),
                       tooltip: tr('Нарядить капибару'),
                       onPressed: () => DressSheet.show(context),
                     ),
                     IconButton(
-                      icon: Icon(Icons.settings_outlined, size: 23, color: scene.ink),
+                      icon: Icon(Icons.settings_outlined, size: 23, color: ink),
                       tooltip: tr('Настройки'),
-                      onPressed: onSettings,
+                      onPressed: widget.onSettings,
                     ),
                   ],
                 ),

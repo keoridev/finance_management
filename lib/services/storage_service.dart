@@ -71,7 +71,7 @@ class StorageService {
           'currency': a.currency.toString(),
           'type': a.type.index,
           'color': a.color.toARGB32(),
-          'background': a.background.name,
+          'background': a.background.stored,
         }).toList();
 
         // The long history is copied only when there is time for it.

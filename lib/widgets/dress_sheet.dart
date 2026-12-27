@@ -40,7 +40,13 @@ class _DressSheetState extends State<DressSheet> {
     height: height,
     child: Stack(
       children: [
-        Positioned.fill(child: SceneryView(scene: scene, horizon: 0.84, holiday: _settings.holiday)),
+        Positioned.fill(child: SceneryView(
+            scene: scene,
+            horizon: 0.84,
+            holiday: _settings.holiday,
+            moment: _settings.sceneMoment,
+            isMoving: _settings.isSceneLive,
+          )),
         Positioned(
           left: 0,
           right: 0,
@@ -128,23 +134,33 @@ class _DressSheetState extends State<DressSheet> {
           const SizedBox(height: 18),
           Text(tr('Где живёт'), style: header),
           const SizedBox(height: 10),
-          Row(
-            spacing: 8,
-            children: [
-              for (final scene in Scenery.values)
-                _choice(
-                  title: scene.title,
-                  isSelected: scene == _settings.scene,
-                  onTap: () => _settings.setScene(scene),
-                  child: SizedBox(
-                    height: 64,
-                    width: double.infinity,
-                    child: SceneryView(scene: scene, horizon: 0.84),
+          for (final row in [Scenery.values.take(3), Scenery.values.skip(3)]) ...[
+            Row(
+              spacing: 8,
+              children: [
+                for (final scene in row)
+                  _choice(
+                    title: scene.title,
+                    isSelected: scene == _settings.scene,
+                    onTap: () => _settings.setScene(scene),
+                    child: SizedBox(
+                      height: 72,
+                      width: double.infinity,
+                      child: SceneryView(scene: scene, horizon: 0.84),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          SurfaceRow.toggle(
+            icon: Icons.wb_twilight_rounded,
+            title: tr('Живой вид'),
+            subtitle: tr('Рассвет, день, закат и ночь по часам, плывут облака, зимой идёт снег'),
+            value: _settings.isSceneLive,
+            onChanged: _settings.setSceneLive,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           Text(tr('Что надеть'), style: header),
           const SizedBox(height: 10),
           for (final row in [CapybaraItem.values.take(3), CapybaraItem.values.skip(3)]) ...[

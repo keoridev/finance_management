@@ -12,10 +12,18 @@ class CardBackgroundView extends StatelessWidget {
   final CardBackground background;
   final Color color;
 
-  /// Needed for [CardBackground.photo] only. Without it the horns are drawn.
+  /// Needed for [CardBackground.photo] only. Without it the pattern of the
+  /// theme is drawn.
   final String? photoPath;
 
   const CardBackgroundView({super.key, required this.background, required this.color, this.photoPath});
+
+  static CardBackground get _ofTheme => switch (FeltPattern.current) {
+    FeltPattern.horns => CardBackground.horns,
+    FeltPattern.waves => CardBackground.waves,
+    FeltPattern.peaks => CardBackground.mountains,
+    FeltPattern.yurts => CardBackground.tunduk,
+  };
 
   static bool _isPhoto(CardBackground background, String? path) =>
       background == CardBackground.photo && path != null && !kIsWeb;
@@ -31,7 +39,7 @@ class CardBackgroundView extends StatelessWidget {
         child: CustomPaint(
           size: Size.infinite,
           painter: _PatternPainter(
-            background == CardBackground.photo ? CardBackground.horns : background,
+            background == CardBackground.photo || background == CardBackground.theme ? _ofTheme : background,
             color,
           ),
         ),
@@ -86,7 +94,7 @@ class _PatternPainter extends CustomPainter {
       ..clipRect(Offset.zero & size)
       ..drawRect(Offset.zero & size, Paint()..color = color);
     switch (background) {
-      case CardBackground.horns || CardBackground.photo:
+      case CardBackground.horns || CardBackground.photo || CardBackground.theme:
         _horns(canvas, size);
       case CardBackground.tunduk:
         _tunduk(canvas, size);

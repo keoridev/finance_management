@@ -2,19 +2,25 @@ import '../l10n/tr.dart';
 
 /// What is drawn on the card of an account.
 enum CardBackground {
-  horns('Рога'),
-  tunduk('Тундук'),
-  mountains('Горы'),
-  waves('Волны'),
-  diamonds('Ромбы'),
-  plain('Без узора'),
+  /// The pattern of the whole app. Kept under the name that the horns, the
+  /// only pattern once, had in the storage.
+  theme('Как в теме', 'horns'),
+  horns('Рога', 'ram'),
+  tunduk('Тундук', 'tunduk'),
+  mountains('Горы', 'mountains'),
+  waves('Волны', 'waves'),
+  diamonds('Ромбы', 'diamonds'),
+  plain('Без узора', 'plain'),
 
   /// The picture is kept with the attachments, see [Account.photoId].
-  photo('Своё фото');
+  photo('Своё фото', 'photo');
 
   final String _title;
   String get title => tr(_title);
-  const CardBackground(this._title);
 
-  static CardBackground of(String? name) => values.asNameMap()[name] ?? horns;
+  /// The name in the storage.
+  final String stored;
+  const CardBackground(this._title, this.stored);
+
+  static CardBackground of(String? stored) => values.where((b) => b.stored == stored).firstOrNull ?? theme;
 }

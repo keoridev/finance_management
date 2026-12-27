@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/app_look.dart';
 import '../models/holiday.dart';
+import '../models/scene_moment.dart';
 import '../theme/app_colors.dart';
 import '../utils/clock.dart';
 import '../utils/formatters.dart';
 import '../l10n/tr.dart';
 import '../widgets/capybara.dart';
+import '../widgets/felt_ornament.dart';
 import '../widgets/profile_scene.dart';
 
 /// Parts of the main screen under the balance.
@@ -39,6 +42,8 @@ class AppearanceSettings extends ChangeNotifier {
   static const _sceneKey = 'arc_scene';
   static const _clothesKey = 'arc_clothes';
   static const _nameKey = 'arc_person_name';
+  static const patternKey = 'arc_pattern';
+  static const liveSceneKey = 'arc_live_scene';
   static const earnedKey = 'arc_earned';
   static const holidaysKey = 'arc_holidays';
   static const ownColorKey = 'arc_holiday_own_color';
@@ -64,7 +69,55 @@ class AppearanceSettings extends ChangeNotifier {
   bool get areSumsHidden => _areSumsHidden;
   AppLanguage get language => _language;
 
+  FeltPattern _pattern = FeltPattern.horns;
+  FeltPattern get pattern => _pattern;
+
+  void setPattern(FeltPattern value) {
+    _pattern = value;
+    _changed();
+  }
+
+  /// The ready one the app looks like now, or null for a mix of the person's own.
+  AppLook? get look => AppLook.values
+      .where((l) => l.accent == accent && l.second == second && l.scene == _scene && l.pattern == _pattern)
+      .firstOrNull;
+
+  void setLook(AppLook value) => _setAll(value.accent, value.second, value.scene, value.pattern);
+
+  /// Puts back what [setLook] will change.
+  VoidCallback get undoLook {
+    final (accent, second, scene, pattern) = (_accent, _second, _scene, _pattern);
+    return () => _setAll(accent, second, scene, pattern);
+  }
+
+  void _setAll(AppAccent accent, AppAccent? second, Scenery scene, FeltPattern pattern) {
+    if (_hasHolidayColors) _ownColorIn = _holidayName;
+    _accent = accent;
+    _second = second;
+    _scene = scene;
+    _pattern = pattern;
+    _changed();
+  }
+
   Scenery _scene = Scenery.mountains;
+  bool _isSceneLive = true;
+
+  /// Whether the land in the profile follows the clock and moves.
+  bool get isSceneLive => _isSceneLive;
+
+  void setSceneLive(bool value) {
+    _isSceneLive = value;
+    _changed();
+  }
+
+  /// The light over the land now.
+  SceneMoment get sceneMoment => _isSceneLive
+      ? SceneMoment.at(Clock.now())
+      // The capybara sleeps at night anyway.
+      : Clock.isBedtime
+      ? SceneMoment.stillNight
+      : SceneMoment.still;
+
   Set<CapybaraItem> _clothes = const {CapybaraItem.mandarin};
   Set<CapybaraItem> _earned = const {};
   int _calmDays = 0;
@@ -162,6 +215,8 @@ class AppearanceSettings extends ChangeNotifier {
     // The widgets and notifications read it from here.
     if (!prefs.containsKey(_languageKey)) await prefs.setString(_languageKey, _language.name);
     _scene = Scenery.values.asNameMap()[prefs.getString(_sceneKey)] ?? Scenery.mountains;
+    _isSceneLive = prefs.getBool(liveSceneKey) ?? true;
+    _pattern = FeltPattern.values.asNameMap()[prefs.getString(patternKey)] ?? FeltPattern.horns;
     final items = CapybaraItem.values.asNameMap();
     _clothes = {for (final name in prefs.getStringList(_clothesKey) ?? ['mandarin']) ?items[name]};
     _earned = {for (final name in prefs.getStringList(earnedKey) ?? <String>[]) ?items[name]};
@@ -248,6 +303,7 @@ class AppearanceSettings extends ChangeNotifier {
     _shownHoliday = holiday;
     AppColors.accent = accent;
     AppColors.second = second;
+    FeltPattern.current = _pattern;
     AppLanguage.current = _language;
     CurrencyFormatter.showTyiyn = _showTyiyn;
     CurrencyFormatter.isHidden = _areSumsHidden;
@@ -259,11 +315,17 @@ class AppearanceSettings extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_groundKey, _ground.name);
     await prefs.setString(_accentKey, _accent.name);
-    if (_second case final second?) await prefs.setString(_secondKey, second.name);
+    if (_second case final second?) {
+      await prefs.setString(_secondKey, second.name);
+    } else {
+      await prefs.remove(_secondKey);
+    }
     await prefs.setBool(_tyiynKey, _showTyiyn);
     await prefs.setBool(_sumsKey, _areSumsHidden);
     await prefs.setString(_languageKey, _language.name);
     await prefs.setString(_sceneKey, _scene.name);
+    await prefs.setBool(liveSceneKey, _isSceneLive);
+    await prefs.setString(patternKey, _pattern.name);
     await prefs.setStringList(_clothesKey, [for (final c in _clothes) c.name]);
     await prefs.setStringList(earnedKey, [for (final c in _earned) c.name]);
     await prefs.setString(_nameKey, _name);

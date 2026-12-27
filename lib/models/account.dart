@@ -55,7 +55,7 @@ class Account {
     this.currency = 'сом',
     required this.type,
     required this.color,
-    this.background = CardBackground.horns,
+    this.background = CardBackground.theme,
   });
 
   /// The own photo of the card among the attachments.
