@@ -36,8 +36,9 @@ jobs:
       - name: Tests of the bank parser
         run: |
           set -o pipefail
-          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$PHONE" CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*(Runner|ArcLive|ArcWatch|ArcFace|Shared)/|Test Case|failed|passed|\*\*"
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$PHONE" CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO | grep -E "error:|warning: .*(Runner|ArcLive|ArcWatch|ArcFace|Shared)/|Test Case|failed|passed|\*\*"
       - name: A picture of the app on the watch
+        if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 8
         run: |
@@ -55,7 +56,11 @@ jobs:
           name: widgets
           path: /tmp/arc-widgets
           if-no-files-found: ignore
+      - name: Pictures for the log
+        if: ${{ !cancelled() }}
+        run: for F in /tmp/arc-widgets/*.png; do echo "PNG $(basename "$F")"; base64 -i "$F" | fold -w 4000 | sed 's/^/B64 /'; done
       - run: flutter build ios --release --no-codesign
+        if: ${{ !cancelled() }}
       # Without these files Shortcuts shows no actions, though the build is green.
       - name: The actions and the Dynamic Island are in the app
         run: |
