@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 import 'package:flutter/material.dart';
 import '../l10n/tr.dart';
 import '../models/shyrdak.dart';
@@ -35,7 +36,7 @@ class _ShyrdakViewState extends State<ShyrdakView> with SingleTickerProviderStat
     vsync: this,
     duration: const Duration(milliseconds: 1100),
     value: 1,
-  );
+  )..addStatusListener((_) => setState(() {}));
   bool _isStarted = false;
 
   @override
@@ -51,6 +52,16 @@ class _ShyrdakViewState extends State<ShyrdakView> with SingleTickerProviderStat
     _needle.dispose();
     super.dispose();
   }
+
+  ShyrdakPainter _painter({required bool isLastSewn}) => ShyrdakPainter(
+    rug: widget.rug,
+    colorOf: (id) => widget.categoryOf(id)?.color ?? AppColors.catOther,
+    bare: AppColors.surface,
+    chalk: AppColors.textMuted.withValues(alpha: 0.45),
+    mark: AppColors.textPrimary,
+    selected: widget.selected,
+    isLastSewn: isLastSewn,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -68,22 +79,16 @@ class _ShyrdakViewState extends State<ShyrdakView> with SingleTickerProviderStat
                     final day = ShyrdakPainter.dayAt(tap.localPosition, box.biggest, rug.pieces.length);
                     if (day != null && rug.pieces[day] != null) widget.onSelected!(day);
                   },
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _needle,
-                builder: (context, _) => CustomPaint(
-                  size: Size.infinite,
-                  painter: ShyrdakPainter(
-                    rug: rug,
-                    colorOf: (id) => widget.categoryOf(id)?.color ?? AppColors.catOther,
-                    bare: AppColors.surface,
-                    chalk: AppColors.textMuted.withValues(alpha: 0.45),
-                    mark: AppColors.textPrimary,
-                    selected: widget.selected,
-                    sewing: _needle.value,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(child: CustomPaint(painter: _painter(isLastSewn: !_needle.isAnimating))),
+                // Only the piece being stitched on is painted again and again.
+                if (_needle.isAnimating)
+                  RepaintBoundary(
+                    child: CustomPaint(painter: _SewingPainter(_painter(isLastSewn: false), _needle)),
                   ),
-                ),
-              ),
+              ],
             ),
           ),
         ),
@@ -104,8 +109,8 @@ class ShyrdakPainter extends CustomPainter {
   final Color mark;
   final int? selected;
 
-  /// From 0 to 1 while the last piece is being stitched on.
-  final double sewing;
+  /// False while the last piece is being stitched on.
+  final bool isLastSewn;
 
   const ShyrdakPainter({
     required this.rug,
@@ -114,7 +119,7 @@ class ShyrdakPainter extends CustomPainter {
     required this.chalk,
     required this.mark,
     this.selected,
-    this.sewing = 1,
+    this.isLastSewn = true,
   });
 
   static const int columns = 7;
@@ -184,38 +189,14 @@ class ShyrdakPainter extends CustomPainter {
     final last = rug.last;
     for (final (i, piece) in rug.pieces.indexed) {
       final cell = _cellAt(places[i], side);
-      if (piece == null || (i == last && sewing < 0.05)) {
+      if (piece == null || (i == last && !isLastSewn)) {
         _bare(canvas, cell);
-      } else if (i != last || sewing == 1) {
+      } else {
         _piece(canvas, cell, piece);
       }
     }
     _seams(canvas, side);
 
-    if (last >= 0 && sewing < 1 && sewing >= 0.05) {
-      // It comes down on its place, then the needle goes round it.
-      final cell = _cellAt(places[last], side);
-      final down = Curves.easeOutCubic.transform((sewing / 0.35).clamp(0.0, 1.0));
-      _bare(canvas, cell);
-      _piece(canvas, cell.inflate((1 - down) * side * 0.22), rug.pieces[last]!);
-      final around = Path()..addRect(cell.deflate(side * 0.05));
-      final metric = around.computeMetrics().first;
-      final gone = metric.length * ((sewing - 0.35) / 0.65).clamp(0.0, 1.0);
-      canvas.drawPath(
-        metric.extractPath(0, gone),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = side * 0.05
-          ..color = _cord,
-      );
-      if (metric.getTangentForOffset(gone) case final at? when gone > 0) {
-        final needle = Paint()
-          ..strokeWidth = side * 0.05
-          ..strokeCap = StrokeCap.round
-          ..color = mark;
-        canvas.drawLine(at.position, at.position + Offset(side * 0.32, -side * 0.42), needle);
-      }
-    }
     if (selected case final day?) {
       canvas.drawRect(
         _cellAt(places[day], side),
@@ -224,6 +205,34 @@ class ShyrdakPainter extends CustomPainter {
           ..strokeWidth = math.max(2.5, side * 0.07)
           ..color = mark,
       );
+    }
+  }
+
+  /// The last piece on its way, [time] from 0 to 1: it comes down on its place,
+  /// then the needle goes round it.
+  void paintSewing(Canvas canvas, Size size, double time) {
+    final last = rug.last;
+    if (last < 0 || size.isEmpty) return;
+    final side = size.width / (columns + _border * 2);
+    final cell = _cellAt(placesOf(rug.pieces.length)[last], side);
+    final down = Curves.easeOutCubic.transform((time / 0.35).clamp(0.0, 1.0));
+    _piece(canvas, cell.inflate((1 - down) * side * 0.22), rug.pieces[last]!);
+    final metric = (Path()..addRect(cell)).computeMetrics().first;
+    final gone = metric.length * ((time - 0.35) / 0.65).clamp(0.0, 1.0);
+    if (gone == 0) return;
+    canvas.drawPath(
+      metric.extractPath(0, gone),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = side * 0.055
+        ..color = _cord,
+    );
+    if (metric.getTangentForOffset(gone) case final at?) {
+      final needle = Paint()
+        ..strokeWidth = side * 0.05
+        ..strokeCap = StrokeCap.round
+        ..color = mark;
+      canvas.drawLine(at.position, at.position + Offset(side * 0.32, -side * 0.42), needle);
     }
   }
 
@@ -267,16 +276,18 @@ class ShyrdakPainter extends CustomPainter {
       ..strokeWidth = 0.8
       ..color = _stitch.withValues(alpha: 0.5);
     final step = side / 6;
-    for (var i = 0; i <= columns; i++) {
-      for (var y = from + step / 2; y < bottom; y += step) {
-        canvas.drawLine(Offset(from + i * side - 1, y - 1.2), Offset(from + i * side + 1, y + 1.2), stitch);
-      }
-    }
-    for (var i = 0; i <= rows; i++) {
-      for (var x = from + step / 2; x < right; x += step) {
-        canvas.drawLine(Offset(x - 1.2, from + i * side - 1), Offset(x + 1.2, from + i * side + 1), stitch);
-      }
-    }
+    canvas.drawPoints(PointMode.lines, [
+      for (var i = 0; i <= columns; i++)
+        for (var y = from + step / 2; y < bottom; y += step) ...[
+          Offset(from + i * side - 1, y - 1.2),
+          Offset(from + i * side + 1, y + 1.2),
+        ],
+      for (var i = 0; i <= rows; i++)
+        for (var x = from + step / 2; x < right; x += step) ...[
+          Offset(x - 1.2, from + i * side - 1),
+          Offset(x + 1.2, from + i * side + 1),
+        ],
+    ], stitch);
   }
 
   /// Horns are not seen on smaller pieces.
@@ -379,5 +390,22 @@ class ShyrdakPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(ShyrdakPainter old) =>
-      old.rug != rug || old.selected != selected || old.sewing != sewing || old.bare != bare || old.mark != mark;
+      old.rug != rug ||
+      old.selected != selected ||
+      old.isLastSewn != isLastSewn ||
+      old.bare != bare ||
+      old.mark != mark;
+}
+
+class _SewingPainter extends CustomPainter {
+  final ShyrdakPainter rug;
+  final Animation<double> needle;
+
+  _SewingPainter(this.rug, this.needle) : super(repaint: needle);
+
+  @override
+  void paint(Canvas canvas, Size size) => rug.paintSewing(canvas, size, needle.value);
+
+  @override
+  bool shouldRepaint(_SewingPainter old) => true;
 }
