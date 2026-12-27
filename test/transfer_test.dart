@@ -55,7 +55,10 @@ void main() {
     await tester.tap(find.text('Перевод'));
     await tester.pump();
     expect(find.text('Категория'), findsNothing);
-    await tester.enterText(find.byType(TextField).first, '2000');
+    for (final digit in '2000'.split('')) {
+      await tester.tap(find.text(digit));
+    }
+    await tester.pump();
     await tester.tap(find.text('Записать перевод'));
     await tester.pump();
 

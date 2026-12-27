@@ -179,7 +179,7 @@ void main() {
     expect(find.text('Курсы НБКР'), findsOneWidget);
   });
 
-  testWidgets('AddTransactionModal renders clean input and compact bank chips without duplicate plus', (WidgetTester tester) async {
+  testWidgets('the sheet of a new payment has one field and one button', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -206,9 +206,7 @@ void main() {
     // One button saves, and it stays in sight
     expect(find.text('Записать расход').hitTestable(), findsOneWidget);
     expect(find.text('Записать расход'), findsOneWidget);
-    expect(find.text('Добавить банк'), findsOneWidget);
-    expect(find.text('Создать категорию'), findsOneWidget);
-    expect(find.textContaining('+ +'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
   });
 
   test('NotificationController triggers hourly, winter arc, and dream savings notifications', () {

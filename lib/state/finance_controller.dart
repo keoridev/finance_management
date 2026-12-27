@@ -1676,14 +1676,21 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The category of a new payment, by its name.
-  String expenseCategoryFor(String title) {
-    final guess = MerchantMemoryService.learnedCategory(title) ??
-        MerchantMemoryService.guessCategory(title) ??
-        SmartCategories.guess(title);
-    final expenses = _categories.where((c) => c.type == TransactionType.expense);
-    return (expenses.where((c) => c.id == guess).firstOrNull ?? expenses.first).id;
+  /// What the name says about the category. Null when it says nothing.
+  String? guessCategoryFor(String title, TransactionType type) {
+    if (title.trim().isEmpty) return null;
+    final guess = type == TransactionType.income
+        ? MerchantMemoryService.learnedCategory(title, isIncome: true)
+        : MerchantMemoryService.learnedCategory(title) ??
+              MerchantMemoryService.guessCategory(title) ??
+              SmartCategories.guess(title);
+    return _categories.where((c) => c.type == type && c.id == guess).firstOrNull?.id;
   }
+
+  /// The category of a new payment, by its name.
+  String expenseCategoryFor(String title) =>
+      guessCategoryFor(title, TransactionType.expense) ??
+      _categories.firstWhere((c) => c.type == TransactionType.expense).id;
 
   @override
   void notifyListeners() {

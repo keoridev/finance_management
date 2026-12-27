@@ -215,15 +215,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     subtitle:
                         tr('За выбранный период ничего не записано. Выберите другой период или добавьте операцию.'),
                     actionLabel: tr('Добавить операцию'),
-                    onAction: () {
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (context) =>
-                            AddTransactionModal(controller: widget.controller),
-                      );
-                    },
+                    onAction: () => AddTransactionModal.show(context, widget.controller),
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 110),
