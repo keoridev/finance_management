@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_look.dart';
@@ -27,6 +28,18 @@ enum HomeBlock {
   const HomeBlock(this._title);
 }
 
+/// The top of the main screen.
+enum HomeHeader {
+  color('Цветная'),
+  scene('Живой вид'),
+  rug('Ковёр'),
+  plain('Простая');
+
+  final String _title;
+  String get title => tr(_title);
+  const HomeHeader(this._title);
+}
+
 /// How the app looks: the accent, tyiyn in sums, the parts of the main screen.
 class AppearanceSettings extends ChangeNotifier {
   AppearanceSettings._();
@@ -45,6 +58,11 @@ class AppearanceSettings extends ChangeNotifier {
   static const _nameKey = 'arc_person_name';
   static const patternKey = 'arc_pattern';
   static const liveSceneKey = 'arc_live_scene';
+  static const headerKey = 'arc_home_header';
+  static const softKey = 'arc_soft_colors';
+  static const tintedKey = 'arc_tinted_ground';
+  static const blackKey = 'arc_black_ground';
+  static const furKey = 'arc_fur';
   static const earnedKey = 'arc_earned';
   static const holidaysKey = 'arc_holidays';
   static const ownColorKey = 'arc_holiday_own_color';
@@ -78,6 +96,53 @@ class AppearanceSettings extends ChangeNotifier {
     _changed();
   }
 
+  HomeHeader _header = HomeHeader.color;
+  bool _isVivid = true;
+  bool _isTinted = false;
+  bool _isBlack = false;
+  CapybaraFur _fur = CapybaraFur.brown;
+
+  HomeHeader get header => _header;
+  bool get isVivid => _isVivid;
+  bool get isTinted => _isTinted;
+  bool get isBlack => _isBlack;
+  CapybaraFur get fur => _fur;
+
+  void setHeader(HomeHeader value) {
+    _header = value;
+    _changed();
+  }
+
+  void setVivid(bool value) {
+    _isVivid = value;
+    _changed();
+  }
+
+  void setTinted(bool value) {
+    _isTinted = value;
+    _changed();
+  }
+
+  void setBlack(bool value) {
+    _isBlack = value;
+    _changed();
+  }
+
+  void setFur(CapybaraFur value) {
+    _fur = value;
+    _changed();
+  }
+
+  /// Everything that is only about beauty, at random and never the same again.
+  /// Light or dark, the clothes and the parts of the screen stay.
+  void shuffle(math.Random random) {
+    T other<T>(List<T> values, T now) => ([...values]..remove(now))[random.nextInt(values.length - 1)];
+    final main = other(AppAccent.values, accent);
+    _header = other([HomeHeader.color, HomeHeader.scene, HomeHeader.rug], _header);
+    _fur = other(CapybaraFur.values, _fur);
+    _setAll(main, other(AppAccent.values, main), other(Scenery.values, _scene), other(FeltPattern.values, _pattern));
+  }
+
   /// The ready one the app looks like now, or null for a mix of the person's own.
   AppLook? get look => AppLook.values
       .where((l) => l.accent == accent && l.second == second && l.scene == _scene && l.pattern == _pattern)
@@ -85,10 +150,14 @@ class AppearanceSettings extends ChangeNotifier {
 
   void setLook(AppLook value) => _setAll(value.accent, value.second, value.scene, value.pattern);
 
-  /// Puts back what [setLook] will change.
+  /// Puts back what [setLook] or [shuffle] will change.
   VoidCallback get undoLook {
-    final (accent, second, scene, pattern) = (_accent, _second, _scene, _pattern);
-    return () => _setAll(accent, second, scene, pattern);
+    final (accent, second, scene, pattern, header, fur) = (_accent, _second, _scene, _pattern, _header, _fur);
+    return () {
+      _header = header;
+      _fur = fur;
+      _setAll(accent, second, scene, pattern);
+    };
   }
 
   void _setAll(AppAccent accent, AppAccent? second, Scenery scene, FeltPattern pattern) {
@@ -218,6 +287,11 @@ class AppearanceSettings extends ChangeNotifier {
     _scene = Scenery.values.asNameMap()[prefs.getString(_sceneKey)] ?? Scenery.mountains;
     _isSceneLive = prefs.getBool(liveSceneKey) ?? true;
     _pattern = FeltPattern.values.asNameMap()[prefs.getString(patternKey)] ?? FeltPattern.horns;
+    _header = HomeHeader.values.asNameMap()[prefs.getString(headerKey)] ?? HomeHeader.color;
+    _isVivid = !(prefs.getBool(softKey) ?? false);
+    _isTinted = prefs.getBool(tintedKey) ?? false;
+    _isBlack = prefs.getBool(blackKey) ?? false;
+    _fur = CapybaraFur.values.asNameMap()[prefs.getString(furKey)] ?? CapybaraFur.brown;
     final items = CapybaraItem.values.asNameMap();
     _clothes = {for (final name in prefs.getStringList(_clothesKey) ?? ['mandarin']) ?items[name]};
     _earned = {for (final name in prefs.getStringList(earnedKey) ?? <String>[]) ?items[name]};
@@ -308,6 +382,10 @@ class AppearanceSettings extends ChangeNotifier {
     _shownHoliday = holiday;
     AppColors.accent = accent;
     AppColors.second = second;
+    AppColors.isVivid = _isVivid;
+    AppColors.isTinted = _isTinted;
+    AppColors.isBlack = _isBlack;
+    CapybaraFur.current = _fur;
     FeltPattern.current = _pattern;
     AppLanguage.current = _language;
     CurrencyFormatter.showTyiyn = _showTyiyn;
@@ -331,6 +409,11 @@ class AppearanceSettings extends ChangeNotifier {
     await prefs.setString(_sceneKey, _scene.name);
     await prefs.setBool(liveSceneKey, _isSceneLive);
     await prefs.setString(patternKey, _pattern.name);
+    await prefs.setString(headerKey, _header.name);
+    await prefs.setBool(softKey, !_isVivid);
+    await prefs.setBool(tintedKey, _isTinted);
+    await prefs.setBool(blackKey, _isBlack);
+    await prefs.setString(furKey, _fur.name);
     await prefs.setStringList(_clothesKey, [for (final c in _clothes) c.name]);
     await prefs.setStringList(earnedKey, [for (final c in _earned) c.name]);
     await prefs.setString(_nameKey, _name);

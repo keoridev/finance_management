@@ -7,6 +7,7 @@ import '../widgets/app_icon_picker.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/dress_sheet.dart';
 import '../widgets/felt_ornament.dart';
+import '../widgets/home_header.dart';
 import '../widgets/look_picker.dart';
 import '../widgets/surface_list.dart';
 import '../l10n/tr.dart';
@@ -22,18 +23,37 @@ class AppearanceScreen extends StatelessWidget {
       appBar: AppBar(title: Text(tr('Оформление'))),
       body: ListenableBuilder(
         listenable: settings,
-        builder: (context, _) => ListView(
+        builder: (context, _) => Column(
+          children: [
+            // An example, not the money of the person. It stays in sight while
+            // the colours are being chosen.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(settings.header == HomeHeader.plain ? 0 : 20),
+                child: HomeHeaderView(
+                  style: settings.header,
+                  balance: BalanceCard(
+                    title: tr('Так будет выглядеть баланс'),
+                    totalBalance: 12345.67,
+                    periodIncome: 5000,
+                    periodExpense: 820.5,
+                    periodLabel: tr('Пример'),
+                    hasFlows: false,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(child: _buildChoices(context, settings)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChoices(BuildContext context, AppearanceSettings settings) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            // An example, not the money of the person.
-            BalanceCard(
-              title: tr('Так будет выглядеть баланс'),
-              totalBalance: 12345.67,
-              periodIncome: 5000,
-              periodExpense: 820.5,
-              periodLabel: tr('Пример'),
-            ),
-            const SizedBox(height: 24),
             const LookPicker(),
             const SizedBox(height: 12),
             _header(tr('Фон')),
@@ -56,9 +76,59 @@ class AppearanceScreen extends StatelessWidget {
                 side: BorderSide(color: AppColors.surfaceElevated),
               ),
             ),
-            const SizedBox(height: 24),
-            _header(tr('Цвет')),
+            const SizedBox(height: 8),
+            SurfaceList(
+              children: [
+                SurfaceRow.toggle(
+                  icon: Icons.format_color_fill_rounded,
+                  title: tr('Фон под цвет темы'),
+                  subtitle: tr('Чуть подкрашивает все экраны основным цветом'),
+                  value: settings.isTinted,
+                  onChanged: settings.setTinted,
+                ),
+                SurfaceRow.toggle(
+                  icon: Icons.brightness_2_outlined,
+                  title: tr('Совсем чёрный'),
+                  subtitle: tr('Для тёмного фона, вместо тёмно-серого'),
+                  value: settings.isBlack,
+                  onChanged: settings.setBlack,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _header(tr('Шапка главного экрана')),
             const SizedBox(height: 12),
+            for (final row in rowsOf(HomeHeader.values, 2))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    for (final header in row)
+                      Expanded(
+                        child: _HeaderChoice(
+                          header: header,
+                          isSelected: header == settings.header,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            settings.setHeader(header);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            _header(tr('Цвет')),
+            const SizedBox(height: 4),
+            SurfaceRow.toggle(
+              icon: Icons.palette_outlined,
+              title: tr('Сочные цвета'),
+              subtitle: tr('Выключите, если больше нравятся пастельные'),
+              value: settings.isVivid,
+              onChanged: settings.setVivid,
+            ),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 12,
@@ -101,27 +171,31 @@ class AppearanceScreen extends StatelessWidget {
             _header(tr('Узор')),
             const SizedBox(height: 4),
             Text(
-              tr('Под балансом, в заставке и на картах, где не выбран свой фон.'),
+              tr('В шапке, в заставке и на картах, где не выбран свой фон.'),
               style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 12),
-            Row(
-              spacing: 8,
-              children: [
-                for (final pattern in FeltPattern.values)
-                  Expanded(
-                    child: _PatternChoice(
-                      pattern: pattern,
-                      isSelected: pattern == settings.pattern,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        settings.setPattern(pattern);
-                      },
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
+            for (final row in rowsOf(FeltPattern.values, 3))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    for (final pattern in row)
+                      Expanded(
+                        child: _PatternChoice(
+                          pattern: pattern,
+                          isSelected: pattern == settings.pattern,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            settings.setPattern(pattern);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 6),
             SurfaceList(
               children: [
                 SurfaceRow(
@@ -218,10 +292,7 @@ class AppearanceScreen extends StatelessWidget {
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
+        );
 
   Widget _header(String text) => Text(
     text,
@@ -312,6 +383,76 @@ class _PatternChoice extends StatelessWidget {
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
               ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The header with a line in place of the sum.
+class _HeaderChoice extends StatelessWidget {
+  final HomeHeader header;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _HeaderChoice({required this.header, required this.isSelected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: isSelected,
+    label: header.title,
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 92,
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isSelected ? AppColors.textPrimary : AppColors.surfaceElevated,
+                width: isSelected ? 2.5 : 1,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              // Drawn as on a phone and made smaller.
+              child: FittedBox(
+                fit: BoxFit.cover,
+                alignment: Alignment.bottomLeft,
+                child: SizedBox(
+                  width: 285,
+                  child: Padding(
+                    padding: EdgeInsets.all(header == HomeHeader.plain ? 18 : 0),
+                    child: HomeHeaderView(
+                      style: header,
+                      balance: BalanceCard(
+                        title: tr('Пример'),
+                        totalBalance: 12345.67,
+                        periodIncome: 0,
+                        periodExpense: 0,
+                        periodLabel: '',
+                        hasFlows: false,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            header.title,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
             ),
           ),
         ],

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/tr.dart';
@@ -5,6 +6,7 @@ import '../models/app_look.dart';
 import '../state/appearance_settings.dart';
 import '../theme/app_colors.dart';
 import 'felt_ornament.dart';
+import 'surface_list.dart';
 import 'profile_scene.dart';
 
 /// Ready themes: the land, the colours and the pattern in one tap.
@@ -31,15 +33,42 @@ class LookPicker extends StatelessWidget {
     }
   }
 
+  void _shuffle(BuildContext context) {
+    HapticFeedback.mediumImpact();
+    final settings = AppearanceSettings.instance;
+    final undo = settings.undoLook;
+    settings.shuffle(math.Random());
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          content: Text(tr('Новое сочетание')),
+          action: SnackBarAction(label: tr('Вернуть как было'), onPressed: undo),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final current = AppearanceSettings.instance.look;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          tr('Готовые темы'),
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                tr('Готовые темы'),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => _shuffle(context),
+              icon: const Icon(Icons.shuffle_rounded, size: 20),
+              label: Text(tr('Перемешать')),
+            ),
+          ],
         ),
         const SizedBox(height: 4),
         Text(
@@ -47,7 +76,7 @@ class LookPicker extends StatelessWidget {
           style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 12),
-        for (final row in [AppLook.values.take(2), AppLook.values.skip(2)])
+        for (final row in rowsOf(AppLook.values, 2))
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Row(

@@ -378,7 +378,7 @@ class DatabaseService {
           'id': c.id,
           'name': c.storedName,
           'icon': c.icon.codePoint,
-          'color': c.color.toARGB32(),
+          'color': c.storedColor.toARGB32(),
           'type': c.type.index,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }

@@ -16,13 +16,24 @@ class CardBackgroundView extends StatelessWidget {
   /// theme is drawn.
   final String? photoPath;
 
-  const CardBackgroundView({super.key, required this.background, required this.color, this.photoPath});
+  /// How much darker the pattern is than its ground.
+  final double depth;
+
+  const CardBackgroundView({
+    super.key,
+    required this.background,
+    required this.color,
+    this.photoPath,
+    this.depth = 0.13,
+  });
 
   static CardBackground get _ofTheme => switch (FeltPattern.current) {
     FeltPattern.horns => CardBackground.horns,
     FeltPattern.waves => CardBackground.waves,
     FeltPattern.peaks => CardBackground.mountains,
     FeltPattern.yurts => CardBackground.tunduk,
+    FeltPattern.tulips => CardBackground.tulips,
+    FeltPattern.diamonds => CardBackground.diamonds,
   };
 
   static bool _isPhoto(CardBackground background, String? path) =>
@@ -40,7 +51,8 @@ class CardBackgroundView extends StatelessWidget {
           size: Size.infinite,
           painter: _PatternPainter(
             background == CardBackground.photo || background == CardBackground.theme ? _ofTheme : background,
-            color,
+            AppColors.shown(color),
+            depth,
           ),
         ),
       ),
@@ -66,12 +78,13 @@ class CardBackgroundView extends StatelessWidget {
 class _PatternPainter extends CustomPainter {
   final CardBackground background;
   final Color color;
+  final double depth;
 
-  const _PatternPainter(this.background, this.color);
+  const _PatternPainter(this.background, this.color, this.depth);
 
   Color get _felt {
     final hsl = HSLColor.fromColor(color);
-    return hsl.withLightness((hsl.lightness - 0.13).clamp(0.0, 1.0)).toColor();
+    return hsl.withLightness((hsl.lightness - depth).clamp(0.0, 1.0)).toColor();
   }
 
   Paint _wide(double width) => Paint()
@@ -104,6 +117,8 @@ class _PatternPainter extends CustomPainter {
         _waves(canvas, size);
       case CardBackground.diamonds:
         _diamonds(canvas, size);
+      case CardBackground.tulips:
+        _tulips(canvas, size);
       case CardBackground.plain:
         break;
     }
@@ -241,6 +256,51 @@ class _PatternPainter extends CustomPainter {
     }
   }
 
+  /// Three flowers of different height at the right edge.
+  void _tulips(Canvas canvas, Size size) {
+    final h = size.height;
+    final fill = Paint()..color = _felt;
+    for (final (x, top, scale) in const [(0.98, 0.42, 0.8), (0.24, 0.50, 0.72), (0.60, 0.14, 1.0)]) {
+      final at = Offset(size.width - h * x, h * top);
+      final r = h * 0.17 * scale;
+      final cup = Path()
+        ..moveTo(at.dx - r, at.dy)
+        ..lineTo(at.dx - r * 0.45, at.dy + r * 0.62)
+        ..lineTo(at.dx, at.dy - r * 0.15)
+        ..lineTo(at.dx + r * 0.45, at.dy + r * 0.62)
+        ..lineTo(at.dx + r, at.dy)
+        ..cubicTo(at.dx + r * 1.35, at.dy + r * 1.5, at.dx + r * 0.7, at.dy + r * 2.1, at.dx, at.dy + r * 2.1)
+        ..cubicTo(at.dx - r * 0.7, at.dy + r * 2.1, at.dx - r * 1.35, at.dy + r * 1.5, at.dx - r, at.dy)
+        ..close();
+      final root = Offset(at.dx, h * 1.05);
+      canvas
+        ..drawPath(cup, fill)
+        ..drawPath(
+          Path()
+            ..moveTo(at.dx, at.dy + r * 2)
+            ..lineTo(root.dx, root.dy),
+          _wide(h * 0.035),
+        );
+      for (final side in const [-1.0, 1.0]) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(root.dx, root.dy)
+            ..quadraticBezierTo(at.dx + side * r * 0.4, h * 0.86, at.dx + side * r * 1.5, h * (0.62 + top * 0.2))
+            ..quadraticBezierTo(at.dx + side * r * 1.6, h * 0.95, root.dx, root.dy)
+            ..close(),
+          fill,
+        );
+      }
+      canvas.drawPath(
+        Path()
+          ..moveTo(at.dx - r * 0.72, at.dy + r * 0.9)
+          ..quadraticBezierTo(at.dx - r * 0.5, at.dy + r * 1.75, at.dx, at.dy + r * 1.78)
+          ..quadraticBezierTo(at.dx + r * 0.5, at.dy + r * 1.75, at.dx + r * 0.72, at.dy + r * 0.9),
+        _stitch,
+      );
+    }
+  }
+
   @override
-  bool shouldRepaint(_PatternPainter old) => old.background != background || old.color != color;
+  bool shouldRepaint(_PatternPainter old) => old.background != background || old.color != color || old.depth != depth;
 }

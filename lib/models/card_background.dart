@@ -10,6 +10,7 @@ enum CardBackground {
   mountains('Горы', 'mountains'),
   waves('Волны', 'waves'),
   diamonds('Ромбы', 'diamonds'),
+  tulips('Тюльпаны', 'tulips'),
   plain('Без узора', 'plain'),
 
   /// The picture is kept with the attachments, see [Account.photoId].

@@ -244,3 +244,10 @@ class SheetFrame extends StatelessWidget {
     );
   }
 }
+
+/// [items] in rows of [count], for a grid of choices.
+Iterable<List<T>> rowsOf<T>(List<T> items, int count) sync* {
+  for (var i = 0; i < items.length; i += count) {
+    yield items.sublist(i, i + count < items.length ? i + count : items.length);
+  }
+}

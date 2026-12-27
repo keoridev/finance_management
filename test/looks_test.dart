@@ -1,10 +1,15 @@
+import 'dart:math' as math;
 import 'package:finance_management/models/app_look.dart';
 import 'package:finance_management/models/card_background.dart';
 import 'package:finance_management/models/scene_moment.dart';
+import 'package:finance_management/models/transaction_category.dart';
 import 'package:finance_management/screens/appearance_screen.dart';
 import 'package:finance_management/state/appearance_settings.dart';
 import 'package:finance_management/theme/app_colors.dart';
 import 'package:finance_management/utils/clock.dart';
+import 'package:finance_management/widgets/balance_card.dart';
+import 'package:finance_management/widgets/capybara.dart';
+import 'package:finance_management/widgets/home_header.dart';
 import 'package:finance_management/widgets/felt_ornament.dart';
 import 'package:finance_management/widgets/profile_scene.dart';
 import 'package:flutter/material.dart';
@@ -109,6 +114,75 @@ void main() {
     for (final b in CardBackground.values) {
       expect(CardBackground.of(b.stored), b);
     }
+  });
+
+  test('сочные цвета меняют только показ, записан прежний цвет', () {
+    final food = TransactionCategory.defaultCategories.first;
+    expect(food.color, isNot(food.storedColor));
+    settings.setVivid(false);
+    expect(food.color, food.storedColor);
+    expect(AppColors.shown(const Color(0xFF123456)), const Color(0xFF123456));
+  });
+
+  test('шапка, окрас и фон переживают перезапуск, перемешанное можно вернуть', () async {
+    settings
+      ..setHeader(HomeHeader.rug)
+      ..setFur(CapybaraFur.pink)
+      ..setTinted(true)
+      ..setBlack(true)
+      ..setVivid(false);
+    await pumpEventQueue();
+    await settings.load();
+    expect((settings.header, settings.fur), (HomeHeader.rug, CapybaraFur.pink));
+    expect((settings.isTinted, settings.isBlack, settings.isVivid), (true, true, false));
+
+    (Object, Object, Object, Object, Object, Object) all() =>
+        (settings.accent, settings.second, settings.scene, settings.pattern, settings.header, settings.fur);
+    final before = all();
+    for (var seed = 0; seed < 30; seed++) {
+      final undo = settings.undoLook;
+      settings.shuffle(math.Random(seed));
+      expect(settings.accent, isNot(before.$1));
+      expect(settings.accent, isNot(settings.second));
+      expect(settings.header, isNot(HomeHeader.plain));
+      undo();
+      expect(all(), before);
+    }
+  });
+
+  testWidgets('каждая шапка помещается на узком экране и крупным шрифтом', (t) async {
+    t.view.physicalSize = const Size(320, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    for (final header in HomeHeader.values) {
+      await t.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(320, 640), textScaler: TextScaler.linear(1.4), disableAnimations: true),
+            child: Scaffold(
+              body: ListView(
+                children: [
+                  HomeHeaderView(
+                    style: header,
+                    title: 'Декабрь 2026',
+                    balance: const BalanceCard(
+                      totalBalance: 1234567.89,
+                      periodIncome: 5000,
+                      periodExpense: 820,
+                      periodLabel: 'Этот месяц',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pump(const Duration(seconds: 2));
+      expect(t.takeException(), isNull, reason: header.name);
+      expect(find.text('Доходы'), findsOneWidget);
+    }
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('облака плывут, а с выключенными анимациями стоят', (t) async {

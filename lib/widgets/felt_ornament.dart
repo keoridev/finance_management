@@ -33,11 +33,16 @@ enum FeltPattern {
   horns('Рога'),
   waves('Волны'),
   peaks('Горы'),
-  yurts('Юрты');
+  yurts('Юрты'),
+  tulips('Тюльпаны'),
+  diamonds('Ромбы');
 
   final String _title;
   String get title => tr(_title);
   const FeltPattern(this._title);
+
+  /// Horns may hang, a yurt or a flower may not.
+  bool get isUpright => this == yurts || this == tulips;
 
   /// Set by AppearanceSettings.
   static FeltPattern current = horns;
@@ -90,6 +95,8 @@ class _BandPainter extends CustomPainter {
       FeltPattern.horns || FeltPattern.peaks => 1.7,
       FeltPattern.waves => 1.25,
       FeltPattern.yurts => 1.75,
+      FeltPattern.tulips => 1.45,
+      FeltPattern.diamonds => 1.3,
     };
     final count = math.max(1, (size.width / (h * width)).round());
     final step = size.width / count;
@@ -106,6 +113,8 @@ class _BandPainter extends CustomPainter {
       FeltPattern.waves => ([_wave(h, step)], false),
       FeltPattern.peaks => (_peak(h, step / 2), true),
       FeltPattern.yurts => (_yurt(h, step / 2), true),
+      FeltPattern.tulips => (_tulip(h, step / 2), true),
+      FeltPattern.diamonds => (_diamond(h, step / 2), true),
     };
     final middle = (count - 1) / 2;
     for (var i = 0; i < count; i++) {
@@ -184,6 +193,32 @@ class _BandPainter extends CustomPainter {
     Path()
       ..moveTo(0, h * 0.48)
       ..lineTo(halfWidth * 0.74, h * 0.48),
+  ];
+
+  /// The right half of the cup with its middle petal, the stem and a leaf.
+  List<Path> _tulip(double h, double halfWidth) => [
+    Path()
+      ..moveTo(0, h * 0.56)
+      ..cubicTo(halfWidth * 0.62, h * 0.56, halfWidth * 0.62, h * 0.28, halfWidth * 0.48, h * 0.08)
+      ..lineTo(0, h * 0.32),
+    Path()
+      ..moveTo(0, h * 0.56)
+      ..lineTo(0, h * 0.90),
+    Path()
+      ..moveTo(0, h * 0.88)
+      ..quadraticBezierTo(halfWidth * 0.60, h * 0.86, halfWidth * 0.80, h * 0.58),
+  ];
+
+  /// The right half of a rhombus with a smaller one in it.
+  List<Path> _diamond(double h, double halfWidth) => [
+    Path()
+      ..moveTo(0, h * 0.08)
+      ..lineTo(halfWidth * 0.92, h * 0.47)
+      ..lineTo(0, h * 0.86),
+    Path()
+      ..moveTo(0, h * 0.34)
+      ..lineTo(halfWidth * 0.32, h * 0.47)
+      ..lineTo(0, h * 0.60),
   ];
 
   @override

@@ -68,14 +68,26 @@ void main() {
       return x > y ? x / y : y / x;
     }
 
-    for (final ground in [AppGround.light, AppGround.dark]) {
-      settings.setGround(ground);
+    for (final (ground, isVivid, isTinted, isBlack) in [
+      for (final ground in [AppGround.light, AppGround.dark])
+        for (final isVivid in [true, false])
+          for (final isTinted in [true, false])
+            for (final isBlack in [true, false]) (ground, isVivid, isTinted, isBlack),
+    ]) {
+      settings
+        ..setGround(ground)
+        ..setVivid(isVivid)
+        ..setTinted(isTinted)
+        ..setBlack(isBlack);
       for (final accent in AppAccent.values) {
         settings.setAccent(accent);
         expect(contrast(AppColors.accentText, AppColors.background), greaterThan(4.5));
         expect(contrast(AppColors.onHoney, AppColors.primary), greaterThan(4.5));
         settings.setSecond(accent);
         expect(contrast(AppColors.secondaryText, AppColors.secondarySoft), greaterThan(4.5));
+        for (final color in [AppColors.textPrimary, AppColors.textSecondary, AppColors.textMuted, AppColors.expense]) {
+          expect(contrast(color, AppColors.background), greaterThan(4.5), reason: '$accent $ground');
+        }
       }
       for (final color in [
         AppColors.textPrimary, AppColors.textSecondary, AppColors.textMuted,

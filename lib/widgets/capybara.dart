@@ -27,6 +27,28 @@ enum CapybaraItem {
   const CapybaraItem(this._title, {this.isOnHead = false, this.isEarned = false});
 }
 
+/// The colour of the coat: the coat itself, its shade, the leg, and the ear
+/// with the muzzle.
+enum CapybaraFur {
+  brown('Рыжая', Color(0xFFC9874A), Color(0xFFB57640), Color(0xFFA96C39), Color(0xFF8A5632)),
+  chocolate('Шоколадная', Color(0xFF8A5A41), Color(0xFF774B35), Color(0xFF6C432F), Color(0xFF4E3024)),
+  cream('Сливочная', Color(0xFFF0D5A8), Color(0xFFE2C08B), Color(0xFFD7B27B), Color(0xFFA97B4F)),
+  silver('Серебристая', Color(0xFFAEB6BC), Color(0xFF9AA3AA), Color(0xFF8E979F), Color(0xFF646D75)),
+  snow('Белая', Color(0xFFF4F1EA), Color(0xFFDFDBD2), Color(0xFFD3CEC4), Color(0xFFB79A88)),
+  pink('Розовая', Color(0xFFF3A9B8), Color(0xFFE792A4), Color(0xFFDD8597), Color(0xFFB65F74));
+
+  final String _title;
+  String get title => tr(_title);
+  final Color coat;
+  final Color shade;
+  final Color leg;
+  final Color dark;
+  const CapybaraFur(this._title, this.coat, this.shade, this.leg, this.dark);
+
+  /// Set by AppearanceSettings.
+  static CapybaraFur current = brown;
+}
+
 /// The capybara, cut out of flat pieces like felt appliqué, with a ram's-horn
 /// curl on its haunch. The Android icon and widgets use the same drawing
 /// (res/drawable/ic_capybara.xml).
@@ -58,6 +80,9 @@ class Capybara extends StatelessWidget {
   /// Besides the mandarin, which has its own height.
   final Set<CapybaraItem> clothes;
 
+  /// Null: the one the person has chosen.
+  final CapybaraFur? fur;
+
   const Capybara({
     super.key,
     required this.size,
@@ -70,6 +95,7 @@ class Capybara extends StatelessWidget {
     this.curl = 1,
     this.bubble = 0,
     this.clothes = const {},
+    this.fur,
   });
 
   @override
@@ -89,6 +115,7 @@ class Capybara extends StatelessWidget {
           curl: curl,
           bubble: bubble,
           clothes: clothes,
+          fur: fur ?? CapybaraFur.current,
         ),
       ),
     );
@@ -105,6 +132,7 @@ class _CapybaraPainter extends CustomPainter {
   final double curl;
   final double bubble;
   final Set<CapybaraItem> clothes;
+  final CapybaraFur fur;
 
   const _CapybaraPainter({
     required this.face,
@@ -116,12 +144,9 @@ class _CapybaraPainter extends CustomPainter {
     required this.curl,
     required this.bubble,
     required this.clothes,
+    required this.fur,
   });
 
-  static const _furColor = Color(0xFFC9874A);
-  static const _shadeColor = Color(0xFFB57640);
-  static const _legColor = Color(0xFFA96C39);
-  static const _darkColor = Color(0xFF8A5632);
   static const _mandarinColor = Color(0xFFF47A2A);
 
   static const double _ground = 104;
@@ -193,9 +218,9 @@ class _CapybaraPainter extends CustomPainter {
     canvas.translate(-60, -_ground);
 
     final fill = Paint();
-    canvas.drawPath(_ear, fill..color = _darkColor);
-    canvas.drawPath(_fur, fill..color = _furColor);
-    canvas.drawPath(_haunch, fill..color = _shadeColor);
+    canvas.drawPath(_ear, fill..color = fur.dark);
+    canvas.drawPath(_fur, fill..color = fur.coat);
+    canvas.drawPath(_haunch, fill..color = fur.shade);
     if (curl > 0) {
       final metric = _curl.computeMetrics().first;
       canvas.drawPath(
@@ -203,9 +228,9 @@ class _CapybaraPainter extends CustomPainter {
         _stroke(2.6, AppColors.primary),
       );
     }
-    canvas.drawPath(_leg, fill..color = _legColor);
+    canvas.drawPath(_leg, fill..color = fur.leg);
     if (clothes.contains(CapybaraItem.chapan)) _paintChapan(canvas);
-    canvas.drawPath(_muzzle, fill..color = _darkColor);
+    canvas.drawPath(_muzzle, fill..color = fur.dark);
     canvas.drawLine(
       const Offset(104.5, 33),
       const Offset(106.5, 35.5),
@@ -491,5 +516,6 @@ class _CapybaraPainter extends CustomPainter {
       old.mandarinTurn != mandarinTurn ||
       old.bubble != bubble ||
       old.curl != curl ||
-      old.clothes != clothes;
+      old.clothes != clothes ||
+      old.fur != fur;
 }

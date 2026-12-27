@@ -10,13 +10,13 @@ import '../state/finance_controller.dart';
 import '../state/notification_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
-import '../utils/clock.dart';
 import '../utils/formatters.dart';
 import '../widgets/capybara.dart';
 import '../widgets/dress_sheet.dart';
 import '../widgets/envelopes_section.dart';
 import '../widgets/export_sheet.dart';
 import '../widgets/felt_ornament.dart';
+import '../widgets/home_header.dart';
 import '../widgets/ios_home_widget_preview.dart';
 import '../widgets/profile_scene.dart';
 import '../widgets/savings_goals_card.dart';
@@ -84,7 +84,7 @@ class ProfileScreen extends StatelessWidget {
     final side = math.max(16.0, (MediaQuery.sizeOf(context).width - 580) / 2);
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: ListView(
+      body: UnderStatusBar(child: ListView(
         padding: const EdgeInsets.only(bottom: 110),
         children: [
           _Hero(
@@ -229,7 +229,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -282,12 +282,7 @@ class _HeroState extends State<_Hero> {
       final ink = scene.inkAt(moment);
       final top = MediaQuery.paddingOf(context).top;
       final height = 286.0 + top;
-      final face = Clock.isBedtime ? CapybaraFace.asleep : switch (widget.controller.capybaraMood) {
-        CapybaraMoodState.zenHappy => CapybaraFace.happy,
-        CapybaraMoodState.chillNormal => CapybaraFace.calm,
-        CapybaraMoodState.shockedSpending => CapybaraFace.surprised,
-        CapybaraMoodState.bankruptSad => CapybaraFace.sad,
-      };
+      final face = widget.controller.capybaraFace;
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: AppTheme.systemBars.copyWith(
           statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
@@ -311,8 +306,7 @@ class _HeroState extends State<_Hero> {
                 right: 0,
                 bottom: 0,
                 child: RotatedBox(
-                  // Horns may hang, yurts may not.
-                  quarterTurns: settings.pattern == FeltPattern.yurts ? 0 : 2,
+                  quarterTurns: settings.pattern.isUpright ? 0 : 2,
                   child: FeltOrnament(color: AppColors.background, height: 20),
                 ),
               ),

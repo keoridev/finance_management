@@ -16,6 +16,7 @@ import '../widgets/daily_allowance_row.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/envelopes_section.dart';
 import '../widgets/glass_skeleton.dart';
+import '../widgets/home_header.dart';
 import '../widgets/transaction_group.dart';
 import '../widgets/pay_day_sheet.dart';
 import '../widgets/phrase_sheet.dart';
@@ -79,116 +80,131 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: Text(monthName),
-        actions: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.all(6),
-            tooltip: tr('Сканер чеков'),
-            icon: Icon(
-              Icons.document_scanner_outlined,
-              color: AppColors.textLight,
-              size: 22,
-            ),
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              Navigator.of(context).push(
-                CupertinoPageRoute(
-                  builder: (_) => ReceiptScannerScreen(controller: widget.controller),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.all(6),
-            tooltip: tr('Настройки'),
-            icon: Icon(Icons.settings_outlined, color: AppColors.textLight, size: 22),
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              Navigator.of(context).push(
-                CupertinoPageRoute(
-                  builder: (_) => SettingsScreen(
-                    controller: widget.controller,
-                    notificationController: widget.notificationController,
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: RefreshIndicator(
-        color: AppColors.textPrimary,
-        backgroundColor: AppColors.surface,
-        onRefresh: () async {
-          HapticFeedback.lightImpact();
-          await widget.controller.simulateLoading();
+    final settings = AppearanceSettings.instance;
+    final isPlain = settings.header == HomeHeader.plain;
+    final controller = widget.controller;
+    final header = HomeHeaderView(
+      style: settings.header,
+      title: monthName,
+      actions: _buildActions,
+      face: controller.capybaraFace,
+      balance: BalanceCard(
+        title: controller.activeAccountLabel,
+        totalBalance: controller.activeBalance,
+        periodIncome: controller.periodIncome,
+        periodExpense: controller.periodExpense,
+        periodLabel: controller.selectedAccountId != null
+            ? '${controller.activeAccountLabel}, ${controller.selectedPeriod.label.toLowerCase()}'
+            : controller.selectedPeriod.label,
+        onToggleSums: () {
+          HapticFeedback.selectionClick();
+          settings.toggleSums();
         },
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          children: [
-            if (AppearanceSettings.instance.holiday case final holiday?) ...[
-              if (holiday.isNow)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    holiday.greeting,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                  ),
-                ),
-              HolidayGarland(holiday: holiday),
-              const SizedBox(height: 10),
-            ],
-            BalanceCard(
-                title: widget.controller.activeAccountLabel,
-                totalBalance: widget.controller.activeBalance,
-                periodIncome: widget.controller.periodIncome,
-                periodExpense: widget.controller.periodExpense,
-                periodLabel: widget.controller.selectedAccountId != null
-                    ? '${widget.controller.activeAccountLabel}, ${widget.controller.selectedPeriod.label.toLowerCase()}'
-                    : widget.controller.selectedPeriod.label,
-                onToggleSums: () {
-                  HapticFeedback.selectionClick();
-                  AppearanceSettings.instance.toggleSums();
-                },
-              ),
-            if (widget.controller.activeBalance > 0) ...[
-              const SizedBox(height: 18),
-              DailyAllowanceRow(
-                allowance: widget.controller.dailyAllowance,
-                forecast: widget.controller.selectedAccountId == null ? widget.controller.forecast : null,
-                onPayDay: () => PayDaySheet.show(context, widget.controller),
-              ),
-            ],
-            if (widget.controller.newSalary case final salary?) ...[
-              const SizedBox(height: 12),
-              NewSalaryRow(controller: widget.controller, salary: salary),
-            ],
-            if (widget.controller.finishedRug case final month?) ...[
-              const SizedBox(height: 12),
-              FinishedRugRow(controller: widget.controller, month: month),
-            ],
-            const SizedBox(height: 28),
-
-            for (final block in AppearanceSettings.instance.order)
-              if (AppearanceSettings.instance.isVisible(block) &&
-                  (block != HomeBlock.debts || _openDebts.isNotEmpty) &&
-                  (block != HomeBlock.envelopes || widget.controller.envelopes.plan != null)) ...[
-                KeyedSubtree(key: ValueKey(block), child: _buildBlock(block)),
-                const SizedBox(height: 28),
-              ],
-            const SizedBox(height: 90),
-          ],
-        ),
       ),
     );
+    final garland = [
+      if (settings.holiday case final holiday?) ...[
+        if (holiday.isNow)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              holiday.greeting,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            ),
+          ),
+        HolidayGarland(holiday: holiday),
+      ],
+    ];
+    final rest = [
+      if (isPlain) ...[
+        const SizedBox(height: 8),
+        ...garland,
+        if (garland.isNotEmpty) const SizedBox(height: 10),
+        header,
+      ] else if (garland.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        ...garland,
+      ],
+      if (controller.activeBalance > 0) ...[
+        const SizedBox(height: 18),
+        DailyAllowanceRow(
+          allowance: controller.dailyAllowance,
+          forecast: controller.selectedAccountId == null ? controller.forecast : null,
+          onPayDay: () => PayDaySheet.show(context, controller),
+        ),
+      ],
+      if (controller.newSalary case final salary?) ...[
+        const SizedBox(height: 12),
+        NewSalaryRow(controller: controller, salary: salary),
+      ],
+      if (controller.finishedRug case final month?) ...[
+        const SizedBox(height: 12),
+        FinishedRugRow(controller: controller, month: month),
+      ],
+      const SizedBox(height: 28),
+      for (final block in settings.order)
+        if (settings.isVisible(block) &&
+            (block != HomeBlock.debts || _openDebts.isNotEmpty) &&
+            (block != HomeBlock.envelopes || controller.envelopes.plan != null)) ...[
+          KeyedSubtree(key: ValueKey(block), child: _buildBlock(block)),
+          const SizedBox(height: 28),
+        ],
+      const SizedBox(height: 90),
+    ];
+
+    final list = RefreshIndicator(
+      color: AppColors.textPrimary,
+      backgroundColor: AppColors.surface,
+      onRefresh: () async {
+        HapticFeedback.lightImpact();
+        await controller.simulateLoading();
+      },
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          if (!isPlain) header,
+          for (final child in rest)
+            Padding(key: child.key, padding: const EdgeInsets.symmetric(horizontal: 16), child: child),
+        ],
+      ),
+    );
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: isPlain
+          ? AppBar(
+              titleSpacing: 16,
+              title: Text(monthName),
+              actions: [..._buildActions(AppColors.textLight), const SizedBox(width: 4)],
+            )
+          : null,
+      body: isPlain ? list : UnderStatusBar(child: list),
+    );
   }
+
+  List<Widget> _buildActions(Color ink) => [
+    for (final (icon, label, screen) in <(IconData, String, WidgetBuilder)>[
+      (
+        Icons.document_scanner_outlined,
+        tr('Сканер чеков'),
+        (_) => ReceiptScannerScreen(controller: widget.controller),
+      ),
+      (
+        Icons.settings_outlined,
+        tr('Настройки'),
+        (_) => SettingsScreen(controller: widget.controller, notificationController: widget.notificationController),
+      ),
+    ])
+      IconButton(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.all(6),
+        tooltip: label,
+        icon: Icon(icon, color: ink, size: 22),
+        onPressed: () {
+          HapticFeedback.lightImpact();
+          Navigator.of(context).push(CupertinoPageRoute<void>(builder: screen));
+        },
+      ),
+  ];
 
   Widget _buildBlock(HomeBlock block) => switch (block) {
     HomeBlock.shortcuts => _buildShortcuts(),

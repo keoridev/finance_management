@@ -79,6 +79,9 @@ class GlassBackgroundScaffold extends StatelessWidget {
   final FloatingActionButtonLocation? floatingActionButtonLocation;
   final bool resizeToAvoidBottomInset;
 
+  /// False when the screens in it look after the status bar themselves.
+  final bool hasTopInset;
+
   const GlassBackgroundScaffold({
     super.key,
     required this.child,
@@ -87,6 +90,7 @@ class GlassBackgroundScaffold extends StatelessWidget {
     this.floatingActionButton,
     this.floatingActionButtonLocation,
     this.resizeToAvoidBottomInset = false,
+    this.hasTopInset = true,
   });
 
   @override
@@ -97,6 +101,7 @@ class GlassBackgroundScaffold extends StatelessWidget {
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       appBar: appBar,
       body: SafeArea(
+        top: hasTopInset,
         bottom: false,
         child: child,
       ),

@@ -17,6 +17,26 @@ class BalanceCard extends StatelessWidget {
   /// Shows or hides the sums. Null leaves out the eye.
   final VoidCallback? onToggleSums;
 
+  /// On a coloured ground: one ink for everything, and the ornament belongs to
+  /// the ground.
+  final Color? ink;
+  final AppAccent? coin;
+  final bool hasFlows;
+
+  BalanceCard on(Color ink, {required AppAccent coin, required bool hasFlows}) => BalanceCard(
+    totalBalance: totalBalance,
+    periodIncome: periodIncome,
+    periodExpense: periodExpense,
+    periodLabel: periodLabel,
+    title: title,
+    onToggleSums: onToggleSums,
+    ink: ink,
+    coin: coin,
+    hasFlows: hasFlows,
+  );
+
+  Color get _quiet => ink?.withValues(alpha: 0.85) ?? AppColors.textSecondary;
+
   const BalanceCard({
     super.key,
     required this.totalBalance,
@@ -25,6 +45,9 @@ class BalanceCard extends StatelessWidget {
     required this.periodLabel,
     this.title = 'Общий баланс',
     this.onToggleSums,
+    this.ink,
+    this.coin,
+    this.hasFlows = true,
   });
 
   @override
@@ -36,7 +59,7 @@ class BalanceCard extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
+          style: TextStyle(color: _quiet, fontSize: 15),
         ),
         const SizedBox(height: 2),
         Row(
@@ -48,9 +71,9 @@ class BalanceCard extends StatelessWidget {
           child: AnimatedCurrencyText(
             amount: totalBalance,
             isDisplay: true,
-            sign: SomCoin(value: totalBalance),
+            sign: SomCoin(value: totalBalance, metal: coin),
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: ink ?? AppColors.textPrimary,
               fontSize: 44,
               fontWeight: FontWeight.w700,
               letterSpacing: -1.2,
@@ -67,11 +90,12 @@ class BalanceCard extends StatelessWidget {
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
                   size: 22,
-                  color: AppColors.textMuted,
+                  color: ink ?? AppColors.textMuted,
                 ),
               ),
           ],
         ),
+        if (ink == null) ...[
         const SizedBox(height: 12),
         TweenAnimationBuilder<double>(
           tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0, end: 1),
@@ -79,12 +103,21 @@ class BalanceCard extends StatelessWidget {
           curve: Curves.easeOutCubic,
           builder: (context, drawn, _) => FeltOrnament(color: AppColors.primary, progress: drawn),
         ),
-        const SizedBox(height: 14),
+        ],
+        if (hasFlows) ...[const SizedBox(height: 14), flows()],
+      ],
+    );
+  }
+
+  /// The income and the spending of the period.
+  Widget flows() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           periodLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          style: TextStyle(color: _quiet, fontSize: 14),
         ),
         const SizedBox(height: 6),
         Row(
@@ -96,7 +129,6 @@ class BalanceCard extends StatelessWidget {
         ),
       ],
     );
-  }
 
   Widget _buildFlow(String label, double amount) {
     return Column(
@@ -104,7 +136,7 @@ class BalanceCard extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          style: TextStyle(color: _quiet, fontSize: 14),
         ),
         const SizedBox(height: 1),
         FittedBox(
@@ -114,7 +146,7 @@ class BalanceCard extends StatelessWidget {
             amount: amount,
             showSign: true,
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: ink ?? AppColors.textPrimary,
               fontSize: 17,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.3,

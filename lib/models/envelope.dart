@@ -45,7 +45,7 @@ class Envelope {
   /// The savings have the colour of the food in the lists, here they are side
   /// by side.
   static Color colorOf(String id, TransactionCategory? category) =>
-      id == savingsId ? AppColors.accountYellow : category?.color ?? AppColors.catOther;
+      id == savingsId ? AppColors.shown(AppColors.accountYellow) : category?.color ?? AppColors.catOther;
 
   static String titleOf(String id, TransactionCategory? category) => switch (id) {
     rentId => tr('Аренда'),

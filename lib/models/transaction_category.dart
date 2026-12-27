@@ -9,16 +9,17 @@ class TransactionCategory {
   final String storedName;
   String get name => tr(storedName);
   final IconData icon;
-  final Color color;
+  final Color storedColor;
+  Color get color => AppColors.shown(storedColor);
   final TransactionType type;
 
   const TransactionCategory({
     required this.id,
     required String name,
     required this.icon,
-    required this.color,
+    required Color color,
     required this.type,
-  }) : storedName = name;
+  }) : storedName = name, storedColor = color;
 
   /// Of transfers between the person's own accounts. Not in the lists: it is
   /// neither spending nor income.

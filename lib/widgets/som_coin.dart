@@ -10,7 +10,10 @@ class SomCoin extends StatefulWidget {
   final double value;
   final double size;
 
-  const SomCoin({super.key, required this.value, this.size = 32});
+  /// Null: the main colour.
+  final AppAccent? metal;
+
+  const SomCoin({super.key, required this.value, this.size = 32, this.metal});
 
   @override
   State<SomCoin> createState() => _SomCoinState();
@@ -53,7 +56,7 @@ class _SomCoinState extends State<SomCoin> with SingleTickerProviderStateMixin {
       animation: _turn,
       builder: (context, _) {
         final angle = Curves.easeInOutCubic.transform(_turn.value) * 2 * math.pi;
-        return SomCoinFace(size: widget.size, turn: angle);
+        return SomCoinFace(size: widget.size, turn: angle, metal: widget.metal);
       },
     ),
   );
@@ -63,8 +66,9 @@ class _SomCoinState extends State<SomCoin> with SingleTickerProviderStateMixin {
 class SomCoinFace extends StatelessWidget {
   final double size;
   final double turn;
+  final AppAccent? metal;
 
-  const SomCoinFace({super.key, required this.size, this.turn = 0});
+  const SomCoinFace({super.key, required this.size, this.turn = 0, this.metal});
 
   @override
   Widget build(BuildContext context) => Transform(
@@ -75,8 +79,8 @@ class SomCoinFace extends StatelessWidget {
     child: CustomPaint(
       size: Size.square(size),
       painter: _CoinPainter(
-        metal: AppColors.primary,
-        rim: AppColors.primaryShade,
+        metal: (metal ?? AppColors.accent).color,
+        rim: (metal ?? AppColors.accent).shade,
         isBack: math.cos(turn) < 0,
       ),
     ),

@@ -28,8 +28,9 @@ class _DressSheetState extends State<DressSheet> {
     super.dispose();
   }
 
-  Widget _capybara(Set<CapybaraItem> clothes, double size) => Capybara(
+  Widget _capybara(Set<CapybaraItem> clothes, double size, {CapybaraFur? fur}) => Capybara(
     size: size,
+    fur: fur,
     face: CapybaraFace.happy,
     clothes: clothes,
     mandarinHeight: clothes.contains(CapybaraItem.mandarin) ? 0 : null,
@@ -161,6 +162,32 @@ class _DressSheetState extends State<DressSheet> {
             onChanged: _settings.setSceneLive,
           ),
           const SizedBox(height: 14),
+          Text(tr('Окрас'), style: header),
+          const SizedBox(height: 10),
+          for (final row in [CapybaraFur.values.take(3), CapybaraFur.values.skip(3)]) ...[
+            Row(
+              spacing: 8,
+              children: [
+                for (final fur in row)
+                  _choice(
+                    title: fur.title,
+                    isSelected: fur == _settings.fur,
+                    onTap: () => _settings.setFur(fur),
+                    child: ColoredBox(
+                      color: AppColors.surface,
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: _capybara(const {}, 72, fur: fur),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 8),
           Text(tr('Что надеть'), style: header),
           const SizedBox(height: 10),
           for (final row in [CapybaraItem.values.take(3), CapybaraItem.values.skip(3)]) ...[

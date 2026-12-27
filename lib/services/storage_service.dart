@@ -92,7 +92,7 @@ class StorageService {
           'id': c.id.toString(),
           'name': c.storedName.toString(),
           'icon': c.icon.codePoint,
-          'color': c.color.toARGB32(),
+          'color': c.storedColor.toARGB32(),
           'type': c.type.index,
         }).toList();
 

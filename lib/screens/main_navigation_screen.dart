@@ -920,6 +920,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   @override
   Widget build(BuildContext context) {
     return GlassBackgroundScaffold(
+      hasTopInset: false,
       child: Stack(
         children: [
           // Screen contents centered with responsive max width for Web & Desktop
@@ -940,7 +941,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             ),
           ),
           Positioned(
-            top: 0,
+            top: MediaQuery.paddingOf(context).top,
             left: 0,
             right: 0,
             child: ListenableBuilder(
