@@ -24,3 +24,9 @@ plugins {
 }
 
 include(":app")
+
+// The app for the watch does not slow the usual builds down: it takes part
+// when a task of it is asked for, or with -Pwear for Android Studio.
+if (gradle.startParameter.taskNames.any { it.contains("wear") } || providers.gradleProperty("wear").isPresent) {
+    include(":wear")
+}

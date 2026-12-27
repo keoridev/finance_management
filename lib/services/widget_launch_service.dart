@@ -245,6 +245,15 @@ class WidgetLaunchService {
     } catch (_) {}
   }
 
+  /// «app» when ours is on the watch, «watch» when only the watch is there, or «none».
+  static Future<String> watchStatus() async {
+    try {
+      return await _channel.invokeMethod<String>('watchStatus') ?? 'none';
+    } catch (_) {
+      return 'none';
+    }
+  }
+
   /// Request system launcher to pin widget to Android home screen (Android 8.0+)
   static Future<bool> requestPinWidget(String widgetType) async {
     try {

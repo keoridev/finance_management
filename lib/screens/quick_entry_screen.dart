@@ -26,12 +26,16 @@ class QuickEntryScreen extends StatefulWidget {
 
 class _QuickEntryScreenState extends State<QuickEntryScreen> {
   bool _hasLine = false;
+  String _watch = 'none';
 
   @override
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((prefs) {
       if (mounted) setState(() => _hasLine = prefs.getBool(WidgetLaunchService.quickLineKey) ?? false);
+    });
+    WidgetLaunchService.watchStatus().then((status) {
+      if (mounted) setState(() => _watch = status);
     });
   }
 
@@ -80,13 +84,22 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> {
                 style: TextStyle(fontSize: 15, height: 1.45, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
-              SurfaceList(children: isIphone ? _iphone() : _android()),
+              SurfaceList(children: [...isIphone ? _iphone() : _android(), if (_watch != 'none') _watchRow()]),
             ],
           ),
         ),
       ),
     );
   }
+
+  /// Shown only to those who have a watch.
+  Widget _watchRow() => SurfaceRow(
+    icon: Icons.watch_outlined,
+    title: tr('Часы'),
+    subtitle: _watch == 'app'
+        ? tr('Связаны с телефоном. На руке видно, сколько можно в день, и трату можно сказать часам')
+        : tr('Часы рядом, но ARC Finance на них ещё не установлено'),
+  );
 
   List<Widget> _android() {
     final reminders = widget.reminders;

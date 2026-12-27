@@ -67,8 +67,8 @@ class QuickBook {
   ].join('; ');
 
   /// The answer to the native side: the records and what to say about them.
-  static Future<Map<String, String>> answer(String text) async {
-    final entries = (await open()).read(text);
+  static Future<Map<String, String>> answer(String text, {DateTime? now}) async {
+    final entries = (await open()).read(text, now: now);
     return {
       'events': jsonEncode(events(entries, said: text)),
       'told': entries.isEmpty ? tr('Не хватает суммы. Например: такси 200') : told(entries),

@@ -32,11 +32,17 @@ object PhraseRecorder {
     private var engine: FlutterEngine? = null
     private var channel: MethodChannel? = null
     private var isReady = false
+    private val recent = mutableMapOf<String, JSONObject>()
     private val waiting = ArrayDeque<() -> Unit>()
     private val release = Runnable { stop() }
 
-    /** Calls [then] on the main thread, always and once. */
-    fun record(context: Context, text: String, then: (Answer) -> Unit) = main.post {
+    /** Calls [then] on the main thread, always and once. The words were said [at] that moment. */
+    fun record(
+        context: Context,
+        text: String,
+        at: Long = System.currentTimeMillis(),
+        then: (Answer) -> Unit
+    ) = main.post {
         val app = context.applicationContext
         var isAnswered = false
         fun answer(value: Answer?) {
@@ -55,7 +61,7 @@ object PhraseRecorder {
             return@post answer(null)
         }
         val ask: () -> Unit = {
-            channel?.invokeMethod("read", text, object : MethodChannel.Result {
+            channel?.invokeMethod("read", mapOf("text" to text, "at" to at), object : MethodChannel.Result {
                 override fun success(result: Any?) {
                     // Too late: the person was told that it did not work.
                     if (isAnswered) return
@@ -75,11 +81,16 @@ object PhraseRecorder {
     fun save(context: Context, events: String): List<String> {
         val list = JSONArray(events)
         val queue = TransactionDeduplicationManager.getInstance(context)
-        return (0 until list.length()).map { i ->
+        val ids = (0 until list.length()).map { i ->
             val event = list.getJSONObject(i)
             queue.enqueue(event)
-            event.getString("eventId")
+            val id = event.getString("eventId")
+            recent[id] = event
+            WidgetStore.count(context, event)
+            id
         }
+        showOutside(context)
+        return ids
     }
 
     /** Takes the records back, also those the app has already got. */
@@ -87,7 +98,15 @@ object PhraseRecorder {
         val queue = TransactionDeduplicationManager.getInstance(context)
         for (id in ids) {
             queue.enqueue(JSONObject().put("eventId", "undo_$id").put("source", "undo").put("target", id))
+            recent.remove(id)?.let { WidgetStore.count(context, it, times = -1) }
         }
+        showOutside(context)
+    }
+
+    /** The widgets and the watch show the new sums before the app is opened. */
+    private fun showOutside(context: Context) {
+        WidgetStore.updateAll(context)
+        WatchLink.push(context)
     }
 
     private fun start(app: Context) {

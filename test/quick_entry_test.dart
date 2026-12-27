@@ -34,6 +34,13 @@ void main() {
     expect(answer['told'], 'Такси, 200\u00A0сом; Обед, 350\u00A0сом');
   });
 
+  test('a phrase from the watch keeps the day it was said', () async {
+    final said = DateTime(2026, 12, 20, 21, 5);
+    final answer = await QuickBook.answer('такси 200', now: said);
+    final event = (jsonDecode(answer['events']!) as List).single as Map<String, dynamic>;
+    expect(DateTime.fromMillisecondsSinceEpoch(event['timestamp'] as int), said);
+  });
+
   test('without a sum nothing is recorded and it is said why', () async {
     final answer = await QuickBook.answer('такси');
     expect(answer['events'], '[]');

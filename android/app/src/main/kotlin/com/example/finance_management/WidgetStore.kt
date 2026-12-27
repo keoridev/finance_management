@@ -7,7 +7,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 import java.util.TimeZone
+import org.json.JSONObject
 
 /** What the app last told the widgets, corrected for the days that passed since. */
 class WidgetStore(private val context: Context, private val today: Long = dayNumber()) {
@@ -37,9 +41,13 @@ class WidgetStore(private val context: Context, private val today: Long = dayNum
             return if (boolean("arc_widget_winter_checked")) today else -1L
         }
 
+    /** What is free until the day number [until]. */
+    val free: Long get() = long(KEY_FREE, 0L)
+    val until: Long get() = long(KEY_UNTIL, -1L)
+
     /** With today; null when the counted days are over. */
     val daysLeft: Int?
-        get() = (long(KEY_UNTIL, -1L) - today + 1).takeIf { it in 1..31 }?.toInt()
+        get() = (until - today + 1).takeIf { it in 1..31 }?.toInt()
 
     /** Whether the days are left to the salary, not to the end of the month. */
     val isToSalary: Boolean get() = boolean(KEY_TO_SALARY)
@@ -49,7 +57,7 @@ class WidgetStore(private val context: Context, private val today: Long = dayNum
 
     /** Counted from today's date: right also on days when the app is not opened. */
     val perDay: Long
-        get() = daysLeft?.let { long(KEY_FREE, 0L).coerceAtLeast(0) / it } ?: 0
+        get() = daysLeft?.let { free.coerceAtLeast(0) / it } ?: 0
 
     /** Whether the day [daysAgo] days before today belongs to the current streak. */
     fun isStreakDay(daysAgo: Int): Boolean {
@@ -75,6 +83,9 @@ class WidgetStore(private val context: Context, private val today: Long = dayNum
         /** As in CurrencyFormatter.shown. */
         const val HIDDEN_SUM = "*** сом"
         const val KEY_DAY = "arc_widget_day"
+        /** The balance and the spending of the day as numbers, for [count]. */
+        const val KEY_TOTAL = "arc_widget_total"
+        const val KEY_SPENT = "arc_widget_spent"
         const val KEY_FREE = "arc_widget_free"
         const val KEY_UNTIL = "arc_widget_until"
         const val KEY_TO_SALARY = "arc_widget_to_salary"
@@ -88,6 +99,38 @@ class WidgetStore(private val context: Context, private val today: Long = dayNum
 
         /** Monday is 0. */
         fun weekday(day: Long): Int = Math.floorMod(day + 3, 7L).toInt()
+
+        /** As CurrencyFormatter.format: tyiyn only when there are any. */
+        fun som(value: Double): String {
+            val symbols = DecimalFormatSymbols(Locale.ROOT).apply {
+                groupingSeparator = '\u00A0'
+                decimalSeparator = ','
+            }
+            val hasTyiyn = Math.round(value * 100) % 100 != 0L
+            return DecimalFormat(if (hasTyiyn) "#,##0.00" else "#,##0", symbols).format(value) + "\u00A0сом"
+        }
+
+        /** [event] was recorded, or taken back, while the app was closed. The app corrects it later. */
+        fun count(context: Context, event: JSONObject, times: Int = 1) {
+            val type = event.optString("type")
+            if (type != "expense" && type != "income") return
+            val store = WidgetStore(context)
+            val total = store.string(KEY_TOTAL)?.toDoubleOrNull() ?: return
+            val amount = event.optDouble("amount", 0.0) * times
+            val change = if (type == "income") amount else -amount
+            val spent = (store.string(KEY_SPENT)?.toDoubleOrNull()?.takeIf { store.long(KEY_DAY, store.today) == store.today }
+                ?: 0.0) + if (type == "expense") amount else 0.0
+            val after = total + change
+            val today = if (spent <= 0) context.tr("Сегодня без трат") else context.tr("Сегодня −{0}", som(spent))
+            store.prefs.edit()
+                .putString(KEY_TOTAL, after.toString())
+                .putString(KEY_SPENT, spent.coerceAtLeast(0.0).toString())
+                .putString("flutter.arc_widget_balance_display", (if (after < 0) "- " else "") + som(Math.abs(after)))
+                .putString("flutter.arc_widget_today_spent", today)
+                .putLong(KEY_DAY, store.today)
+                .putLong("flutter.$KEY_FREE", store.free + Math.floor(change).toLong())
+                .apply()
+        }
 
         /** Opens the app, on the [quickAction] screen when there is one. */
         fun openApp(

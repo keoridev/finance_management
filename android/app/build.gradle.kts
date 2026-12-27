@@ -52,5 +52,7 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Finds the QR code on a photo of a receipt.
     implementation("com.google.zxing:core:3.5.3")
+    // Tells the watch the sum for a day and takes phrases from it.
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
     testImplementation("junit:junit:4.13.2")
 }

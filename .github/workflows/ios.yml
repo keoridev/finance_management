@@ -21,12 +21,34 @@ jobs:
           flutter-version: 3.44.2
           cache: true
       - run: flutter pub get
-      - run: flutter build ios --simulator --debug
+      # An app with a watch inside is built for one certain phone.
+      - name: Choose the phone and the watch
+        run: |
+          python3 - >> "$GITHUB_ENV" <<'PY'
+          import json, subprocess
+          found = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))['devices']
+          def last(system, *words):
+              return [d['udid'] for k in sorted(found) if system in k for d in found[k] if all(w in d['name'] for w in words)][-1]
+          print('PHONE=' + last('iOS', 'iPhone', 'Pro'))
+          print('WATCH=' + last('watchOS', 'Series'))
+          PY
+      - run: flutter build ios --simulator --debug -d "$PHONE"
       - name: Tests of the bank parser
         run: |
           set -o pipefail
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'Pro' in x['name'] and 'iPhone' in x['name']][-1])")
-          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$ID" CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*(Runner|ArcLive|Shared)/|Test Case|failed|passed|\*\*"
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$PHONE" CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*(Runner|ArcLive|ArcWatch|ArcFace|Shared)/|Test Case|failed|passed|\*\*"
+      - name: A picture of the app on the watch
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          APP=$(find build/ios ~/Library/Developer/Xcode/DerivedData -type d -name ArcWatch.app -path "*watchsimulator*" | head -1)
+          [ -n "$APP" ] || APP=$(find build/ios ~/Library/Developer/Xcode/DerivedData -type d -path "*Runner.app/Watch/ArcWatch.app" | head -1)
+          xcrun simctl bootstatus "$WATCH" -b
+          xcrun simctl install "$WATCH" "$APP"
+          xcrun simctl launch "$WATCH" com.example.financeManagement.watchkitapp --sample
+          sleep 12
+          mkdir -p /tmp/arc-widgets
+          xcrun simctl io "$WATCH" screenshot /tmp/arc-widgets/watch.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -40,6 +62,7 @@ jobs:
           APP=build/ios/iphoneos/Runner.app
           find "$APP" -name "*.appintents" -o -name "*.appex" -o -name "extract.actionsdata"
           test -d "$APP/PlugIns/ArcLive.appex"
+          test -d "$APP/Watch/ArcWatch.app/PlugIns/ArcFace.appex"
           for ICON in AppIconKalpak AppIconTunduk AppIconCoin; do
             /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$ICON" "$APP/Info.plist"
           done

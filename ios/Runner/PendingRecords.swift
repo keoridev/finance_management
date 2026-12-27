@@ -37,6 +37,7 @@ enum PendingRecords {
       $0.add((isIncome ? amount : -amount) * times, spent: isIncome ? 0 : amount * times, on: Date())
     }
     if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+    WatchLink.shared.push()
   }
 
   /// Takes records back, one or several with a comma between. What the app has

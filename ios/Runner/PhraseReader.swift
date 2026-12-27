@@ -17,10 +17,13 @@ enum PhraseReader {
   private static var waiting: [CheckedContinuation<Void, Never>] = []
 
   /// Nil when the engine did not start in time.
-  static func read(_ text: String) async -> Answer? {
+  /// The words were said [at] that moment: those from the watch may come later.
+  static func read(_ text: String, at: Date = Date()) async -> Answer? {
     guard await start(), let channel else { return nil }
     return await withCheckedContinuation { done in
-      channel.invokeMethod("read", arguments: text) { result in
+      channel.invokeMethod(
+        "read", arguments: ["text": text, "at": Int(at.timeIntervalSince1970 * 1000)]
+      ) { result in
         guard let map = result as? [String: String], let raw = map["events"],
           let events = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [[String: Any]]
         else { return done.resume(returning: nil) }

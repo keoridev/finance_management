@@ -339,9 +339,15 @@ class MainActivity : FlutterActivity() {
                         getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
                             .edit().putBoolean("flutter.arc_sums_hidden", isHidden).apply()
                     }
+                    getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).edit()
+                        .putString(WidgetStore.KEY_TOTAL, call.argument<Number>("total")?.toString())
+                        .putString(WidgetStore.KEY_SPENT, call.argument<Number>("spentToday")?.toString())
+                        .apply()
                     updateWidgetData(balance, streak, isWinterChecked, lastCheckIn, accountName, todaySpent, quickButtons, free, until, toSalary)
+                    WatchLink.push(this)
                     result.success(true)
                 }
+                "watchStatus" -> WatchLink.status(this) { result.success(it) }
                 "requestNotificationPermission" -> {
                     requestRuntimeNotificationPermission()
                     result.success(hasNotificationPermission())

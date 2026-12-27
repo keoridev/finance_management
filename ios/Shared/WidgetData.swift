@@ -85,6 +85,11 @@ struct WidgetData: Codable, Equatable {
     Int(((date.timeIntervalSince1970 + Double(zone.secondsFromGMT(for: date))) / 86_400).rounded(.down))
   }
 
+  /// «650,5», to be said as a part of a phrase.
+  static func plain(_ value: Double) -> String {
+    som(value).filter { $0.isNumber || $0 == "," }
+  }
+
   static func som(_ value: Double) -> String {
     let formatter = NumberFormatter()
     formatter.numberStyle = .decimal
@@ -126,7 +131,11 @@ struct WidgetData: Codable, Equatable {
     "Зарплата завтра": "Айлык эртең", "Последний день месяца": "Айдын акыркы күнү",
     "До зарплаты": "Айлыкка чейин", "До конца месяца": "Айдын аягына чейин",
     "Записать в один тап": "Бир басуу менен жазуу", "Другая сумма": "Башка сумма",
-    "Записано": "Жазылды", "Отменить": "Жокко чыгаруу", "Обед": "Түшкү тамак",
+    "Записано": "Жазылды", "Записываю": "Жазып жатам", "Не записано": "Жазылган жок",
+    "Сказать": "Айтуу", "На что потратили?": "Эмнеге короттуңуз?", "Отменено": "Жокко чыгарылды",
+    "Частые траты": "Көп кайталанган чыгашалар", "Свободных денег нет": "Бош акча жок",
+    "Откройте ARC Finance на iPhone": "iPhone'до ARC Finance тиркемесин ачыңыз",
+    "Запишется, когда iPhone будет рядом": "iPhone жанда болгондо жазылат", "Отменить": "Жокко чыгаруу", "Обед": "Түшкү тамак",
   ]
 }
 

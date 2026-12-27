@@ -24,7 +24,16 @@ const _channel = MethodChannel('com.example.finance_management/phrase');
 Future<void> phraseReader() async {
   WidgetsFlutterBinding.ensureInitialized();
   _channel.setMethodCallHandler(
-    (call) async => call.method == 'read' ? QuickBook.answer(call.arguments as String) : null,
+    (call) async {
+      if (call.method != 'read') return null;
+      // A phrase from the watch may arrive hours after it was said.
+      final asked = call.arguments;
+      final at = asked is Map ? asked['at'] as int? : null;
+      return QuickBook.answer(
+        asked is Map ? asked['text'] as String : asked as String,
+        now: at == null || at <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(at),
+      );
+    },
   );
   await _channel.invokeMethod<void>('ready');
 }

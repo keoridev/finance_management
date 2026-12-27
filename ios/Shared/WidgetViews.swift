@@ -1,65 +1,6 @@
 import SwiftUI
 import WidgetKit
 
-/// The colours of the Android widgets, res/values/colors.xml.
-enum ArcColor {
-  static let ground = Color(red: 0.055, green: 0.141, blue: 0.161)
-  static let surface = Color(red: 0.090, green: 0.208, blue: 0.235)
-  static let raised = Color(red: 0.129, green: 0.271, blue: 0.302)
-  static let honey = Color(red: 0.941, green: 0.690, blue: 0.290)
-  static let copper = Color(red: 0.847, green: 0.569, blue: 0.180)
-  static let green = Color(red: 0.545, green: 0.827, blue: 0.627)
-  static let moss = Color(red: 0.329, green: 0.627, blue: 0.424)
-  static let muted = Color(red: 0.616, green: 0.718, blue: 0.729)
-}
-
-@available(iOS 17.0, *)
-extension Font {
-  static func golos(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-    .custom("Golos Text", size: size).weight(weight)
-  }
-}
-
-/// «Кочкор мүйүз», the ram's horns of the app, as a line.
-struct Horns: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-    let radius = min(rect.width * 0.20, rect.height * 0.32)
-    for side in [-1.0, 1.0] {
-      let center = CGPoint(x: rect.midX + side * rect.width * 0.27, y: rect.minY + rect.height * 0.38)
-      path.move(to: CGPoint(x: rect.midX, y: rect.maxY))
-      path.addQuadCurve(
-        to: CGPoint(x: center.x - side * radius, y: center.y),
-        control: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.62))
-      for step in 1...32 {
-        let t = Double(step) / 32
-        let angle = Double.pi + t * 1.35 * 2 * .pi
-        let r = radius * (1 - 0.8 * t)
-        path.addLine(
-          to: CGPoint(x: center.x + side * r * cos(angle), y: center.y + r * sin(angle)))
-      }
-    }
-    return path
-  }
-}
-
-@available(iOS 17.0, *)
-struct HornsRow: View {
-  var color = ArcColor.honey
-  var count = 9
-  var height: CGFloat = 15
-
-  var body: some View {
-    HStack(spacing: 0) {
-      ForEach(0..<count, id: \.self) { _ in
-        Horns().stroke(color, style: .init(lineWidth: height * 0.12, lineCap: .round))
-          .frame(maxWidth: .infinity).frame(height: height)
-      }
-    }
-    .accessibilityHidden(true)
-  }
-}
-
 /// The button of a widget. Its link opens the app on the right screen.
 @available(iOS 17.0, *)
 private struct WidgetLink: View {
@@ -215,55 +156,5 @@ struct QuickView: View {
       .frame(height: 36)
       .background(ArcColor.honey, in: RoundedRectangle(cornerRadius: 13))
       .widgetAccentable()
-  }
-}
-
-/// On the lock screen, where the system takes the colours away.
-@available(iOS 17.0, *)
-struct DailyLockView: View {
-  let data: WidgetData
-  let date: Date
-  let family: WidgetFamily
-
-  private var isKnown: Bool { data.daysLeft(on: date) != nil }
-  private var amount: Int { data.perDay(on: date) }
-
-  /// «1 240», or «12,4к»: the circle is small.
-  static func short(_ value: Int) -> String {
-    if value < 10_000 { return WidgetData.som(Double(value)).replacingOccurrences(of: "\u{00A0}сом", with: "") }
-    let thousands = Double(value / 100) / 10
-    return (thousands < 100 && thousands != thousands.rounded()
-      ? String(format: "%.1f", thousands).replacingOccurrences(of: ".", with: ",")
-      : "\(Int(thousands))") + "к"
-  }
-
-  var body: some View {
-    switch family {
-    case .accessoryInline:
-      Text(isKnown ? "\(data.sum(Double(amount))) \(data.say("в день"))" : "ARC Finance")
-    case .accessoryCircular:
-      // The ring goes round as the days until the salary go by.
-      Gauge(value: Double(data.daysLeft(on: date) ?? 0), in: 0...31) {
-        Text("сом")
-      } currentValueLabel: {
-        Text(!isKnown ? "ARC" : data.isHidden ? "***" : Self.short(amount)).privacySensitive()
-      }
-      .gaugeStyle(.accessoryCircular)
-      .accessibilityLabel("\(data.say("Можно в день")): \(data.sum(Double(amount)))")
-    default:
-      VStack(alignment: .leading, spacing: 1) {
-        HStack(spacing: 5) {
-          Horns().stroke(style: .init(lineWidth: 1.6, lineCap: .round)).frame(width: 18, height: 12)
-            .widgetAccentable()
-          Text(data.say("Можно в день")).font(.golos(13, .medium))
-        }
-        Text(isKnown ? data.sum(Double(amount)) : data.say("Откройте ARC, чтобы посчитать"))
-          .font(.golos(isKnown ? 22 : 13, .bold))
-          .minimumScaleFactor(0.6)
-          .privacySensitive()
-        if isKnown { Text(data.untilWhen(on: date)).font(.golos(12)).opacity(0.8).lineLimit(1) }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
   }
 }

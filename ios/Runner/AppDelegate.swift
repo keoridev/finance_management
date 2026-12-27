@@ -12,6 +12,7 @@ import WidgetKit
   ) -> Bool {
     PaymentUndo.remove = PendingRecords.undo
     QuickPayment.record = PendingRecords.addQuick
+    WatchLink.shared.start()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -53,11 +54,14 @@ import WidgetKit
       result(true)
     case "getInitialQuickAction":
       result(WidgetAction.take())
+    case "watchStatus":
+      result(WatchLink.shared.status)
     case "syncWidgetData":
       let language = UserDefaults.standard.string(forKey: "flutter.arc_language")
       WidgetStore.save(
         WidgetStore.read(call.arguments as? [String: Any] ?? [:], isKyrgyz: language == "ky"))
       if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+      WatchLink.shared.push()
       result(true)
     case "getPendingBankNotifications":
       result(PendingRecords.paymentsJson())
@@ -78,6 +82,7 @@ import WidgetKit
         result(PendingRecords.takeReview())
       }
     case "readReceiptQr", "readReceiptText":
+      guard #available(iOS 15.0, *) else { return result(FlutterMethodNotImplemented) }
       let path = (call.arguments as? [String: Any])?["path"] as? String ?? ""
       let isQr = call.method == "readReceiptQr"
       DispatchQueue.global(qos: .userInitiated).async {
