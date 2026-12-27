@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/envelope.dart';
 import '../models/scene_moment.dart';
 import '../state/appearance_settings.dart';
 import '../state/finance_controller.dart';
@@ -13,11 +14,13 @@ import '../utils/clock.dart';
 import '../utils/formatters.dart';
 import '../widgets/capybara.dart';
 import '../widgets/dress_sheet.dart';
+import '../widgets/envelopes_section.dart';
 import '../widgets/export_sheet.dart';
 import '../widgets/felt_ornament.dart';
 import '../widgets/ios_home_widget_preview.dart';
 import '../widgets/profile_scene.dart';
 import '../widgets/savings_goals_card.dart';
+import '../widgets/split_salary_sheet.dart';
 import '../widgets/surface_list.dart';
 import '../widgets/winter_arc_habit_grid.dart';
 import 'ai_roast_screen.dart';
@@ -138,6 +141,34 @@ class ProfileScreen extends StatelessWidget {
                           ? tr('Пока ничего не добавлено')
                           : tr('{0} в месяц', [CurrencyFormatter.shown(controller.totalMonthlyRecurring)]),
                       onTap: () => _open(context, RecurringPaymentsScreen(controller: controller)),
+                    ),
+                    SurfaceRow(
+                      icon: Icons.mail_outline_rounded,
+                      title: tr('Конверты'),
+                      subtitle: controller.envelopes.plan == null
+                          ? tr('Разложить зарплату: аренда, еда, копилка, остальное')
+                          : controller.envelopeStates
+                                .where((e) => e.left > 0)
+                                .map(
+                                  (e) =>
+                                      '${Envelope.titleOf(e.id, controller.getCategoryById(e.id))} ${CurrencyFormatter.shown(e.left)}',
+                                )
+                                .join(', '),
+                      onTap: () => controller.envelopes.plan == null
+                          ? SplitSalarySheet.show(context, controller, salary: controller.newSalary)
+                          : SheetFrame.show<void>(
+                              context,
+                              title: tr('Что осталось'),
+                              child: ListenableBuilder(
+                                listenable: controller,
+                                builder: (_, _) => controller.envelopes.plan == null
+                                    ? Text(
+                                        tr('Конвертов сейчас нет.'),
+                                        style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                                      )
+                                    : EnvelopesSection(controller: controller),
+                              ),
+                            ),
                     ),
                     SurfaceRow(
                       icon: Icons.handshake_outlined,

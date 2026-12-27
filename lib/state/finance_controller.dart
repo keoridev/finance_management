@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
 import '../models/daily_allowance.dart';
+import '../models/envelope.dart';
 import '../models/money_forecast.dart';
 import '../models/debt.dart';
 import '../models/bank.dart';
@@ -34,6 +36,7 @@ import '../utils/formatters.dart';
 import '../widgets/capybara.dart';
 import 'appearance_settings.dart';
 import 'debt_book.dart';
+import 'envelope_book.dart';
 import '../l10n/tr.dart';
 
 enum PeriodFilter {
@@ -110,6 +113,7 @@ class FinanceController extends ChangeNotifier {
   bool _isLoading = false;
 
   final DebtBook debts = DebtBook();
+  final EnvelopeBook envelopes = EnvelopeBook();
   final PaymentWarnings paymentWarnings = PaymentWarnings();
 
   /// What the capybara has to play. The one who shows it empties it.
@@ -129,6 +133,7 @@ class FinanceController extends ChangeNotifier {
   FinanceController() {
     _initData();
     debts.addListener(notifyListeners);
+    envelopes.addListener(notifyListeners);
     debts.onClosed = () => _react(CapybaraReaction.joy);
   }
 
@@ -312,8 +317,10 @@ class FinanceController extends ChangeNotifier {
     return tr('Общий баланс');
   }
 
-  double get totalMonthlyRecurring {
-    return _recurringPayments.where((r) => r.isActive).fold(0.0, (sum, r) {
+  double get totalMonthlyRecurring => _monthlySum(_recurringPayments);
+
+  static double _monthlySum(Iterable<RecurringPayment> payments) {
+    return payments.where((r) => r.isActive).fold(0.0, (sum, r) {
       switch (r.frequency) {
         case RecurringFrequency.daily:
           return sum + (r.amount * 30);
@@ -406,6 +413,7 @@ class FinanceController extends ChangeNotifier {
       payments: _recurringPayments.where((p) => spendable.containsKey(p.accountId)),
       now: DateTime.now(),
       payDays: _payDays,
+      setAside: id == null ? _setAside : const {},
     );
   }
 
@@ -423,6 +431,43 @@ class FinanceController extends ChangeNotifier {
       now: DateTime.now(),
       notEveryday: const {savingsCategoryId},
     );
+  }
+
+  /// The salary to put into envelopes, if it has come lately.
+  NewSalary? get newSalary => envelopes.newSalary(_transactions, DateTime.now());
+
+  /// What is in the envelopes now; empty when there are none.
+  List<EnvelopeState> get envelopeStates => switch (envelopes.plan) {
+    final plan? => plan.states(_transactions.takeWhile((t) => !t.date.isBefore(plan.from))),
+    null => const [],
+  };
+
+  Map<String, double> get _setAside => {
+    for (final e in envelopeStates)
+      if (Envelope.isSetAside(e.id) && e.left > 0) Envelope.faceOf(e.id): e.left,
+  };
+
+  /// How much goes a month to the categories of an envelope: the regular
+  /// payments, or the average of the last three months. Null when too little
+  /// is written down to tell.
+  double? usualFor(String envelopeId) {
+    final categories = Envelope.categoriesOf(envelopeId);
+    final regular = _monthlySum(_recurringPayments.where((p) => categories.contains(p.categoryId)));
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day - 90);
+    var sum = 0.0;
+    var first = now;
+    for (final t in _transactions) {
+      if (t.date.isBefore(from)) {
+        first = from;
+        break;
+      }
+      first = t.date;
+      if (t.type == TransactionType.expense && categories.contains(t.categoryId)) sum += t.amount;
+    }
+    final days = now.difference(first).inDays;
+    final usual = math.max(regular, days < 25 ? 0.0 : sum / days * 30);
+    return usual < 100 ? null : (usual / 100).roundToDouble() * 100;
   }
 
   static const String _payDaysKey = 'arc_pay_days';
@@ -1712,6 +1757,7 @@ class FinanceController extends ChangeNotifier {
     _ignoredSubscriptions = {};
     _toldSubscriptions = {};
     debts.clear();
+    envelopes.clear();
     await StorageService.clearAll();
     await AttachmentService.clear();
     _saveToStorage();
@@ -2010,6 +2056,7 @@ class FinanceController extends ChangeNotifier {
 
     await AttachmentService.init();
     await debts.load();
+    await envelopes.load();
     await paymentWarnings.load();
 
     try {
@@ -2679,6 +2726,7 @@ class FinanceController extends ChangeNotifier {
     _isDisposed = true;
     _saveDebounceTimer?.cancel();
     debts.dispose();
+    envelopes.dispose();
     reaction.dispose();
     super.dispose();
   }

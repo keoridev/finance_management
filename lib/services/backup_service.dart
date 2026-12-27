@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../state/appearance_settings.dart';
 import '../state/debt_book.dart';
+import '../state/envelope_book.dart';
 import '../state/finance_controller.dart';
 import 'merchant_memory_service.dart';
 import 'payment_warnings.dart';
@@ -53,6 +54,7 @@ class BackupService extends ChangeNotifier {
   /// Settings that go to the copy. Keys of paid services do not.
   static const List<String> _settings = [
     DebtBook.storageKey,
+    EnvelopeBook.storageKey,
     'arc_pay_days',
     PaymentWarnings.isOnKey,
     'arc_ignored_subscriptions',

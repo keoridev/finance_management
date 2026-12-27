@@ -15,6 +15,7 @@ import '../widgets/profile_scene.dart';
 enum HomeBlock {
   shortcuts('Быстрые платежи'),
   accounts('Банки и счета'),
+  envelopes('Конверты'),
   recent('Последние операции'),
   debts('Долги'),
   limits('Лимиты на месяц'),
@@ -225,8 +226,12 @@ class AppearanceSettings extends ChangeNotifier {
     _ownColorIn = prefs.getString(ownColorKey) ?? '';
     final byName = HomeBlock.values.asNameMap();
     final saved = [for (final name in prefs.getStringList(_orderKey) ?? <String>[]) ?byName[name]];
-    // A part added by a newer version goes to the end.
-    _order = {...saved, ...HomeBlock.values}.toList();
+    _order = saved.toSet().toList();
+    // A part added by a newer version stands after the one it follows here.
+    for (final (i, block) in HomeBlock.values.indexed) {
+      if (_order.contains(block)) continue;
+      _order.insert(i == 0 ? 0 : _order.indexOf(HomeBlock.values[i - 1]) + 1, block);
+    }
     final hidden = prefs.getStringList(_hiddenKey);
     _hidden = hidden == null ? _hiddenByDefault : {for (final name in hidden) ?byName[name]};
     _apply();

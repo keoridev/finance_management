@@ -38,13 +38,16 @@ class GoalSheet extends StatefulWidget {
   final FinanceController controller;
   final String goalId;
 
-  const GoalSheet({super.key, required this.controller, required this.goalId});
+  /// How much to offer to put in.
+  final double amount;
 
-  static Future<void> show(BuildContext context, FinanceController controller, SavingsGoal goal) =>
+  const GoalSheet({super.key, required this.controller, required this.goalId, this.amount = 1000});
+
+  static Future<void> show(BuildContext context, FinanceController controller, SavingsGoal goal, {double amount = 1000}) =>
       SheetFrame.show<void>(
         context,
         title: tr(goal.title),
-        child: GoalSheet(controller: controller, goalId: goal.id),
+        child: GoalSheet(controller: controller, goalId: goal.id, amount: amount),
       );
 
   @override
@@ -52,7 +55,7 @@ class GoalSheet extends StatefulWidget {
 }
 
 class _GoalSheetState extends State<GoalSheet> {
-  final _amount = TextEditingController(text: '1000');
+  late final _amount = TextEditingController(text: _plain(widget.amount));
   late String _accountId = (widget.controller.accounts.where((a) => a.balance > 0).firstOrNull ??
           widget.controller.accounts.first)
       .id;

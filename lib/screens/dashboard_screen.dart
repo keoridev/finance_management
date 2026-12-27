@@ -14,6 +14,7 @@ import '../widgets/budget_limits_section.dart';
 import '../widgets/dashboard_subscriptions_card.dart';
 import '../widgets/daily_allowance_row.dart';
 import '../widgets/empty_state_view.dart';
+import '../widgets/envelopes_section.dart';
 import '../widgets/glass_skeleton.dart';
 import '../widgets/transaction_group.dart';
 import '../widgets/pay_day_sheet.dart';
@@ -164,11 +165,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 onPayDay: () => PayDaySheet.show(context, widget.controller),
               ),
             ],
+            if (widget.controller.newSalary case final salary?) ...[
+              const SizedBox(height: 12),
+              NewSalaryRow(controller: widget.controller, salary: salary),
+            ],
             const SizedBox(height: 28),
 
             for (final block in AppearanceSettings.instance.order)
               if (AppearanceSettings.instance.isVisible(block) &&
-                  (block != HomeBlock.debts || _openDebts.isNotEmpty)) ...[
+                  (block != HomeBlock.debts || _openDebts.isNotEmpty) &&
+                  (block != HomeBlock.envelopes || widget.controller.envelopes.plan != null)) ...[
                 KeyedSubtree(key: ValueKey(block), child: _buildBlock(block)),
                 const SizedBox(height: 28),
               ],
@@ -182,6 +188,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildBlock(HomeBlock block) => switch (block) {
     HomeBlock.shortcuts => _buildShortcuts(),
     HomeBlock.accounts => _buildAccounts(),
+    HomeBlock.envelopes => EnvelopesSection(controller: widget.controller),
     HomeBlock.recent => _buildRecent(),
     HomeBlock.debts => _buildDebts(),
     HomeBlock.limits => BudgetLimitsSection(controller: widget.controller),
