@@ -19,8 +19,9 @@ class AccountCarousel extends StatefulWidget {
 }
 
 class _AccountCarouselState extends State<AccountCarousel> {
-  static const double _share = 0.84;
-  static const double _gap = 12;
+  /// Two cards and the edge of the third.
+  static const double _share = 0.47;
+  static const double _gap = 10;
   final _pages = PageController(viewportFraction: _share);
 
   @override
@@ -61,8 +62,8 @@ class _AccountCarouselState extends State<AccountCarousel> {
         child: SizedBox(
         // Larger letters need a taller card.
         height:
-            ((constraints.maxWidth * _share - _gap) / 1.65).clamp(178, 230) +
-            (MediaQuery.textScalerOf(context).scale(20) - 20).clamp(0, 40) * 4,
+            ((constraints.maxWidth * _share - _gap) / 1.55).clamp(112, 150) +
+            (MediaQuery.textScalerOf(context).scale(20) - 20).clamp(0, 40) * 3,
         child: PageView(
           controller: _pages,
           padEnds: false,
@@ -74,6 +75,7 @@ class _AccountCarouselState extends State<AccountCarousel> {
                 padding: const EdgeInsets.only(right: _gap),
                 child: AccountCard(
                   account: account,
+                  isSmall: true,
                   isSelected: selected == account.id,
                   isDimmed: selected != null && selected != account.id,
                   onTap: () => _select(i, account),
@@ -89,13 +91,17 @@ class _AccountCarouselState extends State<AccountCarousel> {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(18),
                   onTap: () => AddBankAccountModal.show(context, widget.controller),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 10, 11),
+                    child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.add_card_rounded, size: 28, color: AppColors.secondaryText),
-                      const SizedBox(height: 8),
+                      Icon(Icons.add_card_rounded, size: 24, color: AppColors.secondaryText),
+                      const Spacer(),
                       Text(
                         tr('Добавить счёт'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -103,6 +109,7 @@ class _AccountCarouselState extends State<AccountCarousel> {
                         ),
                       ),
                     ],
+                    ),
                   ),
                 ),
               ),

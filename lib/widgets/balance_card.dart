@@ -11,6 +11,7 @@ class BalanceCard extends StatelessWidget {
   final double totalBalance;
   final double periodIncome;
   final double periodExpense;
+  /// Empty for the month that is named in the header.
   final String periodLabel;
   final String title;
 
@@ -104,7 +105,7 @@ class BalanceCard extends StatelessWidget {
           builder: (context, drawn, _) => FeltOrnament(color: AppColors.primary, progress: drawn),
         ),
         ],
-        if (hasFlows) ...[const SizedBox(height: 14), flows()],
+        if (hasFlows) ...[const SizedBox(height: 10), flows()],
       ],
     );
   }
@@ -113,13 +114,15 @@ class BalanceCard extends StatelessWidget {
   Widget flows() => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          periodLabel,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: _quiet, fontSize: 14),
-        ),
-        const SizedBox(height: 6),
+        if (periodLabel.isNotEmpty) ...[
+          Text(
+            periodLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: _quiet, fontSize: 14),
+          ),
+          const SizedBox(height: 6),
+        ],
         Row(
           children: [
             Expanded(child: _buildFlow(tr('Доходы'), periodIncome)),

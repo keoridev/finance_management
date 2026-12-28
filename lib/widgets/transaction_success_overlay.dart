@@ -20,6 +20,7 @@ class TransactionSuccessOverlay {
     bool isIncome = false,
     bool isTransfer = false,
     TransactionCategory? category,
+    VoidCallback? onUndo,
   }) {
     HapticFeedback.mediumImpact();
 
@@ -35,6 +36,7 @@ class TransactionSuccessOverlay {
         isTransfer: isTransfer,
         // The coin of an expense goes to its category.
         category: isIncome || isTransfer ? null : category,
+        onUndo: onUndo,
         onDismiss: () => entry.remove(),
       ),
     );
@@ -50,6 +52,7 @@ class _CelebrationBanner extends StatefulWidget {
   final bool isIncome;
   final bool isTransfer;
   final TransactionCategory? category;
+  final VoidCallback? onUndo;
   final VoidCallback onDismiss;
 
   const _CelebrationBanner({
@@ -59,6 +62,7 @@ class _CelebrationBanner extends StatefulWidget {
     required this.isIncome,
     required this.isTransfer,
     required this.category,
+    required this.onUndo,
     required this.onDismiss,
   });
 
@@ -95,6 +99,7 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
   );
   Timer? _timer;
   bool _hasStarted = false;
+  bool _isUndone = false;
 
   @override
   void didChangeDependencies() {
@@ -111,10 +116,22 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 2600), () async {
-      await _controller.reverse();
-      if (mounted) widget.onDismiss();
-    });
+    // Time to notice a mistake.
+    _timer = Timer(Duration(milliseconds: widget.onUndo == null ? 2600 : 4000), _leave);
+  }
+
+  Future<void> _leave() async {
+    await _controller.reverse();
+    if (mounted) widget.onDismiss();
+  }
+
+  void _undo() {
+    if (_isUndone) return;
+    _isUndone = true;
+    HapticFeedback.lightImpact();
+    _timer?.cancel();
+    widget.onUndo!();
+    _leave();
   }
 
   @override
@@ -209,6 +226,7 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                             ],
                           ),
                         ),
+                        if (widget.onUndo != null) TextButton(onPressed: _undo, child: Text(tr('Отменить'))),
                       ],
                     ),
                     const SizedBox(height: 10),

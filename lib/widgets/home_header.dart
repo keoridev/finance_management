@@ -80,7 +80,7 @@ class HomeHeaderView extends StatelessWidget {
             ),
           ),
         Padding(
-          padding: EdgeInsets.fromLTRB(16, title == null ? 0 : 10, 16, 0),
+          padding: EdgeInsets.fromLTRB(16, title == null ? 0 : 2, 16, 0),
           child: balance.on(
             ink,
             coin: isScene ? AppColors.accent : AppColors.second,
@@ -92,7 +92,7 @@ class HomeHeaderView extends StatelessWidget {
           height: switch (style) {
             HomeHeader.scene => title == null ? 84 : 126,
             HomeHeader.rug => 72,
-            _ => 44,
+            _ => 36,
           },
         ),
       ],

@@ -19,12 +19,10 @@ import '../widgets/glass_skeleton.dart';
 import '../widgets/home_header.dart';
 import '../widgets/transaction_group.dart';
 import '../widgets/pay_day_sheet.dart';
-import '../widgets/phrase_sheet.dart';
 import '../widgets/quick_shortcuts_section.dart';
 import '../widgets/savings_goals_card.dart';
 import '../widgets/shyrdak_rows.dart';
 import 'debts_screen.dart';
-import 'mbank_sync_screen.dart';
 import 'receipt_scanner_screen.dart';
 import 'settings_screen.dart';
 import '../l10n/tr.dart';
@@ -94,9 +92,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         totalBalance: controller.activeBalance,
         periodIncome: controller.periodIncome,
         periodExpense: controller.periodExpense,
-        periodLabel: controller.selectedAccountId != null
-            ? '${controller.activeAccountLabel}, ${controller.selectedPeriod.label.toLowerCase()}'
-            : controller.selectedPeriod.label,
+        periodLabel: controller.selectedPeriod == PeriodFilter.thisMonth ? '' : controller.selectedPeriod.label,
         onToggleSums: () {
           HapticFeedback.selectionClick();
           settings.toggleSums();
@@ -123,11 +119,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (garland.isNotEmpty) const SizedBox(height: 10),
         header,
       ] else if (garland.isNotEmpty) ...[
-        const SizedBox(height: 14),
+        const SizedBox(height: 6),
         ...garland,
       ],
       if (controller.activeBalance > 0) ...[
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         DailyAllowanceRow(
           allowance: controller.dailyAllowance,
           forecast: controller.selectedAccountId == null ? controller.forecast : null,
@@ -143,13 +139,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         FinishedRugRow(controller: controller, month: month),
       ],
       FirstSteps(key: const ValueKey('first steps'), controller: controller),
-      const SizedBox(height: 28),
+      const SizedBox(height: 14),
       for (final block in settings.order)
         if (settings.isVisible(block) &&
             (block != HomeBlock.debts || _openDebts.isNotEmpty) &&
             (block != HomeBlock.envelopes || controller.envelopes.plan != null)) ...[
           KeyedSubtree(key: ValueKey(block), child: _buildBlock(block)),
-          const SizedBox(height: 28),
+          const SizedBox(height: 22),
         ],
       const SizedBox(height: 90),
     ];
@@ -209,7 +205,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   ];
 
   Widget _buildBlock(HomeBlock block) => switch (block) {
-    HomeBlock.shortcuts => _buildShortcuts(),
+    HomeBlock.shortcuts => QuickShortcutsSection(controller: widget.controller),
     HomeBlock.accounts => _buildAccounts(),
     HomeBlock.envelopes => EnvelopesSection(controller: widget.controller),
     HomeBlock.recent => _buildRecent(),
@@ -256,32 +252,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ],
   );
 
-  Widget _buildShortcuts() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      PhraseField(controller: widget.controller),
-      const SizedBox(height: 20),
-      QuickShortcutsSection(controller: widget.controller),
-    ],
-  );
-
   Widget _buildAccounts() {
     final controller = widget.controller;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildTitle(tr('Счета'), tr('Запись из банка'), () {
-          Navigator.of(context).push(
-            CupertinoPageRoute(builder: (_) => MBankSyncScreen(controller: controller)),
-          );
-        }),
-        const SizedBox(height: 8),
+        _buildTitle(tr('Счета')),
+        const SizedBox(height: 10),
         AccountCarousel(controller: controller),
       ],
     );
   }
 
-  Widget _buildTitle(String title, String action, VoidCallback onPressed) => Row(
+  Widget _buildTitle(String title, [String? action, VoidCallback? onPressed]) => Row(
     children: [
       Expanded(
         child: Text(
@@ -295,12 +278,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ),
-      TextButton(
+      if (action != null) TextButton(
         onPressed: () {
           HapticFeedback.selectionClick();
-          onPressed();
+          onPressed?.call();
         },
-        style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 8)),
+        style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 8), alignment: Alignment.centerRight),
         child: Text(action),
       ),
     ],
@@ -315,7 +298,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildTitle(tr('Последние операции'), tr('Все операции'), widget.onSeeAllTransactions),
+          _buildTitle(tr('Последние операции'), tr('Все'), widget.onSeeAllTransactions),
           if (recentTransactions.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),

@@ -12,45 +12,6 @@ import '../utils/formatters.dart';
 import 'surface_list.dart';
 import '../l10n/tr.dart';
 
-/// Looks like a field on the home screen and opens [PhraseSheet].
-class PhraseField extends StatelessWidget {
-  final FinanceController controller;
-
-  const PhraseField({super.key, required this.controller});
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    child: Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          HapticFeedback.lightImpact();
-          PhraseSheet.show(context, controller);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  tr('Напишите: такси 200'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
-                ),
-              ),
-              Icon(Icons.edit_note_rounded, size: 24, color: AppColors.accentText),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// Writes down what is told in words. What was understood is shown at once.
 class PhraseSheet extends StatelessWidget {
   final FinanceController controller;

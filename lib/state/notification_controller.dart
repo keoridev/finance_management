@@ -33,7 +33,6 @@ class NotificationController extends ChangeNotifier {
   AppNotification? _activeBannerNotification;
   Timer? _dismissTimer;
   Timer? _hourlyTimer;
-  Timer? _initialEntranceTimer;
   final List<AppNotification> _history = [];
   static int _zenIndex = 0;
 
@@ -168,10 +167,8 @@ class NotificationController extends ChangeNotifier {
   }
 
   void _startSchedules() {
-    _initialEntranceTimer?.cancel();
     _hourlyTimer?.cancel();
 
-    _initialEntranceTimer = Timer(const Duration(seconds: 3), _showTip);
     _hourlyTimer = Timer.periodic(const Duration(minutes: 25), (_) {
       if (_hourlyReminderEnabled) _showTip();
     });
@@ -456,7 +453,6 @@ class NotificationController extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     AppearanceSettings.instance.removeListener(_languageChanged);
-    _initialEntranceTimer?.cancel();
     _dismissTimer?.cancel();
     _hourlyTimer?.cancel();
     super.dispose();

@@ -295,8 +295,12 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       isIncome: _type == TransactionType.income,
       isTransfer: _isTransfer,
       category: category,
+      onUndo: () => _undo(_controller, id),
     );
   }
+
+  /// The sheet is already closed by then.
+  static void _undo(FinanceController controller, String id) => controller.deleteTransaction(id);
 
   @override
   Widget build(BuildContext context) {

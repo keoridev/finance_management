@@ -1572,8 +1572,11 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void executeQuickShortcut(QuickPaymentShortcut shortcut) {
+  /// Returns the id, to undo it.
+  String executeQuickShortcut(QuickPaymentShortcut shortcut) {
+    final id = newTransactionId();
     addTransaction(
+      id: id,
       title: shortcut.title,
       amount: shortcut.amount,
       date: DateTime.now(),
@@ -1582,6 +1585,7 @@ class FinanceController extends ChangeNotifier {
       accountId: shortcut.accountId,
       note: tr('Быстрый 1-тап платеж'),
     );
+    return id;
   }
 
   // Recurring Payments Actions

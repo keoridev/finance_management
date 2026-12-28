@@ -77,20 +77,20 @@ class EmptyStateView extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                   decoration: BoxDecoration(
-                    color: AppColors.textPrimary,
+                    color: AppColors.primary,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.add_rounded, size: 16, color: Colors.black),
+                      const Icon(Icons.add_rounded, size: 16, color: AppColors.onHoney),
                       const SizedBox(width: 6),
                       Text(
                         actionLabel!,
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Colors.black,
+                          color: AppColors.onHoney,
                         ),
                       ),
                     ],

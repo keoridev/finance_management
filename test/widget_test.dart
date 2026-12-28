@@ -518,13 +518,17 @@ void main() {
       'arc_capybara_widget_enabled': false,
     });
     final silent = NotificationController();
-    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(minutes: 25, seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     expect(silent.activeBannerNotification, isNull);
     silent.dispose();
 
     SharedPreferences.setMockInitialValues({});
     final talking = NotificationController();
-    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 10));
+    expect(talking.activeBannerNotification, isNull, reason: 'nothing covers the balance at the start');
+    await tester.pump(const Duration(minutes: 24, seconds: 51));
+    await tester.pump(const Duration(seconds: 1));
     expect(talking.activeBannerNotification, isNotNull);
     talking.dispose();
     await tester.pump(const Duration(seconds: 30));

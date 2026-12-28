@@ -2,6 +2,7 @@ import 'package:finance_management/models/transaction_type.dart';
 import 'package:finance_management/state/finance_controller.dart';
 import 'package:finance_management/widgets/add_transaction_modal.dart';
 import 'package:finance_management/widgets/amount_pad.dart';
+import 'package:finance_management/widgets/quick_shortcuts_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -104,6 +105,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Записать расход').hitTestable(), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a frequent payment is recorded by one tap and can be undone', (tester) async {
+    controller.addTransaction(
+      title: 'Маршрутка',
+      amount: 25,
+      date: DateTime.now(),
+      type: TransactionType.expense,
+      categoryId: 'cat_transport',
+      accountId: controller.accounts.first.id,
+    );
+    int rides() => controller.transactions.where((t) => t.title == 'Маршрутка').length;
+    final balance = controller.accounts.first.balance;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: QuickShortcutsSection(controller: controller))));
+    await tester.tap(find.text('Маршрутка').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect((rides(), controller.accounts.first.balance), (2, balance - 25));
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect((rides(), controller.accounts.first.balance), (1, balance));
+    expect(find.text('Отменить'), findsNothing);
     await close(tester);
   });
 }

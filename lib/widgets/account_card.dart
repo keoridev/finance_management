@@ -16,6 +16,9 @@ class AccountCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
 
+  /// Two of them stand side by side on the main screen.
+  final bool isSmall;
+
   /// A photo that is picked but not saved yet.
   final String? photoPath;
 
@@ -26,6 +29,7 @@ class AccountCard extends StatelessWidget {
     this.isDimmed = false,
     this.onTap,
     this.onEdit,
+    this.isSmall = false,
     this.photoPath,
   });
 
@@ -69,7 +73,9 @@ class AccountCard extends StatelessWidget {
                 children: [
                   CardBackgroundView(background: account.background, color: color, photoPath: photo),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 8, 14),
+                    padding: isSmall
+                        ? const EdgeInsets.fromLTRB(14, 0, 2, 11)
+                        : const EdgeInsets.fromLTRB(20, 8, 8, 14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -85,7 +91,7 @@ class AccountCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: isSmall ? 15 : 18,
                                   fontWeight: FontWeight.w700,
                                   color: ink,
                                 ),
@@ -95,14 +101,14 @@ class AccountCard extends StatelessWidget {
                               IconButton(
                                 onPressed: onEdit,
                                 tooltip: tr('Изменить счёт {0}', [account.name]),
-                                icon: Icon(Icons.edit_outlined, size: 20, color: ink),
+                                icon: Icon(Icons.edit_outlined, size: isSmall ? 17 : 20, color: ink),
                               )
                             else
                               const SizedBox(height: 48),
                           ],
                         ),
                         const Spacer(),
-                        if (account.type == AccountType.card) ...[
+                        if (account.type == AccountType.card && !isSmall) ...[
                           Row(
                             children: [
                               const ExcludeSemantics(child: CustomPaint(size: Size(34, 25), painter: _ChipPainter())),
@@ -122,7 +128,7 @@ class AccountCard extends StatelessWidget {
                               currency: account.currency,
                               isDisplay: true,
                               style: TextStyle(
-                                fontSize: 28,
+                                fontSize: isSmall ? 21 : 28,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.6,
                                 color: ink,
@@ -139,7 +145,7 @@ class AccountCard extends StatelessWidget {
                           ].join('  '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14, letterSpacing: 0.6, color: ink),
+                          style: TextStyle(fontSize: isSmall ? 12 : 14, letterSpacing: isSmall ? 0.2 : 0.6, color: ink),
                         ),
                       ],
                     ),

@@ -4,17 +4,13 @@ import '../models/quick_payment_shortcut.dart';
 import '../state/finance_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
-import 'glass_container.dart';
+import 'amount_pad.dart';
+import 'phrase_sheet.dart';
 import 'transaction_success_overlay.dart';
 import '../l10n/tr.dart';
 
-/// Senior-engineered 1-tap quick payment shortcut section.
-/// Features:
-/// - Native tactile spring feedback on press (Haptic + Scale micro-animations)
-/// - Long-press quick management action sheet directly from dashboard
-/// - Refined frosted glass pills with custom category accents
-/// - Rich configuration modal with Kyrgyz everyday presets (Tulpar, Coffee, Bread, Taxi, Lunch)
-/// - Live shortcut preview and real-time account balance indicators
+/// One row for recording without the sheet: a phrase, then the frequent
+/// payments. A tap records at once, holding opens the settings of the payment.
 class QuickShortcutsSection extends StatelessWidget {
   final FinanceController controller;
 
@@ -32,7 +28,7 @@ class QuickShortcutsSection extends StatelessWidget {
 
   void _onShortcutTap(BuildContext context, QuickPaymentShortcut shortcut) {
     final account = controller.getAccountById(shortcut.accountId);
-    controller.executeQuickShortcut(shortcut);
+    final id = controller.executeQuickShortcut(shortcut);
     TransactionSuccessOverlay.show(
       context,
       title: shortcut.title,
@@ -40,6 +36,7 @@ class QuickShortcutsSection extends StatelessWidget {
       bankName: account?.bankName ?? tr('Счет'),
       isIncome: false,
       category: controller.getCategoryById(shortcut.categoryId),
+      onUndo: () => controller.deleteTransaction(id),
     );
   }
 
@@ -199,204 +196,96 @@ class QuickShortcutsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = controller.quickShortcuts;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                tr('Записать в один тап'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            TextButton(
-              style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 8)),
-              onPressed: () => _showConfigureModal(context),
-              child: Text(tr('Настроить')),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-
-        if (list.isEmpty)
-          _buildEmptyState(context)
-        else
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: list.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                if (index == list.length) {
-                  return _buildAddButton(context);
-                }
-
-                final item = list[index];
-                return _ShortcutPillButton(
-                  shortcut: item,
-                  onTap: () => _onShortcutTap(context, item),
-                  onLongPress: () => _showShortcutContextMenu(context, item),
-                );
+    return SizedBox(
+      height: 28 + MediaQuery.textScalerOf(context).scale(18),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: list.length + 2,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return _Chip(
+              icon: Icons.edit_note_rounded,
+              iconColor: AppColors.onHoney,
+              color: AppColors.primary,
+              label: tr('Фразой'),
+              onTap: () {
+                HapticFeedback.lightImpact();
+                PhraseSheet.show(context, controller);
               },
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context) {
-    return InkWell(
-      onTap: () => _showConfigureModal(context),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.add_task_rounded,
-                color: AppColors.accentText,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('Добавьте кнопки частых трат'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    tr('Тулпар (20 с), кофе (180 с) или такси'),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.accentText,
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAddButton(BuildContext context) {
-    return _InteractiveScaleButton(
-      onTap: () => _showConfigureModal(context),
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: AppColors.textPrimary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.18),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.add_rounded,
-                size: 14,
-                color: AppColors.accentText,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              tr('Добавить'),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary.withValues(alpha: 0.9),
-              ),
-            ),
-          ],
-        ),
+            );
+          }
+          if (index == list.length + 1) {
+            return _Chip(
+              icon: list.isEmpty ? Icons.add_rounded : Icons.tune_rounded,
+              label: list.isEmpty ? tr('Частая трата') : null,
+              hint: tr('Настроить'),
+              onTap: () => _showConfigureModal(context),
+            );
+          }
+          final item = list[index - 1];
+          return _Chip(
+            icon: item.icon,
+            iconColor: AppColors.ink(item.color),
+            label: tr(item.title),
+            sum: CurrencyFormatter.shown(item.amount),
+            onTap: () => _onShortcutTap(context, item),
+            onLongPress: () => _showShortcutContextMenu(context, item),
+          );
+        },
       ),
     );
   }
 }
 
-/// Spring-animated interactive shortcut pill with native haptics.
-class _ShortcutPillButton extends StatelessWidget {
-  final QuickPaymentShortcut shortcut;
-  final VoidCallback onTap;
-  final VoidCallback onLongPress;
+class _Chip extends StatelessWidget {
+  final IconData icon;
+  final Color? iconColor;
+  final Color? color;
+  final String? label;
+  final String? sum;
 
-  const _ShortcutPillButton({
-    required this.shortcut,
+  /// What the button does, when the icon is alone.
+  final String? hint;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  const _Chip({
+    required this.icon,
+    this.iconColor,
+    this.color,
+    this.label,
+    this.sum,
+    this.hint,
     required this.onTap,
-    required this.onLongPress,
+    this.onLongPress,
   });
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: _InteractiveScaleButton(
+    final ink = color == null ? AppColors.textPrimary : AppColors.onHoney;
+    return Semantics(
+      button: true,
+      label: label == null ? hint : null,
+      child: PressArea(
+        color: color ?? AppColors.surface,
         onTap: onTap,
         onLongPress: onLongPress,
-        child: GlassContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(shortcut.icon, color: AppColors.ink(shortcut.color), size: 18),
-              const SizedBox(width: 8),
-              Text(
-                tr(shortcut.title),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                CurrencyFormatter.shown(shortcut.amount),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
+              Icon(icon, size: 20, color: iconColor ?? AppColors.textSecondary),
+              if (label != null) ...[
+                const SizedBox(width: 8),
+                Text(label!, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: ink)),
+              ],
+              if (sum != null) ...[
+                const SizedBox(width: 8),
+                Text(sum!, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink)),
+              ],
             ],
           ),
         ),
@@ -405,57 +294,6 @@ class _ShortcutPillButton extends StatelessWidget {
   }
 }
 
-/// Micro-interactive spring scale container for native button feel
-class _InteractiveScaleButton extends StatefulWidget {
-  final Widget child;
-  final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-
-  const _InteractiveScaleButton({
-    required this.child,
-    required this.onTap,
-    this.onLongPress,
-  });
-
-  @override
-  State<_InteractiveScaleButton> createState() =>
-      _InteractiveScaleButtonState();
-}
-
-class _InteractiveScaleButtonState extends State<_InteractiveScaleButton> {
-  bool _isPressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) {
-        setState(() => _isPressed = true);
-        HapticFeedback.lightImpact();
-      },
-      onTapUp: (_) async {
-        setState(() => _isPressed = false);
-        // Micro-delay so spring release begins cleanly before controller executes
-        await Future.delayed(const Duration(milliseconds: 60));
-        if (mounted) {
-          widget.onTap();
-        }
-      },
-      onTapCancel: () {
-        if (mounted) setState(() => _isPressed = false);
-      },
-      onLongPress: widget.onLongPress,
-      child: AnimatedScale(
-        scale: _isPressed ? 0.92 : 1.0,
-        duration: const Duration(milliseconds: 130),
-        curve: Curves.easeOutBack,
-        child: widget.child,
-      ),
-    );
-  }
-}
-
-/// Rich Configuration & Preset Modal Sheet
 class _ConfigureShortcutsModal extends StatefulWidget {
   final FinanceController controller;
 
@@ -1098,7 +936,7 @@ class _ConfigureShortcutsModalState extends State<_ConfigureShortcutsModal> {
             const SizedBox(height: 22),
 
             // Submit Button
-            _InteractiveScaleButton(
+            PressArea(
               onTap: _addShortcut,
               child: Container(
                 height: 50,
