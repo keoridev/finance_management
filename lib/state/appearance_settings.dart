@@ -60,6 +60,7 @@ class AppearanceSettings extends ChangeNotifier {
   static const patternKey = 'arc_pattern';
   static const liveSceneKey = 'arc_live_scene';
   static const headerKey = 'arc_home_header';
+  static const swipeKey = 'arc_swipe_question';
   static const softKey = 'arc_soft_colors';
   static const tintedKey = 'arc_tinted_ground';
   static const blackKey = 'arc_black_ground';
@@ -172,6 +173,15 @@ class AppearanceSettings extends ChangeNotifier {
 
   Scenery _scene = Scenery.mountains;
   bool _isSceneLive = true;
+  bool _asksOnSwipe = true;
+
+  /// Whether a swipe over an operation asks before it archives or repeats it.
+  bool get asksOnSwipe => _asksOnSwipe;
+
+  void setAsksOnSwipe(bool value) {
+    _asksOnSwipe = value;
+    _changed();
+  }
 
   /// Whether the land in the profile follows the clock and moves.
   bool get isSceneLive => _isSceneLive;
@@ -287,6 +297,7 @@ class AppearanceSettings extends ChangeNotifier {
     if (!prefs.containsKey(_languageKey)) await prefs.setString(_languageKey, _language.name);
     _scene = Scenery.values.asNameMap()[prefs.getString(_sceneKey)] ?? Scenery.mountains;
     _isSceneLive = prefs.getBool(liveSceneKey) ?? true;
+    _asksOnSwipe = prefs.getBool(swipeKey) ?? true;
     _pattern = FeltPattern.values.asNameMap()[prefs.getString(patternKey)] ?? FeltPattern.horns;
     _header = HomeHeader.values.asNameMap()[prefs.getString(headerKey)] ?? HomeHeader.color;
     _isVivid = !(prefs.getBool(softKey) ?? false);
@@ -417,6 +428,7 @@ class AppearanceSettings extends ChangeNotifier {
     await prefs.setString(_languageKey, _language.name);
     await prefs.setString(_sceneKey, _scene.name);
     await prefs.setBool(liveSceneKey, _isSceneLive);
+    await prefs.setBool(swipeKey, _asksOnSwipe);
     await prefs.setString(patternKey, _pattern.name);
     await prefs.setString(headerKey, _header.name);
     await prefs.setBool(softKey, !_isVivid);

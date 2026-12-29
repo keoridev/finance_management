@@ -402,6 +402,14 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               onTap: () => IslandScreen.open(context),
             ),
           _Item(
+            icon: Icons.swipe_rounded,
+            title: tr('Спрашивать при свайпе'),
+            subtitle: tr('Перед тем как удалить операцию свайпом влево или повторить свайпом вправо'),
+            words: 'подтверждение смахнуть удалить повторить ырастоо',
+            value: AppearanceSettings.instance.asksOnSwipe,
+            onChanged: AppearanceSettings.instance.setAsksOnSwipe,
+          ),
+          _Item(
             icon: Icons.tune_rounded,
             title: tr('Паузы и кнопка поверх банка'),
             subtitle: tr('Пауза перед переводом и в соцсетях, прожарка трат'),

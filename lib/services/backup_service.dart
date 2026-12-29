@@ -74,6 +74,7 @@ class BackupService extends ChangeNotifier {
     'arc_person_name',
     AppearanceSettings.patternKey,
     AppearanceSettings.liveSceneKey,
+    AppearanceSettings.swipeKey,
     AppearanceSettings.headerKey,
     AppearanceSettings.softKey,
     AppearanceSettings.tintedKey,

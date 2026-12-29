@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import 'receipt_detail_modal.dart';
 import 'split_bill_sheet.dart';
+import 'swipe_question.dart';
 import '../l10n/tr.dart';
 
 class TransactionTile extends StatelessWidget {
@@ -101,12 +102,13 @@ class TransactionTile extends StatelessWidget {
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
           // Swipe right: Quick repeat / duplicate
+          if (!await SwipeQuestion.ask(context, transaction, isDelete: false) || !context.mounted) return false;
           HapticFeedback.heavyImpact();
           onDuplicate?.call();
           return false; // Snap back smoothly after trigger
         } else if (direction == DismissDirection.endToStart) {
           // Swipe left: Delete
-          if (!canDelete) return false;
+          if (!canDelete || !await SwipeQuestion.ask(context, transaction, isDelete: true)) return false;
           HapticFeedback.mediumImpact();
           return true; // Allow dismiss animation
         }
