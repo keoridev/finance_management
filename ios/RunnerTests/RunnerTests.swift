@@ -159,12 +159,23 @@ final class BankTextTests: XCTestCase {
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.dateFormat = "yyyy-MM-dd"
     let today = formatter.string(from: Date())
-    UserDefaults.standard.set(
-      """
+    let key = "flutter.arc_money_left"
+    let left = """
       {"day":"\(today)","free":1000,"until":"\(today)","isToSalary":true,"spentToday":0,
       "limits":{},"seen":{},"planned":{},"aside":[]}
-      """, forKey: "flutter.arc_money_left")
-    defer { UserDefaults.standard.removeObject(forKey: "flutter.arc_money_left") }
+      """
+    defer { UserDefaults.standard.removeObject(forKey: key) }
+    // The tests run inside the app, which writes down what is left by itself
+    // when it has started: then the question is asked again.
+    func ask(_ payment: [String: Any]) async -> String? {
+      var answer: String?
+      for _ in 0..<3 {
+        UserDefaults.standard.set(left, forKey: key)
+        answer = await PhraseReader.category(payment)
+        if UserDefaults.standard.string(forKey: key) == left { break }
+      }
+      return answer
+    }
     func pay(_ id: String, _ merchant: String, _ amount: Double) -> [String: Any] {
       [
         "id": id, "eventId": id, "source": "iphone", "amount": amount, "currency": "KGS", "isIncome": false,
@@ -173,7 +184,7 @@ final class BankTextTests: XCTestCase {
     }
     let friend = pay("1", "Айбек Б.", 200)
     PendingRecords.addPayment(friend)
-    let heard = await PhraseReader.category(friend)
+    let heard = await ask(friend)
     var told = PaymentTold(id: "1", amount: "-200 сом", title: "Айбек Б.", bank: nil, isIncome: false)
     told.understand(try XCTUnwrap(heard), mayAsk: false)
     XCTAssertEqual(told.state().detail, "Сегодня можно ещё 800\u{00A0}сом")
@@ -199,7 +210,7 @@ final class BankTextTests: XCTestCase {
     let again = try JSONDecoder().decode(PaymentTold.self, from: JSONEncoder().encode(told))
     XCTAssertEqual(again, told)
 
-    let cafe = await PhraseReader.category(pay("2", "Кафе Фаиза", 300))
+    let cafe = await ask(pay("2", "Кафе Фаиза", 300))
     var bill = PaymentTold(id: "2", amount: "-300 сом", title: "", bank: nil, isIncome: false)
     bill.understand(try XCTUnwrap(cafe), mayAsk: true)
     XCTAssertEqual(bill.state().detail, "Кафе и еда. Сегодня можно ещё 500\u{00A0}сом")
