@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
 import '../models/daily_allowance.dart';
+import '../models/money_left.dart';
 import '../models/envelope.dart';
 import '../models/money_forecast.dart';
 import '../models/debt.dart';
@@ -27,6 +28,8 @@ import '../models/workout_penalty.dart';
 import '../services/attachment_service.dart';
 import '../services/mbank_parser_service.dart';
 import '../services/merchant_memory_service.dart';
+import '../services/quick_book.dart';
+import '../widgets/split_bill_sheet.dart';
 import '../services/phrase_parser.dart';
 import '../services/smart_categories.dart';
 import '../services/nbkr_rates_service.dart';
@@ -329,6 +332,50 @@ class FinanceController extends ChangeNotifier {
 
   /// For the widget on the home screen, which knows nothing of the selection.
   DailyAllowance get widgetAllowance => _allowanceOf(null);
+
+  /// What the island says after a payment while the app is closed.
+  MoneyLeft get moneyLeft {
+    final now = DateTime.now();
+    final allowance = widgetAllowance;
+    final planned = {
+      for (final p in _recurringPayments)
+        if (p.isActive) p.title: p.amount,
+    };
+    final aside = {
+      for (final e in envelopeStates)
+        if (Envelope.isSetAside(e.id)) ...Envelope.categoriesOf(e.id),
+    };
+    final spendable = {
+      for (final a in _accounts)
+        if (a.type == AccountType.card || a.type == AccountType.cash) a.id,
+    };
+    final spent = {for (final b in _budgets) b.categoryId: 0.0};
+    final seen = <String, String>{};
+    final left = MoneyLeft(
+      day: now, free: allowance.free, until: allowance.until, isToSalary: allowance.isToSalary,
+      planned: planned, aside: aside,
+    );
+    var today = 0.0;
+    final recently = now.subtract(const Duration(days: 3));
+    for (final t in _transactions) {
+      if (t.id.startsWith('bank_') && t.date.isAfter(recently)) seen[t.id] = t.categoryId;
+      if (t.type != TransactionType.expense || t.date.year != now.year || t.date.month != now.month) continue;
+      if (spent.containsKey(t.categoryId)) spent[t.categoryId] = spent[t.categoryId]! + t.amount;
+      if (t.date.day != now.day || !spendable.contains(t.accountId) || aside.contains(t.categoryId)) continue;
+      if (!left.isPlanned(t.title, t.amount, SubscriptionFinder.isSame)) today += t.amount;
+    }
+    for (final t in _archivedTransactions) {
+      if (t.id.startsWith('bank_') && t.date.isAfter(recently)) seen[t.id] = '';
+    }
+    return MoneyLeft(
+      day: now, free: left.free, until: left.until, isToSalary: left.isToSalary,
+      spentToday: today, planned: planned, aside: aside, seen: seen,
+      limits: {
+        for (final b in _budgets)
+          if (b.monthlyLimit > 0) b.categoryId: (limit: b.monthlyLimit, spent: spent[b.categoryId]!),
+      },
+    );
+  }
 
   DailyAllowance _allowanceOf(String? id) {
     final spendable = {
@@ -2198,6 +2245,7 @@ class FinanceController extends ChangeNotifier {
       spentToday: todayExpense,
       quickButtons: quickButtonsForWidget,
       allowance: widgetAllowance,
+      left: moneyLeft,
     );
   }
 
@@ -2253,6 +2301,7 @@ class FinanceController extends ChangeNotifier {
       spentToday: todayExpense,
       quickButtons: quickButtonsForWidget,
       allowance: widgetAllowance,
+      left: moneyLeft,
     );
   }
 
@@ -2291,11 +2340,18 @@ class FinanceController extends ChangeNotifier {
     if (event['source'] == 'phrase') return _importPhrase(event);
     if (event['source'] == 'undo') {
       final id = _bankTxId('${event['target']}');
-      if (_transactions.any((t) => t.id == id)) deleteTransaction(id);
+      if (_transactions.any((t) => t.id == id)) {
+        _dropDebtsOf(id);
+        deleteTransaction(id);
+      }
       return const BankEventResult(BankEventOutcome.ignored);
     }
     if (event['source'] == 'category') {
       _takeChosenCategory(event);
+      return const BankEventResult(BankEventOutcome.ignored);
+    }
+    if (event['source'] == 'debt') {
+      _takeDebt(event);
       return const BankEventResult(BankEventOutcome.ignored);
     }
     var parsed = MBankParserService.fromEvent(event);
@@ -2368,6 +2424,8 @@ class FinanceController extends ChangeNotifier {
       eventId: eventId,
       bankName: bank?.name,
       cardDigits: digits,
+      // There the same payment may come twice, with different ids.
+      isToldTwice: event['source'] == 'iphone',
     );
     final recorded = !added || eventId == null
         ? null
@@ -2382,11 +2440,64 @@ class FinanceController extends ChangeNotifier {
   /// The category was chosen in the island or in the notification. A payment
   /// that has become a transfer meanwhile stays one.
   void _takeChosenCategory(Map<String, dynamic> event) {
-    final id = _bankTxId('${event['target']}');
+    final tx = _targetOf(event);
     final category = getCategoryById('${event['categoryId']}');
-    final tx = _transactions.where((t) => t.id == id).firstOrNull;
     if (tx == null || category == null || tx.type != category.type) return;
-    updateTransactionCategory(id, category.id);
+    updateTransactionCategory(tx.id, category.id);
+  }
+
+  /// The operation a choice in the island is about.
+  Transaction? _targetOf(Map<String, dynamic> event) {
+    final id = _bankTxId('${event['target']}');
+    final known = _sameAs[id] ?? id;
+    return _transactions.where((t) => t.id == known).firstOrNull;
+  }
+
+  /// Payments that were told twice, by Apple Pay and by an SMS: the second to
+  /// the first.
+  final Map<String, String> _sameAs = {};
+
+  /// «Это долг» or «На троих», pressed in the island or in the notification.
+  /// With `isUndone` it is taken back.
+  void _takeDebt(Map<String, dynamic> event) {
+    final tx = _targetOf(event);
+    if (tx == null || tx.type != TransactionType.expense) return;
+    // Another answer takes the place of the first one.
+    _dropDebtsOf(tx.id);
+    if (event['isUndone'] == true) return;
+    final people = (event['people'] as num?)?.toInt() ?? 0;
+    if (people > 1) {
+      splitWithFriends(
+        tx,
+        [for (var i = 1; i < people; i++) tr('Друг {0}', [i])],
+        SplitBillSheet.partOf(tx.amount, people),
+      );
+      return;
+    }
+    debts.add(
+      person: QuickBook.borrowerOf(tx.title, tx.date),
+      amount: tx.amount,
+      isMine: false,
+      due: DebtBook.endOfMonth(tx.date),
+      date: tx.date,
+      transactionId: tx.id,
+    );
+  }
+
+  /// Only those nobody has given anything back of.
+  void _dropDebtsOf(String id) {
+    for (final debt in debts.all.where((d) => d.transactionId == id && d.payments.isEmpty).toList()) {
+      debts.remove(debt.id);
+    }
+  }
+
+  /// Writes down that every one of [names] owes a [part] of [tx].
+  void splitWithFriends(Transaction tx, List<String> names, double part) {
+    for (final name in names) {
+      debts.add(
+        person: name, amount: part, isMine: false, note: tx.title, date: tx.date, transactionId: tx.id,
+      );
+    }
   }
 
   static const String _joinedKey = 'arc_joined_bank_events';
@@ -2609,21 +2720,21 @@ class FinanceController extends ChangeNotifier {
 
   /// Fallback for events without an id: the same amount at the same merchant
   /// within 15 minutes. Different merchants are different purchases.
-  bool _hasSimilarRecentTransaction(
+  Transaction? _similarRecentTransaction(
     String title,
     double amount,
     TransactionType type,
     DateTime date,
   ) {
     final words = _titleWords(title);
-    return _transactions.any((tx) {
+    return _transactions.where((tx) {
       if (tx.type != type || (tx.amount - amount).abs() >= 0.01) return false;
       if (date.difference(tx.date).abs() > const Duration(minutes: 15)) {
         return false;
       }
       return tx.title.toLowerCase().trim() == title.toLowerCase().trim() ||
           _titleWords(tx.title).intersection(words).isNotEmpty;
-    });
+    }).firstOrNull;
   }
 
   /// Records a bank transaction. Returns false when nothing new was recorded.
@@ -2639,6 +2750,7 @@ class FinanceController extends ChangeNotifier {
     String? eventId,
     String? bankName = 'MBank',
     String? cardDigits,
+    bool isToldTwice = false,
   }) {
     final bank = Bank.of(bankName);
     if (isBalanceOnly || amount <= 0) {
@@ -2647,12 +2759,13 @@ class FinanceController extends ChangeNotifier {
     }
 
     final txDate = date ?? DateTime.now();
-    final isDuplicate = eventId != null
-        ? _isBankEventRecorded(eventId)
-        : _hasSimilarRecentTransaction(title, amount, type, txDate);
-    if (isDuplicate) {
+    final similar = eventId == null || isToldTwice
+        ? _similarRecentTransaction(title, amount, type, txDate)
+        : null;
+    if (similar != null || eventId != null && _isBankEventRecorded(eventId)) {
       debugPrint('[FinanceController] Ignored duplicate bank transaction');
-      if (eventId == null) {
+      if (similar != null) {
+        if (eventId != null) _sameAs[_bankTxId(eventId)] = similar.id;
         _setBalance(_findBankAccount(bank, cardDigits, isPayment: true), balanceAfter);
       }
       return false;

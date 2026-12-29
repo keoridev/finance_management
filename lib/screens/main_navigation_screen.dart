@@ -183,18 +183,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       },
     );
 
-    if (widget.controller.isStorageLoaded) {
-      WidgetLaunchService.syncBalanceToWidget(
-        widget.controller.totalBalance,
-        streak: widget.controller.noSpendStreak,
-        isWinterChecked: widget.controller.isWinterCheckedToday,
-        lastWinterCheckIn: widget.controller.lastWinterCheckInDate,
-        accountName: widget.controller.activeAccountLabel,
-        todaySpent: widget.controller.todaySpentLabel,
-        quickButtons: widget.controller.quickButtonsForWidget,
-        allowance: widget.controller.widgetAllowance,
-      );
-    }
+    widget.controller.syncWidgets();
 
     _wasStorageLoaded = widget.controller.isStorageLoaded;
     widget.controller.addListener(_onControllerChanged);

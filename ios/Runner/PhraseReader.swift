@@ -32,6 +32,27 @@ enum PhraseReader {
     }
   }
 
+  /// What to say and to offer about a payment, as JSON. Nil when there is
+  /// nothing to say.
+  static func category(_ event: [String: Any]) async -> String? {
+    var asked = event
+    // What the app has not taken yet: the day is counted with it.
+    asked["queue"] = PendingRecords.payments
+    guard let data = try? JSONSerialization.data(withJSONObject: asked),
+      let raw = String(data: data, encoding: .utf8), await start(), let channel
+    else { return nil }
+    return await withCheckedContinuation { done in
+      channel.invokeMethod("category", arguments: raw) { done.resume(returning: $0 as? String) }
+    }
+  }
+
+  static func learn(_ shop: String, _ category: String) async {
+    guard await start(), let channel else { return }
+    await withCheckedContinuation { done in
+      channel.invokeMethod("learn", arguments: ["shop": shop, "category": category]) { _ in done.resume() }
+    }
+  }
+
   private static func start() async -> Bool {
     if isReady { return true }
     if engine == nil {

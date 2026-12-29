@@ -400,6 +400,15 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               subtitle: tr('Показывает оплату вокруг камеры и спрашивает категорию'),
               words: 'dynamic island динамический остров камера вырез шторка категория аралча',
               onTap: () => IslandScreen.open(context),
+            )
+          else
+            _Item(
+              icon: Icons.help_outline_rounded,
+              title: tr('Спрашивать категорию'),
+              subtitle: tr('Если не ясно, на что ушли деньги, выберите в Dynamic Island или на заблокированном экране'),
+              words: 'dynamic island динамический остров долг разделить счёт аралча',
+              value: AppearanceSettings.instance.asksCategory,
+              onChanged: AppearanceSettings.instance.setAsksCategory,
             ),
           _Item(
             icon: Icons.swipe_rounded,

@@ -151,6 +151,97 @@ final class BankTextTests: XCTestCase {
     XCTAssertEqual(empty?.events.count, 0)
   }
 
+  /// Asked of the same Dart code as on Android, answered in the island.
+  @available(iOS 17.0, *)
+  func testAPaymentIsAnsweredInTheIsland() async throws {
+    PendingRecords.clearPayments()
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "yyyy-MM-dd"
+    let today = formatter.string(from: Date())
+    UserDefaults.standard.set(
+      """
+      {"day":"\(today)","free":1000,"until":"\(today)","isToSalary":true,"spentToday":0,
+      "limits":{},"seen":{},"planned":{},"aside":[]}
+      """, forKey: "flutter.arc_money_left")
+    defer { UserDefaults.standard.removeObject(forKey: "flutter.arc_money_left") }
+    func pay(_ id: String, _ merchant: String, _ amount: Double) -> [String: Any] {
+      [
+        "id": id, "eventId": id, "source": "iphone", "amount": amount, "currency": "KGS", "isIncome": false,
+        "body": merchant, "merchant": merchant, "timestamp": Int(Date().timeIntervalSince1970 * 1000),
+      ]
+    }
+    let friend = pay("1", "Айбек Б.", 200)
+    PendingRecords.addPayment(friend)
+    let heard = await PhraseReader.category(friend)
+    var told = PaymentTold(id: "1", amount: "-200 сом", title: "Айбек Б.", bank: nil, isIncome: false)
+    told.understand(try XCTUnwrap(heard), mayAsk: false)
+    XCTAssertEqual(told.state().detail, "Сегодня можно ещё 800\u{00A0}сом")
+    XCTAssertEqual(told.state().buttons, [])
+    told.understand(try XCTUnwrap(heard), mayAsk: true)
+    XCTAssertEqual(told.state().mark, .question)
+    XCTAssertEqual(told.state().buttons.map(\.id).first, "debt")
+    XCTAssertEqual(told.state().buttons.map(\.id).last, PaymentTold.more)
+
+    let lent = told.press("debt")
+    XCTAssertEqual(lent?["target"] as? String, "1")
+    XCTAssertEqual(lent?["people"] as? Int, 0)
+    XCTAssertEqual(told.state().title, "Айбек Б. вернёт 200\u{00A0}сом")
+    XCTAssertEqual(told.press(PaymentTold.takeBack)?["isUndone"] as? Bool, true)
+    var seen = Set<String>()
+    for _ in 0..<6 {
+      seen.formUnion(told.state().buttons.map(\.id))
+      XCTAssertNil(told.press(PaymentTold.more))
+    }
+    XCTAssertTrue(seen.isSuperset(of: ["cat_groceries", "cat_transport", "cat_other_expense"]))
+    XCTAssertEqual(told.press("cat_transport")?["categoryId"] as? String, "cat_transport")
+    XCTAssertEqual(told.state().mark, .done)
+    let again = try JSONDecoder().decode(PaymentTold.self, from: JSONEncoder().encode(told))
+    XCTAssertEqual(again, told)
+
+    let cafe = await PhraseReader.category(pay("2", "Кафе Фаиза", 300))
+    var bill = PaymentTold(id: "2", amount: "-300 сом", title: "", bank: nil, isIncome: false)
+    bill.understand(try XCTUnwrap(cafe), mayAsk: true)
+    XCTAssertEqual(bill.state().detail, "Кафе и еда. Сегодня можно ещё 500\u{00A0}сом")
+    XCTAssertEqual(bill.state().buttons.map(\.id), [PaymentTold.change, PaymentTold.split])
+    XCTAssertNil(bill.press(PaymentTold.split))
+    XCTAssertEqual(bill.press("split3")?["people"] as? Int, 3)
+    PendingRecords.clearPayments()
+
+    try await MainActor.run {
+      try self.drawIsland("island-asked", told: heard, title: "Айбек Б.", amount: "-200 сом", press: [])
+      try self.drawIsland("island-lent", told: heard, title: "Айбек Б.", amount: "-200 сом", press: ["debt"])
+      try self.drawIsland("island-cafe", told: cafe, title: "Кафе Фаиза", amount: "-300 сом", press: [])
+      try self.drawIsland(
+        "island-split", told: cafe, title: "Кафе Фаиза", amount: "-300 сом", press: [PaymentTold.split])
+    }
+  }
+
+  /// As high as the system lets it be on the lock screen.
+  @available(iOS 17.0, *)
+  @MainActor
+  private func drawIsland(_ name: String, told json: String?, title: String, amount: String, press: [String]) throws {
+    try registerFont()
+    var told = PaymentTold(id: "1", amount: amount, title: title, bank: nil, isIncome: false)
+    told.understand(try XCTUnwrap(json), mayAsk: true)
+    press.forEach { _ = told.press($0) }
+    let view = PaymentCard(state: told.state()).padding(12).foregroundStyle(.white).frame(width: 360)
+    let renderer = ImageRenderer(content: view.background(.black).environment(\.colorScheme, .dark))
+    renderer.scale = 2
+    let picture = try XCTUnwrap(renderer.uiImage)
+    XCTAssertLessThanOrEqual(picture.size.height, 160, name)
+    let folder = URL(fileURLWithPath: "/tmp/arc-widgets")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try XCTUnwrap(picture.pngData()).write(to: folder.appendingPathComponent("\(name).png"))
+  }
+
+  private func registerFont() throws {
+    let fonts = try FileManager.default.subpathsOfDirectory(atPath: Bundle.main.bundlePath)
+    let font = try XCTUnwrap(fonts.first { $0.hasSuffix("GolosText.ttf") && !$0.contains("PlugIns") })
+    CTFontManagerRegisterFontsForURL(
+      Bundle.main.bundleURL.appendingPathComponent(font) as CFURL, .process, nil)
+  }
+
   func testTheSumForADayIsCountedFromTheDate() {
     var data = WidgetData()
     let today = Date()
@@ -192,10 +283,7 @@ final class BankTextTests: XCTestCase {
   @MainActor
   func testWidgetsAreDrawn() throws {
     guard #available(iOS 17.0, *) else { return }
-    let fonts = try FileManager.default.subpathsOfDirectory(atPath: Bundle.main.bundlePath)
-    let font = try XCTUnwrap(fonts.first { $0.hasSuffix("GolosText.ttf") && !$0.contains("PlugIns") })
-    CTFontManagerRegisterFontsForURL(
-      Bundle.main.bundleURL.appendingPathComponent(font) as CFURL, .process, nil)
+    try registerFont()
     XCTAssertFalse(UIFont.fontNames(forFamilyName: "Golos Text").isEmpty)
 
     let folder = URL(fileURLWithPath: "/tmp/arc-widgets")

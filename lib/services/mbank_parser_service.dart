@@ -339,6 +339,14 @@ class MBankParserService {
     );
   }
 
+  /// Whether money went to a person and not to a shop.
+  static bool isToPerson(ParsedMBankNotification payment) =>
+      payment.type == TransactionType.expense &&
+      (_person.hasMatch(payment.title) || _transfer.hasMatch('${payment.title} ${payment.rawText}'.toLowerCase()));
+
+  /// The bank named nobody.
+  static const Set<String> nameless = {'Входящий перевод', 'Исходящий перевод', 'Поступление', 'Платёж'};
+
   /// «Айбек Б.»
   static final RegExp _person = RegExp(r'^[А-ЯЁA-Z][а-яёa-z]+(?: [А-ЯЁA-Z][а-яёa-z]+)? [А-ЯЁA-Z]\.?$');
 

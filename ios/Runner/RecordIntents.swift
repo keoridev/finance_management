@@ -152,7 +152,8 @@ enum Recorder {
     if reading.kind == .payment, let sum {
       let id = UUID().uuidString
       var payment: [String: Any] = [
-        "id": id, "source": "iphone", "amount": sum.amount, "currency": sum.currency,
+        // By it the app finds the payment when a category is chosen.
+        "id": id, "eventId": id, "source": "iphone", "amount": sum.amount, "currency": sum.currency,
         "isIncome": reading.isIncome, "body": reading.text,
         "timestamp": Int(Date().timeIntervalSince1970 * 1000),
       ]
@@ -160,13 +161,12 @@ enum Recorder {
       payment["bank"] = bank
       payment["cardDigits"] = reading.digits
       PendingRecords.addPayment(payment)
-      await show(
-        .init(
-          mark: .done, amount: (reading.isIncome ? "+" : "-") + format(sum),
-          title: reading.merchant ?? (reading.isIncome ? "Поступление" : "Платёж"),
-          detail: [reading.isIncome ? "Доход записан" : "Расход записан", bank]
-            .compactMap { $0 }.joined(separator: ", "),
-          paymentId: id))
+      await PaymentTalk.tell(
+        PaymentTold(
+          id: id, amount: (reading.isIncome ? "+" : "-") + format(sum),
+          title: reading.merchant ?? WidgetStore.load().say(reading.isIncome ? "Поступление" : "Платёж"),
+          bank: bank, isIncome: reading.isIncome),
+        payment)
       return
     }
 
@@ -210,30 +210,46 @@ enum Recorder {
   }
 
   private static func show(_ state: PaymentAttributes.ContentState, isBrief: Bool = false) async {
-    let headline = [state.amount, state.title].filter { !$0.isEmpty }.joined(separator: ", ")
-    guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+    guard let activity = await start(state, isBrief: isBrief) else { return }
+    let content = ActivityContent(state: state, staleDate: nil)
+    if isBrief { return await activity.end(content, dismissalPolicy: .after(.now + 120)) }
+    await open(activity, state)
+    // An ended activity leaves the island at once, so it stays for a while.
+    try? await Task.sleep(for: .seconds(8))
+    await activity.end(activity.content, dismissalPolicy: .after(.now + 120))
+  }
+
+  /// Nil when activities are switched off: then there is a notification.
+  static func start(
+    _ state: PaymentAttributes.ContentState, isBrief: Bool = false
+  ) async -> Activity<PaymentAttributes>? {
+    if ActivityAuthorizationInfo().areActivitiesEnabled {
+      for old in Activity<PaymentAttributes>.activities {
+        await old.end(nil, dismissalPolicy: .immediate)
+      }
+      if let activity = try? Activity.request(
+        attributes: PaymentAttributes(), content: ActivityContent(state: state, staleDate: nil))
+      {
+        return activity
+      }
+    } else if isBrief {
       // Siri says it herself.
-      if isBrief { return }
-      return await notify(headline, state.detail)
+      return nil
     }
-    for old in Activity<PaymentAttributes>.activities {
-      await old.end(nil, dismissalPolicy: .immediate)
-    }
-    do {
-      let content = ActivityContent(state: state, staleDate: nil)
-      let activity = try Activity.request(attributes: PaymentAttributes(), content: content)
-      if isBrief { return await activity.end(content, dismissalPolicy: .after(.now + 120)) }
-      // Opens the island for a moment; phones without it show a banner.
-      await activity.update(
-        content,
-        alertConfiguration: AlertConfiguration(
-          title: "\(headline)", body: "\(state.detail)", sound: .default))
-      // An ended activity leaves the island at once, so it stays for a while.
-      try? await Task.sleep(for: .seconds(8))
-      await activity.end(activity.content, dismissalPolicy: .after(.now + 120))
-    } catch {
-      await notify(headline, state.detail)
-    }
+    await notify(headline(state), state.detail)
+    return nil
+  }
+
+  /// Opens the island for a moment; phones without it show a banner.
+  static func open(_ activity: Activity<PaymentAttributes>, _ state: PaymentAttributes.ContentState) async {
+    await activity.update(
+      ActivityContent(state: state, staleDate: nil),
+      alertConfiguration: AlertConfiguration(
+        title: "\(headline(state))", body: "\(state.detail)", sound: .default))
+  }
+
+  private static func headline(_ state: PaymentAttributes.ContentState) -> String {
+    [state.amount, state.title].filter { !$0.isEmpty }.joined(separator: ", ")
   }
 
   private static func notify(_ title: String, _ body: String) async {

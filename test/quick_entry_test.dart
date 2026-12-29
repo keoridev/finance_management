@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:finance_management/l10n/tr.dart';
+import 'package:finance_management/models/money_left.dart';
 import 'package:finance_management/models/transaction_type.dart';
 import 'package:finance_management/quick_entry.dart';
 import 'package:finance_management/services/merchant_memory_service.dart';
@@ -193,6 +194,138 @@ void main() {
       controller.importBankEvent({...choice, 'target': 'unknown'});
       expect(controller.transactions.first.categoryId, 'cat_housing');
       expect(controller.transactions, hasLength(1));
+    });
+  });
+
+  group('a debt and a bill of friends from the island', () {
+    final at = DateTime(2026, 12, 10, 14);
+    Map<String, dynamic> paid(String id, String? merchant, double amount, {String body = 'Списание', String source = 'notification'}) => {
+      'eventId': id, 'source': source, 'bank': 'MBank', 'title': 'MBank', 'merchant': merchant, 'amount': amount,
+      'currency': 'KGS', 'isIncome': false, 'body': body, 'timestamp': at.millisecondsSinceEpoch,
+    };
+    late FinanceController c;
+
+    setUp(() async {
+      MerchantMemoryService.reset();
+      await MerchantMemoryService.init();
+      c = FinanceController();
+    });
+    tearDown(() => c.dispose());
+
+    test('a transfer to a person can be a debt, a shop cannot', () async {
+      final debt = (await QuickBook.categoryOf(paid('1', 'Айбек Б.', 500)))!['debt'] as Map;
+      expect((debt['told'], debt['detail']), ('Айбек Б. вернёт 500\u00A0сом', 'В долгах до 31 декабря'));
+      expect((await QuickBook.categoryOf(paid('1', 'Globus', 500)))!.containsKey('debt'), isFalse);
+      final nameless = (await QuickBook.categoryOf(paid('1', null, 500, body: 'Перевод 500 сом')))!['debt'] as Map;
+      expect(nameless['told'], 'Вам вернут 500\u00A0сом');
+    });
+
+    test('a bill of a cafe is offered in parts', () async {
+      final answer = (await QuickBook.categoryOf(paid('1', 'Кафе Фаиза', 1250)))!;
+      expect((answer['category'] as Map)['isShared'], isTrue);
+      final three = (answer['splits'] as List)[1] as Map;
+      expect((three['name'], three['part'], three['told']),
+          ('На троих', 'по 416,66\u00A0сом', 'Друзья вернут 833,32\u00A0сом'));
+    });
+
+    test('the app writes them down, changes them and takes them back', () async {
+      c.importBankEvent(paid('1', 'Айбек Б.', 500));
+      Map<String, dynamic> settle(Map<String, dynamic> more) => {'source': 'debt', 'target': '1', ...more};
+      c.importBankEvent(settle({'people': 0}));
+      final debt = c.debts.all.single;
+      expect((debt.person, debt.amount, debt.isMine, debt.due), ('Айбек Б.', 500, false, DateTime(2026, 12, 31)));
+      // The money itself is not touched.
+      expect(c.transactions.single.amount, 500);
+
+      c.importBankEvent(settle({'people': 3}));
+      expect(c.debts.all.map((d) => (d.person, d.amount)).toSet(), {('Друг 1', 166.66), ('Друг 2', 166.66)});
+      c.importBankEvent(settle({'isUndone': true}));
+      expect(c.debts.all, isEmpty);
+
+      c.importBankEvent(settle({'people': 0}));
+      c.importBankEvent({'source': 'undo', 'target': '1'});
+      expect((c.debts.all.length, c.transactions.length), (0, 0));
+      c.importBankEvent(settle({'people': 0}));
+      expect(c.debts.all, isEmpty);
+    });
+
+    test('on the iPhone a payment told twice is recorded once and keeps the answer', () {
+      c.importBankEvent(paid('a', 'Coffee Zubr', 180, source: 'iphone'));
+      final again = c.importBankEvent(paid('b', 'Coffee Zubr', 180, source: 'iphone'));
+      expect(again.outcome, BankEventOutcome.duplicate);
+      c.importBankEvent({'source': 'category', 'target': 'b', 'categoryId': 'cat_groceries'});
+      expect(c.transactions.single.categoryId, 'cat_groceries');
+      // Taking the second back must not take the first.
+      c.importBankEvent({'source': 'undo', 'target': 'b'});
+      expect(c.transactions, hasLength(1));
+    });
+  });
+
+  group('what is left after a payment', () {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    MoneyLeft saved({double free = 5000, double spent = 360, int days = 5, Map<String, String> seen = const {}}) => MoneyLeft(
+      day: now, free: free, until: today.add(Duration(days: days - 1)), isToSalary: true, spentToday: spent, seen: seen,
+      limits: {'cat_restaurants': (limit: 8000, spent: 6800)}, planned: {'Аренда': 25000}, aside: {'cat_savings'},
+    );
+    Map<String, dynamic> paid(String id, String merchant, double amount) => {
+      'eventId': id, 'source': 'notification', 'title': 'MBank', 'merchant': merchant, 'amount': amount,
+      'currency': 'KGS', 'isIncome': false, 'body': 'Списание', 'timestamp': now.millisecondsSinceEpoch,
+    };
+    Future<Map<String, dynamic>> ask(MoneyLeft left, List<Map<String, dynamic>> queue, {bool isHidden = false}) async {
+      SharedPreferences.setMockInitialValues({
+        'arc_language': 'ru', 'arc_sums_hidden': isHidden,
+        MoneyLeft.storageKey: left.encode(), 'arc_pending_bank_notifications': jsonEncode(queue),
+      });
+      return (await QuickBook.categoryOf(queue.last))!;
+    }
+
+    test('the payments that wait are counted once each', () async {
+      final a = paid('1', 'Globus', 200), b = paid('2', 'Айбек Б.', 160);
+      // (5000 + 360) / 5 = 1072 for the day, 360 + 360 are gone.
+      expect((await ask(saved(), [a, b]))['hint'], 'Сегодня можно ещё 352\u00A0сом');
+      expect((await ask(saved(free: 4640, spent: 720, seen: {'bank_1': 'x', 'bank_2': 'x'}), [a, b]))['hint'],
+          'Сегодня можно ещё 352\u00A0сом');
+      expect((await ask(saved(), [a, {'source': 'undo', 'target': '1'}, b]))['hint'], 'Сегодня можно ещё 552\u00A0сом');
+    });
+
+    test('the rent was counted beforehand', () async {
+      expect((await ask(saved(), [paid('1', 'Аренда', 25000)]))['hint'], 'Сегодня можно ещё 712\u00A0сом');
+    });
+
+    test('when the day is spent it says what is next', () async {
+      expect((await ask(saved(), [paid('1', 'Globus', 1000)]))['hint'], 'На сегодня всё, дальше по 1\u00A0000\u00A0сом в день');
+      expect((await ask(saved(), [paid('1', 'Globus', 6000)]))['hint'], 'Свободных денег до зарплаты нет');
+    });
+
+    test('old days and hidden sums say nothing', () async {
+      expect((await ask(saved(days: 0), [paid('1', 'Globus', 100)])).containsKey('hint'), isFalse);
+      expect((await ask(saved(), [paid('1', 'Кафе Фаиза', 900)], isHidden: true)).containsKey('hint'), isFalse);
+      SharedPreferences.setMockInitialValues({'arc_language': 'ru'});
+      await QuickBook.categoryOf(paid('1', 'Globus', 100));
+    });
+
+    test('a limit that is nearly gone is said with its category', () async {
+      String? limit(Map<String, dynamic> answer) => (answer['category'] as Map)['limit'] as String?;
+      expect(limit(await ask(saved(), [paid('1', 'Кафе Фаиза', 560)])), 'По лимиту осталось 640\u00A0сом');
+      expect(limit(await ask(saved(), [paid('1', 'Кафе Фаиза', 1500)])), 'Лимит превышен на 300\u00A0сом');
+      expect(limit(await ask(saved(), [paid('1', 'Globus', 100)])), isNull);
+      // The app has it in the limit already.
+      expect(limit(await ask(saved(seen: {'bank_1': 'cat_restaurants'}), [paid('1', 'Кафе Фаиза', 560)])),
+          'По лимиту осталось 1\u00A0200\u00A0сом');
+    });
+
+    test('the app writes down what the island needs', () {
+      final c = FinanceController();
+      addTearDown(c.dispose);
+      c.updateBudget('cat_groceries', 3000);
+      c.importBankEvent(paid('7', 'Globus', 400));
+      final left = MoneyLeft.decode(c.moneyLeft.encode())!;
+      expect(left.limits['cat_groceries'], (limit: 3000.0, spent: 400.0));
+      expect((left.spentToday, left.seen['bank_7']), (400, 'cat_groceries'));
+      expect(left.free, c.widgetAllowance.free);
+      expect(left.daysLeft, c.widgetAllowance.daysLeft);
+      expect(MoneyLeft.decode('{"day":1}'), isNull);
     });
   });
 }

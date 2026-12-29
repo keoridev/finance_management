@@ -7,7 +7,6 @@ export 'quick_entry.dart' show phraseReader, quickMain;
 import 'screens/splash_screen.dart';
 import 'services/backup_service.dart';
 import 'services/merchant_memory_service.dart';
-import 'services/widget_launch_service.dart';
 import 'state/app_lock.dart';
 import 'state/appearance_settings.dart';
 import 'state/finance_controller.dart';
@@ -27,18 +26,7 @@ void main() async {
   final controller = FinanceController();
   await controller.loadFromStorage();
 
-  try {
-    await WidgetLaunchService.syncBalanceToWidget(
-      controller.totalBalance,
-      streak: controller.noSpendStreak,
-      isWinterChecked: controller.isWinterCheckedToday,
-      lastWinterCheckIn: controller.lastWinterCheckInDate,
-      accountName: controller.activeAccountLabel,
-      todaySpent: controller.todaySpentLabel,
-      quickButtons: controller.quickButtonsForWidget,
-      allowance: controller.widgetAllowance,
-    );
-  } catch (_) {}
+  controller.syncWidgets();
 
   runApp(FinanceApp(controller: controller));
 }

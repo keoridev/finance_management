@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/tr.dart';
 import '../models/daily_allowance.dart';
+import '../models/money_left.dart';
 import '../models/quick_payment_shortcut.dart';
 import '../models/transaction_type.dart';
 import '../utils/formatters.dart';
@@ -193,6 +194,7 @@ class WidgetLaunchService {
     double spentToday = 0,
     List<QuickPaymentShortcut>? quickButtons,
     DailyAllowance? allowance,
+    MoneyLeft? left,
   }) async {
     final formatted = CurrencyFormatter.shownBalance(balance);
     try {
@@ -206,6 +208,7 @@ class WidgetLaunchService {
       if (todaySpent != null) {
         await prefs.setString('arc_widget_today_spent', todaySpent);
       }
+      if (left != null) await prefs.setString(MoneyLeft.storageKey, left.encode());
       if (allowance != null) {
         await prefs.setInt('arc_widget_free', allowance.free.floor());
         await prefs.setInt('arc_widget_until', _dayNumber(allowance.until));
@@ -363,9 +366,6 @@ class WidgetLaunchService {
     }
   }
 
-  /// Whether an expense the app could not place is asked about at once.
-  static const String askCategoryKey = 'arc_ask_category';
-
   /// Shows a sample of that question in the island.
   static Future<bool> tryCategoryQuestion() async {
     try {
@@ -514,6 +514,9 @@ class WidgetLaunchService {
   }
 
   /// Read queued bank notifications captured while app was closed or backgrounded
+  /// The queue of Android, see TransactionDeduplicationManager.kt.
+  static const String pendingKey = 'arc_pending_bank_notifications';
+
   static Future<String> getPendingBankNotifications() async {
     try {
       final res = await _channel.invokeMethod<String>('getPendingBankNotifications');

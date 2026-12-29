@@ -11,6 +11,7 @@ import WidgetKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     PaymentUndo.remove = PendingRecords.undo
+    if #available(iOS 17.0, *) { PaymentAnswer.press = { await PaymentTalk.press($0, $1) } }
     QuickPayment.record = PendingRecords.addQuick
     WatchLink.shared.start()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

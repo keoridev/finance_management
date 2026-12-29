@@ -17,7 +17,8 @@ import android.widget.TextView
 /**
  * The categories in the island. A known one is a single line that can be
  * changed; an unknown one is asked for: the likely ones first, the rest behind
- * «Ещё».
+ * «Ещё». Money lent to somebody and a bill of friends go into the debts from here
+ * too.
  */
 @SuppressLint("ViewConstructor")
 class CategoryPicker(
@@ -25,6 +26,8 @@ class CategoryPicker(
     private val color: Int,
     private val text: (Float, Int, Int) -> TextView,
     private val onChoose: (Choice) -> Unit,
+    /** Null takes it back. */
+    private val onSettle: (Offer?) -> Unit,
     private val onResized: () -> Unit
 ) : ScrollView(context) {
     private val density = resources.displayMetrics.density
@@ -40,53 +43,91 @@ class CategoryPicker(
 
     val canScrollFurther get() = visibility == View.VISIBLE && canScrollVertically(1)
 
+    /** Several things to choose from are shown. */
+    var isOffering = false
+        private set
+
     fun show(note: IslandNote) {
         this.note = note
-        visibility = if (note.isAsked || note.category != null) View.VISIBLE else View.GONE
-        if (note.isAsked) offer(note.choices, isWhole = false) else note.category?.let(::name)
+        val isEmpty = !note.isAsked && note.category == null && note.settled == null
+        visibility = if (isEmpty) View.GONE else View.VISIBLE
+        when {
+            note.settled != null -> fill(false, line(note.settled.icon, note.settled.told, "Убрать") { onSettle(null) })
+            note.isAsked -> offer(isWhole = false)
+            note.category != null -> name(note, note.category)
+            else -> fill(false)
+        }
     }
 
-    /** One line: what it is and that it can be changed. */
-    private fun name(category: Choice) {
-        list.removeAllViews()
-        val line = chip(category)
-        line.addView(text(14f, 600, color).apply { setText(context.tr("Изменить")) })
-        line.contentDescription = "${category.name}. ${context.tr("Изменить")}"
-        line.setOnClickListener {
-            offer(note?.choices.orEmpty(), isWhole = false)
+    /** What it is and that it can be changed; under it what else can be done. */
+    private fun name(note: IslandNote, category: Choice) {
+        val change = line(category.icon, category.name, "Изменить", category.color) {
+            offer(isWhole = false)
             onResized()
         }
-        list.addView(line, wide())
+        val more = when {
+            note.debt != null -> line(note.debt.icon, note.debt.name) { onSettle(note.debt) }
+            note.splits.isNotEmpty() -> line(note.splits[0].icon, context.tr("Разделить счёт")) {
+                pair(note.splits.map { part ->
+                    chip(part.icon, part.name, color, part.part).apply { setOnClickListener { onSettle(part) } }
+                })
+                onResized()
+            }
+            else -> null
+        }
+        fill(false, *listOfNotNull(change, more).toTypedArray())
     }
 
-    private fun offer(choices: List<Choice>, isWhole: Boolean) {
-        list.removeAllViews()
-        scrollTo(0, 0)
-        val isCut = !isWhole && choices.size > ROOM
-        val chips = (if (isCut) choices.take(ROOM - 1) else choices).map { choice ->
-            chip(choice).apply {
-                contentDescription = choice.name
-                setOnClickListener { onChoose(choice) }
-            }
-        }.toMutableList()
+    private fun offer(isWhole: Boolean) {
+        val note = note ?: return
+        val chips = mutableListOf<View>()
+        note.debt?.let { debt ->
+            chips += chip(debt.icon, debt.name, color).apply { setOnClickListener { onSettle(debt) } }
+        }
+        val room = ROOM - chips.size
+        val isCut = !isWhole && note.choices.size > room
+        for (choice in if (isCut) note.choices.take(room - 1) else note.choices) {
+            chips += chip(choice.icon, choice.name, choice.color).apply { setOnClickListener { onChoose(choice) } }
+        }
         if (isCut) {
             chips += plain().apply {
                 gravity = Gravity.CENTER
                 addView(text(14f, 600, color).apply { setText(context.tr("Ещё")) })
                 contentDescription = context.tr("Ещё")
                 setOnClickListener {
-                    offer(choices, isWhole = true)
+                    offer(isWhole = true)
                     onResized()
                 }
             }
         }
-        for ((i, pair) in chips.chunked(2).withIndex()) {
-            val row = LinearLayout(context)
-            row.addView(pair[0], half())
-            row.addView(pair.getOrNull(1) ?: View(context), half().apply { marginStart = dp(8) })
-            list.addView(row, wide().apply { if (i > 0) topMargin = dp(8) })
-        }
+        pair(chips)
     }
+
+    /** Two in a row. */
+    private fun pair(chips: List<View>) = fill(true, *chips.chunked(2).map { pair ->
+        LinearLayout(context).apply {
+            addView(pair[0], half())
+            addView(pair.getOrNull(1) ?: View(context), half().apply { marginStart = dp(8) })
+        }
+    }.toTypedArray())
+
+    private fun fill(isOffering: Boolean, vararg rows: View) {
+        this.isOffering = isOffering
+        list.removeAllViews()
+        scrollTo(0, 0)
+        for ((i, row) in rows.withIndex()) list.addView(row, wide().apply { if (i > 0) topMargin = dp(8) })
+    }
+
+    /** The whole width, with the word for what a press does. */
+    private fun line(icon: Int, name: String, action: String = "", tint: Int = color, onPress: () -> Unit) =
+        chip(icon, name, tint).apply {
+            if (action.isNotEmpty()) {
+                val word = context.tr(action)
+                addView(text(14f, 600, this@CategoryPicker.color).apply { setText(word) })
+                contentDescription = "$name. $word"
+            }
+            setOnClickListener { onPress() }
+        }
 
     /** Not higher than four rows and a half: the half tells that there is more. */
     override fun onMeasure(width: Int, height: Int) =
@@ -114,24 +155,25 @@ class CategoryPicker(
         }
     }
 
-    private fun chip(choice: Choice) = plain().apply {
-        icon(choice)?.let {
+    private fun chip(icon: Int, name: String, tint: Int, part: String = "") = plain().apply {
+        contentDescription = listOf(name, part).filter { it.isNotEmpty() }.joinToString(", ")
+        sign(icon, tint)?.let {
             addView(it, LinearLayout.LayoutParams(dp(20), LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
         }
-        addView(
-            text(14f, 500, Color.WHITE).apply {
-                setText(choice.name)
-                maxLines = 2
-            },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        )
+        val words = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        words.addView(text(14f, 500, Color.WHITE).apply {
+            setText(name)
+            maxLines = 2
+        })
+        if (part.isNotEmpty()) words.addView(text(13f, 400, IslandView.GREY).apply { setText(part) })
+        addView(words, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     }
 
     /** The icons are a font among the files of Flutter, only with those the app uses. */
-    private fun icon(choice: Choice): TextView? {
+    private fun sign(icon: Int, tint: Int): TextView? {
         val font = icons(context) ?: return null
-        val sign = String(Character.toChars(choice.icon))
-        val view = text(20f, 400, choice.color)
+        val sign = String(Character.toChars(icon))
+        val view = text(20f, 400, tint)
         view.typeface = font
         // As big as the place for it, whatever size of letters is set in the phone.
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(20).toFloat())

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/tr.dart';
 import '../services/widget_launch_service.dart';
+import '../state/appearance_settings.dart';
 import '../theme/app_colors.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/island_preview.dart';
@@ -21,7 +22,6 @@ class IslandScreen extends StatefulWidget {
 
 class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver {
   bool _isOn = true;
-  bool _asksCategory = true;
 
   /// The answer about the island of the phone, null until it is given.
   bool? _seen;
@@ -60,7 +60,6 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     if (!mounted) return;
     setState(() {
       _isOn = prefs.getBool(WidgetLaunchService.islandKey) ?? true;
-      _asksCategory = prefs.getBool(WidgetLaunchService.askCategoryKey) ?? true;
       _seen = prefs.getBool(WidgetLaunchService.seenIslandKey);
       _status = status;
     });
@@ -76,11 +75,9 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(persist: false, content: Text(text)));
 
-  Future<void> _ask(bool isOn) async {
-    setState(() => _asksCategory = isOn);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(WidgetLaunchService.askCategoryKey, isOn);
-  }
+  bool get _asksCategory => AppearanceSettings.instance.asksCategory;
+
+  void _ask(bool isOn) => setState(() => AppearanceSettings.instance.setAsksCategory(isOn));
 
   Future<void> _try(Future<bool> Function() sample) async {
     final isShown = await sample();

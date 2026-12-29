@@ -61,6 +61,7 @@ class AppearanceSettings extends ChangeNotifier {
   static const liveSceneKey = 'arc_live_scene';
   static const headerKey = 'arc_home_header';
   static const swipeKey = 'arc_swipe_question';
+  static const askCategoryKey = 'arc_ask_category';
   static const softKey = 'arc_soft_colors';
   static const tintedKey = 'arc_tinted_ground';
   static const blackKey = 'arc_black_ground';
@@ -183,6 +184,16 @@ class AppearanceSettings extends ChangeNotifier {
     _changed();
   }
 
+  bool _asksCategory = true;
+
+  /// Whether the island asks what the money went for when the app cannot tell.
+  bool get asksCategory => _asksCategory;
+
+  void setAsksCategory(bool value) {
+    _asksCategory = value;
+    _changed();
+  }
+
   /// Whether the land in the profile follows the clock and moves.
   bool get isSceneLive => _isSceneLive;
 
@@ -298,6 +309,7 @@ class AppearanceSettings extends ChangeNotifier {
     _scene = Scenery.values.asNameMap()[prefs.getString(_sceneKey)] ?? Scenery.mountains;
     _isSceneLive = prefs.getBool(liveSceneKey) ?? true;
     _asksOnSwipe = prefs.getBool(swipeKey) ?? true;
+    _asksCategory = prefs.getBool(askCategoryKey) ?? true;
     _pattern = FeltPattern.values.asNameMap()[prefs.getString(patternKey)] ?? FeltPattern.horns;
     _header = HomeHeader.values.asNameMap()[prefs.getString(headerKey)] ?? HomeHeader.color;
     _isVivid = !(prefs.getBool(softKey) ?? false);
@@ -429,6 +441,7 @@ class AppearanceSettings extends ChangeNotifier {
     await prefs.setString(_sceneKey, _scene.name);
     await prefs.setBool(liveSceneKey, _isSceneLive);
     await prefs.setBool(swipeKey, _asksOnSwipe);
+    await prefs.setBool(askCategoryKey, _asksCategory);
     await prefs.setString(patternKey, _pattern.name);
     await prefs.setString(headerKey, _header.name);
     await prefs.setBool(softKey, !_isVivid);

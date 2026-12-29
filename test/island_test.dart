@@ -1,4 +1,5 @@
 import 'package:finance_management/screens/island_screen.dart';
+import 'package:finance_management/state/appearance_settings.dart';
 import 'package:finance_management/services/widget_launch_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -95,7 +96,7 @@ void main() {
     expect(calls, contains('tryCategoryQuestion'));
     await tester.tap(find.byType(Switch).at(1));
     await tester.pumpAndSettle();
-    expect((await SharedPreferences.getInstance()).getBool(WidgetLaunchService.askCategoryKey), isFalse);
+    expect((await SharedPreferences.getInstance()).getBool(AppearanceSettings.askCategoryKey), isFalse);
     expect(find.text('Посмотреть вопрос'), findsNothing);
   });
 }

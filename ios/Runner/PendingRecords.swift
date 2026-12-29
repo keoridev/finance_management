@@ -84,6 +84,8 @@ enum PendingRecords {
     }
   }
 
+  static var payments: [[String: Any]] { locked { list() } }
+
   static func paymentsJson() -> String { json(locked { list() }) ?? "[]" }
   static func balancesJson() -> String {
     json(locked { store.dictionary(forKey: balancesKey) ?? [:] }) ?? "{}"

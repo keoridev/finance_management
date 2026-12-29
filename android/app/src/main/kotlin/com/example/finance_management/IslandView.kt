@@ -36,7 +36,11 @@ data class IslandNote(
     val category: Choice? = null,
     val choices: List<Choice> = emptyList(),
     /** The category is asked for. */
-    val isAsked: Boolean = false
+    val isAsked: Boolean = false,
+    val debt: Offer? = null,
+    val splits: List<Offer> = emptyList(),
+    /** What was written into the debts. */
+    val settled: Offer? = null
 )
 
 /**
@@ -53,7 +57,9 @@ class IslandView(
     private val color: Int,
     private val onOpen: () -> Unit,
     private val onUndo: (List<String>) -> Unit,
-    private val onChoose: (Choice) -> Unit = {}
+    private val onChoose: (Choice) -> Unit = {},
+    /** Null takes the debt back. */
+    private val onSettle: (Offer?) -> Unit = {}
 ) : FrameLayout(context) {
 
     enum class Size { HIDDEN, SMALL, CARD }
@@ -75,14 +81,18 @@ class IslandView(
     private val categories = CategoryPicker(
         context, color, ::text,
         onChoose = {
-            performHapticFeedback(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
-                else HapticFeedbackConstants.VIRTUAL_KEY
-            )
-            isDrawingLine = true
+            confirm()
             onChoose(it)
         },
-        onResized = { fit() }
+        onSettle = {
+            if (it != null) confirm()
+            onSettle(it)
+        },
+        onResized = {
+            fit()
+            // There is more to read now.
+            onTouched()
+        }
     )
 
     private var animator: ValueAnimator? = null
@@ -99,6 +109,17 @@ class IslandView(
 
     var isUndone = false
         private set
+
+    /** The person is choosing: the card must not go away. */
+    val isChoosing get() = categories.isOffering
+
+    private fun confirm() {
+        performHapticFeedback(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
+            else HapticFeedbackConstants.VIRTUAL_KEY
+        )
+        isDrawingLine = true
+    }
 
     var size = Size.HIDDEN
         private set
@@ -200,7 +221,7 @@ class IslandView(
         undo.visibility = if (note.undoIds.isEmpty()) GONE else VISIBLE
         undo.setOnClickListener { onUndo(note.undoIds) }
         // Beside the categories it steps back.
-        val isQuiet = note.isAsked || note.category != null
+        val isQuiet = note.isAsked || note.category != null || note.settled != null
         undo.setTextColor(if (isQuiet) color else INK)
         undo.background = GradientDrawable().apply {
             cornerRadius = dp(14).toFloat()
@@ -436,7 +457,7 @@ class IslandView(
     companion object {
         internal const val INK = 0xFF1A1F1D.toInt()
         internal const val HONEY = 0xFFE3A23C.toInt()
-        private const val GREY = 0xFFB4BBB8.toInt()
+        internal const val GREY = 0xFFB4BBB8.toInt()
         private val fonts = mutableMapOf<Int, Typeface>()
 
         /** The font of the app; it lies among the files of Flutter. */

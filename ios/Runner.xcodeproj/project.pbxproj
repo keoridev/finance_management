@@ -29,10 +29,13 @@
 		E772FF6598C671576AF5225F /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22A6B2695257DD7160EADD49 /* WidgetData.swift */; };
 		CF43E3C91CE46CEB7747DB96 /* QuickPayment.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3B4B0F9EC2CBC5B15D9B39 /* QuickPayment.swift */; };
 		0C48257A3BA3FCE83643B0FB /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF33CA91DAC0D46944FA66E /* WidgetViews.swift */; };
+		A1F0C0DE00000000000000C1 /* PaymentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0C0DE00000000000000C2 /* PaymentViews.swift */; };
 		75EBDA019247A553818F5499 /* PhraseReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6C5D92D9A26D4331AB0EB0 /* PhraseReader.swift */; };
+		A1F0C0DE00000000000000D1 /* PaymentTold.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0C0DE00000000000000D2 /* PaymentTold.swift */; };
 		649360BF8A5BB096D8410494 /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22A6B2695257DD7160EADD49 /* WidgetData.swift */; };
 		131C81825D20CF2FA12085AA /* QuickPayment.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3B4B0F9EC2CBC5B15D9B39 /* QuickPayment.swift */; };
 		64D6502564C12DF758103BCB /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF33CA91DAC0D46944FA66E /* WidgetViews.swift */; };
+		A1F0C0DE00000000000000C3 /* PaymentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0C0DE00000000000000C2 /* PaymentViews.swift */; };
 		7F6085EE54BAC9702BB7D35F /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A5AEE0D8A183A95E215DAC6 /* HomeWidgets.swift */; };
 		AE5B697D4E991B4E766B4B88 /* GolosText.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2697D53A063C8DECADA85295 /* GolosText.ttf */; };
 		CDF254B673D3DAF07F283160 /* Ornament.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D87DC959E9D11ED291A151 /* Ornament.swift */; };
@@ -163,7 +166,9 @@
 		22A6B2695257DD7160EADD49 /* WidgetData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetData.swift; sourceTree = "<group>"; };
 		AE3B4B0F9EC2CBC5B15D9B39 /* QuickPayment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickPayment.swift; sourceTree = "<group>"; };
 		BBF33CA91DAC0D46944FA66E /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
+		A1F0C0DE00000000000000C2 /* PaymentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentViews.swift; sourceTree = "<group>"; };
 		3E6C5D92D9A26D4331AB0EB0 /* PhraseReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhraseReader.swift; sourceTree = "<group>"; };
+		A1F0C0DE00000000000000D2 /* PaymentTold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentTold.swift; sourceTree = "<group>"; };
 		F6C85817D4A6BB38E209566C /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		4A5AEE0D8A183A95E215DAC6 /* HomeWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
 		E6AC7B7AD931F509667AA8F8 /* ArcLive.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ArcLive.entitlements; sourceTree = "<group>"; };
@@ -225,6 +230,7 @@
 				26463B2EB47333DF07FFA79B /* LockView.swift */,
 				AE3B4B0F9EC2CBC5B15D9B39 /* QuickPayment.swift */,
 				BBF33CA91DAC0D46944FA66E /* WidgetViews.swift */,
+				A1F0C0DE00000000000000C2 /* PaymentViews.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -296,6 +302,7 @@
 				C87AA2DFAD959E934782351A /* RecordIntents.swift */,
 				3B32206F1CC07EA031304806 /* WatchLink.swift */,
 				3E6C5D92D9A26D4331AB0EB0 /* PhraseReader.swift */,
+				A1F0C0DE00000000000000D2 /* PaymentTold.swift */,
 				F6C85817D4A6BB38E209566C /* Runner.entitlements */,
 			);
 			path = Runner;
@@ -590,7 +597,9 @@
 				E772FF6598C671576AF5225F /* WidgetData.swift in Sources */,
 				CF43E3C91CE46CEB7747DB96 /* QuickPayment.swift in Sources */,
 				0C48257A3BA3FCE83643B0FB /* WidgetViews.swift in Sources */,
+				A1F0C0DE00000000000000C1 /* PaymentViews.swift in Sources */,
 				75EBDA019247A553818F5499 /* PhraseReader.swift in Sources */,
+				A1F0C0DE00000000000000D1 /* PaymentTold.swift in Sources */,
 				EEB185731372FBAC4EF7654F /* PaymentActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -605,6 +614,7 @@
 				649360BF8A5BB096D8410494 /* WidgetData.swift in Sources */,
 				131C81825D20CF2FA12085AA /* QuickPayment.swift in Sources */,
 				64D6502564C12DF758103BCB /* WidgetViews.swift in Sources */,
+				A1F0C0DE00000000000000C3 /* PaymentViews.swift in Sources */,
 				7F6085EE54BAC9702BB7D35F /* HomeWidgets.swift in Sources */,
 				BD31271FC4693A2DA4A6F85E /* PaymentActivity.swift in Sources */,
 			);

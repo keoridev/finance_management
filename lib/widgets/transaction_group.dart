@@ -159,18 +159,7 @@ class TransactionGroup extends StatelessWidget {
           : () => _withdraw(context, tx),
       debts: controller.debts.ofTransaction(tx.id),
       onDebt: (debt) => _debt(context, tx, debt),
-      onDebts: (names, part) {
-        for (final name in names) {
-          controller.debts.add(
-            person: name,
-            amount: part,
-            isMine: false,
-            note: tx.title,
-            date: tx.date,
-            transactionId: tx.id,
-          );
-        }
-      },
+      onDebts: (names, part) => controller.splitWithFriends(tx, names, part),
       onCategoryChanged: (id) => controller.updateTransactionCategory(tx.id, id),
       strayCount: (id) => controller.strayPayments(tx.id, id).length,
       onMoveStray: (id) => controller.moveStrayPayments(tx.id, id),

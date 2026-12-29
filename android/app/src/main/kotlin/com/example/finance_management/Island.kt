@@ -46,7 +46,7 @@ object Island {
     private const val QUESTION_MS = 10_000
     private const val QUESTION_STRIP_MS = 15_000L
     /** The answer has been given, there is only its confirmation to see. */
-    private const val CHOSEN_MS = 2_800
+    private const val CHOSEN_MS = 3_500
     private const val SYSTEM_MS = 12_000L
     /** So long the phone thinks whether to take the notification into its island. */
     private const val ANSWER_MS = 400L
@@ -141,7 +141,7 @@ object Island {
             view?.takeIf { shown?.id == payment.id && !it.isUndone }?.let { island ->
                 shown = payment
                 island.show(payment.forIsland(app))
-                if (payment.isAsked || payment.isChosen) island.tell()
+                if (payment.isAsked || payment.isAnswered) island.tell()
                 turnToCard(island)
             }
             // Undone or swiped away: do not bring it back.
@@ -158,13 +158,23 @@ object Island {
     }
 
     private fun sample(app: Context) =
-        PaymentNote(id = SAMPLE_ID, eventId = "", sum = "−120 сом", title = app.tr("Кофе"))
+        PaymentNote(id = SAMPLE_ID, eventId = "", sum = "−1 250 сом", title = app.tr("Кафе"))
+
+    /** What the app would say about a sample: nothing of it is recorded. */
+    private fun understand(app: Context, sample: PaymentNote, amount: Int, category: String?, then: (PaymentNote) -> Unit) {
+        val event = JSONObject()
+            .put("source", "sample").put("merchant", sample.title).put("amount", amount).put("category", category)
+        PhraseRecorder.categoryOf(app, event) { answer -> answer?.let { then(sample.understood(it, mayAsk = true)) } }
+    }
 
     /** From the settings: the island as it will be, nothing is recorded. */
     fun tryOut(context: Context): Boolean {
         val app = context.applicationContext
-        if (!isPhoneUsed(app)) return canDraw(app) && show(app, sample(app))
-        return checkPhone(app)
+        if (isPhoneUsed(app)) return checkPhone(app)
+        val sample = sample(app)
+        if (!canDraw(app) || !show(app, sample)) return false
+        main.postDelayed({ understand(app, sample, 1250, "cat_restaurants") { update(app, it) } }, ANSWER_MS)
+        return true
     }
 
     /** The same with the question about the category. */
@@ -173,11 +183,7 @@ object Island {
         val isPhone = isPhoneUsed(app)
         if (!isPhone && !canDraw(app)) return false
         val sample = sample(app).copy(sum = "−500 сом", title = app.tr("Айбек Б."))
-        val event = JSONObject().put("source", "sample").put("merchant", sample.title)
-        PhraseRecorder.categoryOf(app, event) { answer ->
-            val asked = answer?.let { sample.understood(it, mayAsk = true) } ?: return@categoryOf
-            if (isPhone) checkPhone(app, asked) else show(app, asked)
-        }
+        understand(app, sample, 500, null) { if (isPhone) checkPhone(app, it) else show(app, it) }
         return true
     }
 
@@ -285,7 +291,8 @@ object Island {
                 view?.showUndone(app.tr("Отменено"))
                 rest(leave, 1_400)
             },
-            onChoose = { shown?.choose(app, it) }
+            onChoose = { shown?.choose(app, it) },
+            onSettle = { offer -> if (offer == null) shown?.takeBack(app) else shown?.settle(app, offer) }
         )
         island.onSwiped = ::hide
         island.onRotated = { remove(island) }
@@ -385,8 +392,8 @@ object Island {
     /** Longer for those who asked the phone for more time to read. */
     private fun cardTime(context: Context): Long {
         val time = when {
-            shown?.isAsked == true -> QUESTION_MS
-            shown?.isChosen == true -> CHOSEN_MS
+            view?.isChoosing == true -> QUESTION_MS
+            shown?.isAnswered == true -> CHOSEN_MS
             else -> CARD_MS
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return time.toLong()
