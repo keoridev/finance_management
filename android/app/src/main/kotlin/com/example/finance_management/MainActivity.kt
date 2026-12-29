@@ -295,6 +295,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "islandStatus" -> result.success(Island.status(this))
                 "tryIsland" -> result.success(Island.tryOut(this))
+                "checkPhoneIsland" -> result.success(Island.checkPhone(this))
                 "openPhoneIslandSettings" -> {
                     Island.openPhoneSettings(this)
                     result.success(null)

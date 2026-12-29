@@ -339,11 +339,13 @@ class WidgetLaunchService {
   /// The payment told at the camera, see Island.kt.
   static const String islandKey = 'arc_island';
 
-  /// The island is drawn by the app even if the phone has its own.
-  static const String ownIslandKey = 'arc_island_own';
+  /// Whether the person has seen a sum in the island of the phone. Absent until
+  /// it is checked.
+  static const String seenIslandKey = 'arc_island_seen';
 
-  /// `phone`: the phone lets the app into its island; `canDraw`: the app may
-  /// draw its own; `settings`: the phone has a page to allow the first.
+  /// `phone`: the island of the phone is used; `open`: Android lets the app into
+  /// it; `refused`: it did not take the last sum; `canDraw`: the app may draw its
+  /// own; `settings`: the phone has a page for live notifications.
   static Future<Map<String, bool>> islandStatus() async {
     try {
       return await _channel.invokeMapMethod<String, bool>('islandStatus') ?? const {};
@@ -356,6 +358,15 @@ class WidgetLaunchService {
   static Future<bool> tryIsland() async {
     try {
       return await _channel.invokeMethod<bool>('tryIsland') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Sends a sample to the island of the phone in four seconds.
+  static Future<bool> checkPhoneIsland() async {
+    try {
+      return await _channel.invokeMethod<bool>('checkPhoneIsland') ?? false;
     } catch (_) {
       return false;
     }

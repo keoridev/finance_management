@@ -59,3 +59,7 @@ class IslandShape(
         }
     }
 }
+
+/** An unchecked island of the phone is used only when it is Android's own or the app has no other. */
+internal fun isPhoneIslandChosen(isOpen: Boolean, seen: Boolean?, isGoogle: Boolean, canDraw: Boolean) =
+    isOpen && (seen ?: (isGoogle || !canDraw))

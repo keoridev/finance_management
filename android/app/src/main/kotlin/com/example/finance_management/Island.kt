@@ -27,11 +27,16 @@ import androidx.core.app.NotificationCompat
  * Tells about a recorded payment at the camera. When the phone has an island of
  * its own and lets other apps in (live notifications of Android 16), the payment
  * goes there. Otherwise the app draws its own island, if it may draw over others.
+ *
+ * Android may say that the app is let in while the maker of the phone draws only
+ * the apps of its own list and shows nothing. The app cannot see that, so the
+ * island of the phone is used once the person has seen a sum in it.
  */
 object Island {
     private const val TAG = "Island"
     private const val KEY_ON = "flutter.arc_island"
-    private const val KEY_OWN = "flutter.arc_island_own"
+    /** What the person said after the check: whether the sum was in the island of the phone. */
+    private const val KEY_SEEN = "flutter.arc_island_seen"
     /** Set when the phone promised its island and did not give it. */
     private const val KEY_REFUSED = "arc_island_refused"
 
@@ -40,6 +45,8 @@ object Island {
     private const val SYSTEM_MS = 12_000L
     /** So long the phone thinks whether to take the notification into its island. */
     private const val ANSWER_MS = 400L
+    /** Time to leave the app: a phone may keep its island empty while the app is open. */
+    private const val CHECK_MS = 4_000L
 
     private val main = Handler(Looper.getMainLooper())
     private var view: IslandView? = null
@@ -56,7 +63,8 @@ object Island {
     private fun color(context: Context) =
         (prefs(context).all["flutter.arc_island_color"] as? Number)?.toInt() ?: IslandView.HONEY
 
-    private fun isOwnChosen(context: Context) = prefs(context).all[KEY_OWN] == true
+    /** Null until the island of the phone has been checked. */
+    private fun seen(context: Context) = prefs(context).all[KEY_SEEN] as? Boolean
 
     private fun notifications(context: Context) =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -69,7 +77,9 @@ object Island {
 
     /** For the settings: whose island is used and what is missing. */
     fun status(context: Context): Map<String, Any> = mapOf(
-        "phone" to (isPhoneIslandOpen(context) && !prefs(context).getBoolean(KEY_REFUSED, false)),
+        "phone" to isPhoneUsed(context),
+        "open" to isPhoneIslandOpen(context),
+        "refused" to prefs(context).getBoolean(KEY_REFUSED, false),
         "canDraw" to canDraw(context),
         "settings" to (phoneSettings(context) != null)
     )
@@ -92,10 +102,17 @@ object Island {
     }
 
     /** Whether a payment recorded now is told by an island, so that nothing else has to. */
-    fun willTell(context: Context) = isOn(context) && (isPhoneUsed(context) || canShowNow(context))
+    fun willTell(context: Context) = isOn(context) &&
+        if (isPhoneUsed(context)) seen(context) == true || isGoogle else canShowNow(context)
 
-    private fun isPhoneUsed(context: Context) =
-        !isOwnChosen(context) && isPhoneIslandOpen(context) && !prefs(context).getBoolean(KEY_REFUSED, false)
+    private val isGoogle get() = Build.MANUFACTURER.equals("Google", ignoreCase = true)
+
+    private fun isPhoneUsed(context: Context) = isPhoneIslandChosen(
+        isOpen = isPhoneIslandOpen(context) && !prefs(context).getBoolean(KEY_REFUSED, false),
+        seen = seen(context),
+        isGoogle = isGoogle,
+        canDraw = canDraw(context)
+    )
 
     /** Posts [notification]; the island takes over its sound and its banner. */
     fun tell(context: Context, id: Int, notification: NotificationCompat.Builder, note: IslandNote) = main.post {
@@ -108,22 +125,31 @@ object Island {
         post(app, id, notification.setSilent(isShown).build())
     }
 
+    private fun sample(app: Context) =
+        IslandNote("−120 сом", app.tr("Кофе"), app.tr("Пример, ничего не записано"))
+
     /** From the settings: the island as it will be, nothing is recorded. */
     fun tryOut(context: Context): Boolean {
-        // Asks the phone anew even if it refused before: it may be allowed since.
         val app = context.applicationContext
-        val note = IslandNote("−120 сом", app.tr("Кофе"), app.tr("Пример, ничего не записано"))
-        if (Build.VERSION.SDK_INT >= 36 && !isOwnChosen(app) && isPhoneIslandOpen(app)) {
-            val sample = NotificationCompat.Builder(app, TransactionDeduplicationManager.channel(app))
-                .setSmallIcon(R.drawable.ic_stat_capybara)
-                .setContentTitle(note.sum)
-                .setContentText("${note.title}. ${note.detail}")
-                .setTimeoutAfter(SYSTEM_MS)
-                .setAutoCancel(true)
-            tellThroughPhone(app, SAMPLE_ID, sample, note)
-            return true
-        }
-        return canDraw(app) && show(app, note, SAMPLE_ID)
+        if (!isPhoneUsed(app)) return canDraw(app) && show(app, sample(app), SAMPLE_ID)
+        return checkPhone(app)
+    }
+
+    /** Sends a sample to the island of the phone a little later, so that the app can be left first. */
+    fun checkPhone(context: Context): Boolean {
+        val app = context.applicationContext
+        if (Build.VERSION.SDK_INT < 36 || !isPhoneIslandOpen(app)) return false
+        // The phone may have changed its mind since the last time.
+        prefs(app).edit().putBoolean(KEY_REFUSED, false).apply()
+        val note = sample(app)
+        val notification = NotificationCompat.Builder(app, TransactionDeduplicationManager.channel(app))
+            .setSmallIcon(R.drawable.ic_stat_capybara)
+            .setContentTitle(note.sum)
+            .setContentText("${note.title}. ${note.detail}")
+            .setTimeoutAfter(SYSTEM_MS)
+            .setAutoCancel(true)
+        main.postDelayed({ tellThroughPhone(app, SAMPLE_ID, notification, note) }, CHECK_MS)
+        return true
     }
 
     private const val SAMPLE_ID = 7450
@@ -150,7 +176,7 @@ object Island {
             if (!isTaken) {
                 // It must not stay as a notification that cannot be swiped away.
                 post(app, id, notification.setSilent(true).build())
-                if (canShowNow(app) || (id == SAMPLE_ID && canDraw(app))) show(app, note, id)
+                if (id != SAMPLE_ID && canShowNow(app)) show(app, note, id)
             }
         }, ANSWER_MS)
         main.postDelayed({

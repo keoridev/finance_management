@@ -47,4 +47,19 @@ class IslandShapeTest {
         assertTrue(shape.smallWidth(shape.widestSide) <= 1080 * 0.65)
         assertEquals(shape.cardWidth, shape.smallWidth(5000))
     }
+
+    /** Android says "allowed" on phones whose maker shows nothing. */
+    @Test
+    fun anUncheckedIslandOfThePhoneDoesNotReplaceTheOwnOne() {
+        fun chosen(isOpen: Boolean = true, seen: Boolean? = null, isGoogle: Boolean = false, canDraw: Boolean = true) =
+            isPhoneIslandChosen(isOpen, seen, isGoogle, canDraw)
+        assertEquals(false, chosen())
+        assertEquals(true, chosen(seen = true))
+        assertEquals(true, chosen(isGoogle = true))
+        assertEquals(false, chosen(isGoogle = true, seen = false))
+        // Without the permission to draw there is nothing to lose.
+        assertEquals(true, chosen(canDraw = false))
+        assertEquals(false, chosen(canDraw = false, seen = false))
+        assertEquals(false, chosen(isOpen = false, seen = true))
+    }
 }

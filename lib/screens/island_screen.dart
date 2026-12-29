@@ -21,11 +21,17 @@ class IslandScreen extends StatefulWidget {
 
 class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver {
   bool _isOn = true;
-  bool _isOwn = false;
+
+  /// The answer about the island of the phone, null until it is given.
+  bool? _seen;
+
+  /// A sample is on its way: the answer is asked for next.
+  bool _isAsking = false;
   Map<String, bool>? _status;
 
-  bool get _hasPhoneIsland => _status?['phone'] ?? false;
-  bool get _isPhoneUsed => _hasPhoneIsland && !_isOwn;
+  bool get _isPhoneUsed => _status?['phone'] ?? false;
+  bool get _isPhoneOpen => _status?['open'] ?? false;
+  bool get _isRefused => _status?['refused'] ?? false;
   bool get _needsPermission => _status != null && !_isPhoneUsed && !(_status!['canDraw'] ?? false);
 
   @override
@@ -53,29 +59,77 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     if (!mounted) return;
     setState(() {
       _isOn = prefs.getBool(WidgetLaunchService.islandKey) ?? true;
-      _isOwn = prefs.getBool(WidgetLaunchService.ownIslandKey) ?? false;
+      _seen = prefs.getBool(WidgetLaunchService.seenIslandKey);
       _status = status;
     });
   }
 
-  Future<void> _set(String key, bool value) async {
-    setState(() => key == WidgetLaunchService.islandKey ? _isOn = value : _isOwn = value);
+  Future<void> _turn(bool isOn) async {
+    setState(() => _isOn = isOn);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(key, value);
+    await prefs.setBool(WidgetLaunchService.islandKey, isOn);
   }
 
+  void _say(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(persist: false, content: Text(text)));
+
   Future<void> _try() async {
-    if (_isPhoneUsed) await WidgetLaunchService.requestNotificationPermission();
     final isShown = await WidgetLaunchService.tryIsland();
     if (!mounted) return;
-    if (!isShown) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(persist: false, content: Text(tr('Сначала разрешите показ поверх других приложений'))),
+    if (!isShown) return _say(tr('Сначала разрешите показ поверх других приложений'));
+    if (_isPhoneUsed) _say(tr('Сверните приложение: сумма появится через 4 секунды'));
+  }
+
+  Future<void> _checkPhone() async {
+    await WidgetLaunchService.requestNotificationPermission();
+    final isSent = await WidgetLaunchService.checkPhoneIsland();
+    if (!mounted || !isSent) return;
+    setState(() => _isAsking = true);
+    _say(tr('Сверните приложение: сумма появится через 4 секунды'));
+  }
+
+  Future<void> _answer(bool seen) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(WidgetLaunchService.seenIslandKey, seen);
+    if (!mounted) return;
+    setState(() => _isAsking = false);
+    await _load();
+  }
+
+  Widget _buildPhone() {
+    if (!_isPhoneOpen) {
+      return SurfaceRow(
+        icon: Icons.phone_android_rounded,
+        title: tr('Островок телефона'),
+        subtitle: tr('Если он есть, разрешите приложению живые уведомления'),
+        action: RowAction(label: tr('Открыть настройки'), onPressed: WidgetLaunchService.openPhoneIslandSettings),
       );
     }
-    // The phone may have refused meanwhile.
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (mounted) await _load();
+    final isAsking = _isAsking && !_isRefused;
+    return SurfaceRow(
+      icon: Icons.phone_android_rounded,
+      title: isAsking ? tr('Сумма была в островке телефона?') : tr('Островок телефона'),
+      subtitle: isAsking
+          ? tr('Именно в самом островке, а не в списке уведомлений')
+          : _isRefused || _seen == false
+          ? tr('Телефон не пускает туда ARC Finance, поэтому островок рисует само приложение')
+          : _seen == true
+          ? tr('Телефон пускает туда ARC Finance')
+          : tr('Проверьте, пускает ли он ARC Finance. Большинство телефонов пускает только избранные приложения'),
+      action: isAsking
+          ? Row(
+              spacing: 24,
+              children: [
+                RowAction(label: tr('Да, была'), onPressed: () => _answer(true)),
+                RowAction(label: tr('Нет'), onPressed: () => _answer(false)),
+              ],
+            )
+          : RowAction(
+              label: _seen == null && !_isRefused ? tr('Проверить') : tr('Проверить снова'),
+              onPressed: _checkPhone,
+            ),
+    );
   }
 
   @override
@@ -106,7 +160,7 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
                         ? tr('В островке самого телефона')
                         : tr('Рисует ARC Finance вокруг камеры'),
                     value: _isOn,
-                    onChanged: (value) => _set(WidgetLaunchService.islandKey, value),
+                    onChanged: _turn,
                     action: _isOn && !_needsPermission ? RowAction(label: tr('Попробовать'), onPressed: _try) : null,
                   ),
                   if (_isOn && _needsPermission)
@@ -119,26 +173,18 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
                         onPressed: WidgetLaunchService.requestOverlayPermission,
                       ),
                     ),
-                  if (_isOn && _hasPhoneIsland)
-                    SurfaceRow.toggle(
-                      icon: Icons.brush_outlined,
-                      title: tr('Рисовать свой'),
-                      subtitle: tr('Включите, если в островке телефона ничего не появляется'),
-                      value: _isOwn,
-                      onChanged: (value) => _set(WidgetLaunchService.ownIslandKey, value),
-                    ),
-                  if (_isOn && !_hasPhoneIsland && (_status?['settings'] ?? false))
-                    SurfaceRow(
-                      icon: Icons.phone_android_rounded,
-                      title: tr('Островок телефона'),
-                      subtitle: tr('Если он есть, разрешите приложению живые уведомления'),
-                      action: RowAction(
-                        label: tr('Открыть настройки'),
-                        onPressed: WidgetLaunchService.openPhoneIslandSettings,
-                      ),
-                    ),
+                  if (_isOn && (_isPhoneOpen || (_status?['settings'] ?? false))) _buildPhone(),
                 ],
               ),
+              if (_isOn) ...[
+                SectionTitle(tr('Почему не всегда в островке телефона')),
+                Text(
+                  tr('Своим островком распоряжается производитель телефона. Музыку, звонки и таймер он показывает сам, '
+                      'а другие приложения пускает по своему списку. На многих телефонах без согласия производителя туда не попасть. '
+                      'Поэтому ARC Finance умеет рисовать свой островок на том же месте.'),
+                  style: TextStyle(fontSize: 15, height: 1.45, color: AppColors.textSecondary),
+                ),
+              ],
             ],
           ),
         ),

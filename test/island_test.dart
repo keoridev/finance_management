@@ -17,7 +17,7 @@ void main() {
       calls.add(call.method);
       return switch (call.method) {
         'islandStatus' => status,
-        'tryIsland' => true,
+        'tryIsland' || 'checkPhoneIsland' => true,
         _ => null,
       };
     });
@@ -40,14 +40,39 @@ void main() {
     expect(calls, contains('requestOverlayPermission'));
   });
 
-  testWidgets('the island of the phone is used, but the own one can be chosen', (tester) async {
-    status = {'phone': true, 'canDraw': true, 'settings': true};
+  testWidgets('the island of the phone is used after the person has seen it work', (tester) async {
+    status = {'phone': false, 'open': true, 'refused': false, 'canDraw': true, 'settings': true};
     await open(tester);
-    expect(find.text('В островке самого телефона'), findsOneWidget);
-    await tester.tap(find.byType(Switch).last);
-    await tester.pumpAndSettle();
     expect(find.text('Рисует ARC Finance вокруг камеры'), findsOneWidget);
-    expect((await SharedPreferences.getInstance()).getBool(WidgetLaunchService.ownIslandKey), isTrue);
+    await tester.tap(find.text('Проверить'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('checkPhoneIsland'));
+    status = {...status, 'phone': true};
+    await tester.tap(find.text('Да, была'));
+    await tester.pumpAndSettle();
+    expect((await SharedPreferences.getInstance()).getBool(WidgetLaunchService.seenIslandKey), isTrue);
+    expect(find.text('В островке самого телефона'), findsOneWidget);
+    expect(find.text('Проверить снова'), findsOneWidget);
+  });
+
+  testWidgets('a phone that shows nothing leaves the island to the app', (tester) async {
+    status = {'phone': false, 'open': true, 'refused': false, 'canDraw': true, 'settings': true};
+    await open(tester);
+    await tester.tap(find.text('Проверить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Нет'));
+    await tester.pumpAndSettle();
+    expect((await SharedPreferences.getInstance()).getBool(WidgetLaunchService.seenIslandKey), isFalse);
+    expect(find.textContaining('Телефон не пускает'), findsOneWidget);
+
+    // It said no by itself: there is nothing to ask about.
+    status = {...status, 'refused': true};
+    await tester.tap(find.text('Проверить снова'));
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Да, была'), findsNothing);
   });
 
   testWidgets('it can be tried and switched off', (tester) async {
