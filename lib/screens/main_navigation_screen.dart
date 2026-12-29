@@ -821,10 +821,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (bank == null || balance == null) return;
 
     final digits = data['digits'] as String?;
+    final time = (data['timestamp'] as num?)?.toInt();
     final updated = widget.controller.updateScrapedBankBalance(
       bank,
       balance,
       digits: digits,
+      at: time == null ? null : DateTime.fromMillisecondsSinceEpoch(time),
     );
     if (updated && mounted) {
       _showBankBanner(

@@ -160,7 +160,14 @@ class _EditAccountFormState extends State<EditAccountForm> {
       TextField(
         controller: _balance,
         keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-        decoration: InputDecoration(labelText: tr('Баланс'), suffixText: 'сом'),
+        decoration: InputDecoration(
+          labelText: tr('Баланс'),
+          suffixText: 'сом',
+          helperText: widget.controller.isBalanceUnsure(widget.account.id)
+              ? tr('Списаний больше, чем было на счёте. Впишите баланс из приложения банка.')
+              : null,
+          helperMaxLines: 3,
+        ),
       ),
       const SizedBox(height: 16),
       Wrap(

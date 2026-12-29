@@ -19,6 +19,9 @@ class AccountCard extends StatelessWidget {
   /// Two of them stand side by side on the main screen.
   final bool isSmall;
 
+  /// More was spent than the app knew of: the balance waits for the bank.
+  final bool isUnsure;
+
   /// A photo that is picked but not saved yet.
   final String? photoPath;
 
@@ -30,6 +33,7 @@ class AccountCard extends StatelessWidget {
     this.onTap,
     this.onEdit,
     this.isSmall = false,
+    this.isUnsure = false,
     this.photoPath,
   });
 
@@ -138,7 +142,7 @@ class AccountCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          [
+                          isUnsure ? tr('Баланс не уточнён') : [
                             if (hasOwnName) account.name,
                             if (digits != null) '**** $digits',
                             if (!hasOwnName && digits == null) _typeName(account.type),

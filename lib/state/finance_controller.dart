@@ -606,7 +606,10 @@ class FinanceController extends ChangeNotifier {
         ),
       );
     }
-    if (balance != null) getAccountById(accountId)?.balance = balance * rate;
+    if (balance != null) {
+      getAccountById(accountId)?.balance = balance * rate;
+      _overspent.remove(accountId);
+    }
     for (final id in ids) {
       noteImported(_transactions.firstWhere((t) => t.id == id));
     }
@@ -775,22 +778,7 @@ class FinanceController extends ChangeNotifier {
       comment: comment,
     );
 
-    // Update account balances
-    final accIndex = _accounts.indexWhere((a) => a.id == accountId);
-    if (accIndex != -1) {
-      if (type == TransactionType.expense) {
-        _accounts[accIndex].balance -= amount;
-      } else if (type == TransactionType.income) {
-        _accounts[accIndex].balance += amount;
-      } else if (type == TransactionType.transfer && toAccountId != null) {
-        _accounts[accIndex].balance -= amount;
-        final toAccIndex = _accounts.indexWhere((a) => a.id == toAccountId);
-        if (toAccIndex != -1) {
-          _accounts[toAccIndex].balance += amount;
-        }
-      }
-    }
-
+    _shiftBalances(newTransaction, amount);
     _insertTransaction(newTransaction);
 
     // The bank dictates the balance of auto-imported payments, so only manual
@@ -1072,16 +1060,92 @@ class FinanceController extends ChangeNotifier {
   /// transaction, a negative one takes it back.
   void _shiftBalances(Transaction tx, double delta) {
     if (_isFromStatement(tx)) return;
-    final from = getAccountById(tx.accountId);
-    switch (tx.type) {
-      case TransactionType.income:
-        from?.balance += delta;
-      case TransactionType.expense:
-        from?.balance -= delta;
-      case TransactionType.transfer:
-        if (tx.toAccountId == null) return;
-        from?.balance -= delta;
-        getAccountById(tx.toAccountId!)?.balance += delta;
+    final from = tx.type == TransactionType.income ? delta : -delta;
+    if (tx.type == TransactionType.transfer && tx.toAccountId == null) return;
+    final account = getAccountById(tx.accountId);
+    if (account != null && !_isInBankBalance(tx, account.id)) {
+      _shift(account, from, isBank: _isFromBank(tx));
+    }
+    if (tx.type == TransactionType.transfer) {
+      final to = getAccountById(tx.toAccountId!);
+      if (to != null) _shift(to, delta, isBank: false);
+    }
+  }
+
+  // ---- What the bank says about its balance ----
+
+  /// When the bank itself last told the balance of an account. Its payments
+  /// before that moment are in the balance already.
+  Map<String, DateTime> _bankBalanceAt = {};
+
+  /// How much more the bank has taken from an account than the app knew to be
+  /// there. The balance shows zero then: a card does not go below it, the app
+  /// has just not seen the money come.
+  Map<String, double> _overspent = {};
+
+  /// The last change of a balance read from the bank, by the account.
+  final Map<String, ({double change, DateTime at})> _bankJumps = {};
+
+  static const String _bankBalanceAtKey = 'arc_bank_balance_at';
+  static const String _overspentKey = 'arc_overspent';
+
+  /// The balance of the account is not known until the bank or the person tells it.
+  bool isBalanceUnsure(String accountId) => _overspent.containsKey(accountId);
+
+  /// Payments reported by a bank, not the phrases and sums told by the person.
+  static bool _isFromBank(Transaction tx) =>
+      tx.id.startsWith('bank_') && !tx.id.startsWith('bank_phrase_') && !tx.id.startsWith('bank_sheet_');
+
+  bool _isInBankBalance(Transaction tx, String accountId) {
+    final at = _bankBalanceAt[accountId];
+    return at != null && _isFromBank(tx) && tx.date.isBefore(at);
+  }
+
+  void _shift(Account account, double delta, {required bool isBank}) {
+    final missing = _overspent.remove(account.id);
+    final next = account.balance - (missing ?? 0) + delta;
+    final isBelow = next < -0.005 && account.balance >= 0 && (isBank || missing != null);
+    if (isBelow) _overspent[account.id] = -next;
+    account.balance = isBelow ? 0 : next;
+  }
+
+  /// The push of a payment may come after the balance was read from the screen
+  /// of the bank: then the balance has just changed by the same sum.
+  void _countLatePush(Transaction tx, String accountId) {
+    final jump = _bankJumps[accountId];
+    final change = tx.type == TransactionType.income ? tx.amount : -tx.amount;
+    if (jump == null || (jump.change - change).abs() > 0.005) return;
+    final wait = tx.date.difference(jump.at);
+    if (wait.isNegative || wait > const Duration(minutes: 10)) return;
+    _bankJumps.remove(accountId);
+    _bankBalanceAt[accountId] = tx.date.add(_moment);
+  }
+
+  /// The clock of the messages. A payment that names the balance is in it.
+  static const Duration _moment = Duration(milliseconds: 1);
+
+  /// The balance told by the bank or by the person, true [at] that moment.
+  void _stateBalance(Account account, double balance, DateTime at) {
+    account.balance = balance;
+    _overspent.remove(account.id);
+    _bankBalanceAt[account.id] = DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch);
+  }
+
+  void _loadBankBalances(SharedPreferences prefs) {
+    Map<String, num> read(String key) =>
+        (jsonDecode(prefs.getString(key) ?? '{}') as Map).cast<String, num>();
+    _bankBalanceAt = {
+      for (final e in read(_bankBalanceAtKey).entries) e.key: DateTime.fromMillisecondsSinceEpoch(e.value.toInt()),
+    };
+    _overspent = {for (final e in read(_overspentKey).entries) e.key: e.value.toDouble()};
+    // Earlier versions took the payments of the bank from a balance they did not know.
+    for (final account in _accounts) {
+      if (account.balance < 0 &&
+          !_bankBalanceAt.containsKey(account.id) &&
+          _transactions.any((t) => t.accountId == account.id && _isFromBank(t))) {
+        _overspent[account.id] = -account.balance;
+        account.balance = 0;
+      }
     }
   }
 
@@ -1300,20 +1364,7 @@ class FinanceController extends ChangeNotifier {
       accIndex = 0; // fallback if account was removed
     }
 
-    if (accIndex != -1 && !_isFromStatement(tx)) {
-      if (tx.type == TransactionType.expense) {
-        _accounts[accIndex].balance -= tx.amount;
-      } else if (tx.type == TransactionType.income) {
-        _accounts[accIndex].balance += tx.amount;
-      } else if (tx.type == TransactionType.transfer &&
-          tx.toAccountId != null) {
-        _accounts[accIndex].balance -= tx.amount;
-        final toAccIndex = _accounts.indexWhere((a) => a.id == tx.toAccountId);
-        if (toAccIndex != -1) {
-          _accounts[toAccIndex].balance += tx.amount;
-        }
-      }
-    }
+    if (accIndex != -1) _shiftBalances(tx.copyWith(accountId: _accounts[accIndex].id), tx.amount);
 
     _shiftGoalProgress(tx, isRemoved: false);
     _archivedTransactions.removeAt(index);
@@ -1745,7 +1796,7 @@ class FinanceController extends ChangeNotifier {
   void updateAccountBalance(String id, double newBalance) {
     final index = _accounts.indexWhere((a) => a.id == id);
     if (index != -1) {
-      _accounts[index].balance = newBalance;
+      _stateBalance(_accounts[index], newBalance, DateTime.now());
       _saveToStorage();
       notifyListeners();
     }
@@ -1767,9 +1818,9 @@ class FinanceController extends ChangeNotifier {
       name: name,
       lastDigits: lastDigits,
       color: color,
-      balance: balance,
       background: background,
     );
+    if (balance != null) _stateBalance(_accounts[index], balance, DateTime.now());
     final photoId = _accounts[index].photoId;
     if (photo != null && background == CardBackground.photo) {
       setTransactionPhoto(photoId, photo);
@@ -2095,6 +2146,10 @@ class FinanceController extends ChangeNotifier {
   void _initData() {
     _categories = List.from(TransactionCategory.defaultCategories);
 
+    _bankBalanceAt = {};
+    _overspent = {};
+    _bankJumps.clear();
+
     // Initial Banks / Accounts (clean start requested by user)
     _accounts = [
       Account(
@@ -2221,6 +2276,7 @@ class FinanceController extends ChangeNotifier {
       _toldSubscriptions = {...?prefs.getStringList(_toldSubscriptionsKey)};
       _hiddenAccounts = (prefs.getStringList(_hiddenAccountsKey) ?? []).toSet();
       _joinedBankEvents = (prefs.getStringList(_joinedKey) ?? []).toSet();
+      _loadBankBalances(prefs);
       // Needed at once for queued payments in a foreign currency.
       _currencyRates = await NbkrRatesService.readCache();
       _dailyDisciplineSteps = prefs.getInt(_disciplineStepsKey) ?? 0;
@@ -2363,6 +2419,7 @@ class FinanceController extends ChangeNotifier {
         parsed.balanceAfter ?? 0.0,
         digits: digits,
         isTrusted: true,
+        at: parsed.timestamp,
       );
       return BankEventResult(
         updated ? BankEventOutcome.balanceUpdated : BankEventOutcome.ignored,
@@ -2376,7 +2433,7 @@ class FinanceController extends ChangeNotifier {
       if (!isVerification) {
         return BankEventResult(BankEventOutcome.duplicate, parsed);
       }
-      _setBalance(_findBankAccount(bank, digits, isPayment: true), parsed.balanceAfter);
+      _setBalance(_findBankAccount(bank, digits, isPayment: true), parsed.balanceAfter, at: parsed.timestamp.add(_moment));
       return BankEventResult(BankEventOutcome.verified, parsed);
     }
 
@@ -2618,9 +2675,21 @@ class FinanceController extends ChangeNotifier {
   }
 
   /// The balance named by the bank itself is authoritative.
-  void _setBalance(int index, double? balance) {
+  void _setBalance(int index, double? balance, {DateTime? at}) {
     if (index == -1 || balance == null || balance < 0) return;
-    _accounts[index] = _accounts[index].copyWith(balance: balance);
+    // A new object: the form of the account compares its field with the old one.
+    final account = _accounts[index].copyWith();
+    final time = DateTime.fromMillisecondsSinceEpoch((at ?? DateTime.now()).millisecondsSinceEpoch);
+    final known = _bankBalanceAt[account.id];
+    // An older message must not replace what the bank said later.
+    if (known != null && time.isBefore(known)) return;
+    _accounts[index] = account;
+    _bankJumps[account.id] = (change: balance - account.balance, at: time);
+    _stateBalance(account, balance, time);
+    // The payments after that moment are recorded, but not in this balance.
+    for (final tx in _transactions) {
+      if (tx.accountId == account.id && _isFromBank(tx) && !tx.date.isBefore(time)) _shiftBalances(tx, tx.amount);
+    }
     invalidateCapybaraHealthCache();
     _saveToStorage();
     notifyListeners();
@@ -2673,7 +2742,7 @@ class FinanceController extends ChangeNotifier {
   }) {
     final bank = Bank.of(bankName);
     if (isBalanceOnly || amount <= 0) {
-      _setBalance(_findBankAccount(bank, cardDigits, isPayment: false), balanceAfter);
+      _setBalance(_findBankAccount(bank, cardDigits, isPayment: false), balanceAfter, at: date);
       return false;
     }
 
@@ -2699,6 +2768,12 @@ class FinanceController extends ChangeNotifier {
         bank != null && _accounts.where((a) => Bank.of(a.bankName) == bank).length == 1;
 
     final id = eventId == null ? null : _bankTxId(eventId);
+    if (id != null) {
+      _countLatePush(
+        Transaction(id: id, title: title, amount: amount, date: txDate, type: type, categoryId: '', accountId: account.id),
+        account.id,
+      );
+    }
     if (type == TransactionType.transfer) {
       withdrawCash(
         id: id,
@@ -2726,7 +2801,10 @@ class FinanceController extends ChangeNotifier {
       );
     }
     // A new account starts from zero until the bank names its balance.
-    if (isExact) _setBalance(accountIndex, balanceAfter ?? (isNewAccount ? 0 : null));
+    if (isExact) {
+      if (isNewAccount && balanceAfter == null) account.balance = 0;
+      _setBalance(accountIndex, balanceAfter, at: txDate.add(_moment));
+    }
     return true;
   }
 
@@ -2762,6 +2840,7 @@ class FinanceController extends ChangeNotifier {
     double newBalance, {
     String? digits,
     bool isTrusted = false,
+    DateTime? at,
   }) {
     if (!_isStorageLoaded || newBalance < 0) return false;
     final index = _findBankAccount(
@@ -2778,7 +2857,7 @@ class FinanceController extends ChangeNotifier {
       return false;
     }
     _suspiciousBalance = null;
-    _setBalance(index, newBalance);
+    _setBalance(index, newBalance, at: at);
     return true;
   }
 
@@ -2848,6 +2927,11 @@ class FinanceController extends ChangeNotifier {
         await prefs.setStringList(_toldSubscriptionsKey, _toldSubscriptions.toList());
         await prefs.setStringList(_hiddenAccountsKey, _hiddenAccounts.toList());
         await prefs.setStringList(_joinedKey, _joinedBankEvents.toList());
+        await prefs.setString(
+          _bankBalanceAtKey,
+          jsonEncode({for (final e in _bankBalanceAt.entries) e.key: e.value.millisecondsSinceEpoch}),
+        );
+        await prefs.setString(_overspentKey, jsonEncode(_overspent));
         await prefs.setInt(_disciplineStepsKey, _dailyDisciplineSteps);
         await prefs.setString(
           _disciplineDateKey,

@@ -76,6 +76,7 @@ class _AccountCarouselState extends State<AccountCarousel> {
                 child: AccountCard(
                   account: account,
                   isSmall: true,
+                  isUnsure: widget.controller.isBalanceUnsure(account.id),
                   isSelected: selected == account.id,
                   isDimmed: selected != null && selected != account.id,
                   onTap: () => _select(i, account),
