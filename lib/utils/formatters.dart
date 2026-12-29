@@ -128,6 +128,22 @@ class AppDateFormatter {
   /// «5 декабря»
   static String formatDayMonth(DateTime date) => _date('d MMMM', 'd-MMMM').format(date);
 
+  /// A day of the history: «Вчера», «27 декабря, воскресенье» or, in another
+  /// year, «27 декабря 2025».
+  static String formatHistoryDay(DateTime date) {
+    final now = DateTime.now();
+    final days = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
+    if (days.abs() < 2) return formatShortDate(date);
+    if (date.year != now.year) return formatFullDate(date);
+    return '${formatDayMonth(date)}, ${_date('EEEE', 'EEEE').format(date)}';
+  }
+
+  /// «пн»
+  static String formatWeekday(DateTime date) => _date('EE', 'EE').format(date);
+
+  /// «дек.»
+  static String formatMonth(DateTime date) => _date('LLL', 'LLL').format(date);
+
   static String formatFullDate(DateTime date) {
     return _date('d MMMM y', "y-'ж'., d-MMMM").format(date);
   }
@@ -138,6 +154,12 @@ class AppDateFormatter {
 
   static String formatMonthYear(DateTime date) {
     return _date('LLLL y', 'LLLL y').format(date);
+  }
+
+  /// [formatMonthYear] that begins a line: «Декабрь 2026».
+  static String formatMonthTitle(DateTime date) {
+    final text = formatMonthYear(date);
+    return text[0].toUpperCase() + text.substring(1);
   }
 
   static String formatDaysRemaining(DateTime date) {

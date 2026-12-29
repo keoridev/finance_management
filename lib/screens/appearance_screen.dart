@@ -437,7 +437,6 @@ class _HeaderChoice extends StatelessWidget {
                         totalBalance: 12345.67,
                         periodIncome: 0,
                         periodExpense: 0,
-                        periodLabel: '',
                         hasFlows: false,
                       ),
                     ),

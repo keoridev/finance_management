@@ -20,11 +20,15 @@ class TransactionGroup extends StatelessWidget {
   final List<Transaction> transactions;
   final bool showDate;
 
+  /// Names the account next to the category.
+  final bool showAccount;
+
   const TransactionGroup({
     super.key,
     required this.controller,
     required this.transactions,
     this.showDate = false,
+    this.showAccount = false,
   });
 
   void _archive(BuildContext context, Transaction tx) {
@@ -135,6 +139,7 @@ class TransactionGroup extends StatelessWidget {
       onJoin: other == null ? null : () => _join(context, tx, other),
       account: account,
       showDate: showDate,
+      showAccount: showAccount,
       onDelete: () => _archive(context, tx),
       onDuplicate: () => _repeat(context, tx, account?.bankName ?? ''),
       onAmountChanged: (amount) =>
@@ -173,65 +178,36 @@ class TransactionGroup extends StatelessWidget {
   }
 }
 
-/// A day of the history: its date, what was spent, and the transactions.
-class TransactionDay extends StatelessWidget {
-  final FinanceController controller;
+/// The heading of a day in the history: its date and what was spent.
+class DayTitle extends StatelessWidget {
   final List<Transaction> transactions;
 
-  const TransactionDay({
-    super.key,
-    required this.controller,
-    required this.transactions,
-  });
-
-  /// Splits transactions sorted by date into days.
-  static List<List<Transaction>> split(List<Transaction> transactions) {
-    final days = <List<Transaction>>[];
-    for (final tx in transactions) {
-      if (days.isEmpty || !DateUtils.isSameDay(days.last.first.date, tx.date)) {
-        days.add([]);
-      }
-      days.last.add(tx);
-    }
-    return days;
-  }
+  const DayTitle(this.transactions, {super.key});
 
   @override
   Widget build(BuildContext context) {
-    final spent = transactions
-        .where((t) => t.type == TransactionType.expense)
-        .fold(0.0, (sum, t) => sum + t.amount);
+    double sumOf(TransactionType type) =>
+        transactions.fold(0.0, (sum, t) => t.type == type ? sum + t.amount : sum);
+    final spent = sumOf(TransactionType.expense);
+    final sum = spent > 0 ? -spent : sumOf(TransactionType.income);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Column(
+      padding: const EdgeInsets.only(top: 18, bottom: 4),
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    AppDateFormatter.formatShortDate(transactions.first.date),
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-                if (spent > 0)
-                  Text(
-                    CurrencyFormatter.shown(-spent, showSign: true),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-              ],
+          Expanded(
+            child: Text(
+              AppDateFormatter.formatHistoryDay(transactions.first.date),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
             ),
           ),
-          TransactionGroup(controller: controller, transactions: transactions),
+          if (sum != 0) ...[
+            const SizedBox(width: 10),
+            Text(
+              CurrencyFormatter.shown(sum, showSign: true),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+          ],
         ],
       ),
     );

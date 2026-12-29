@@ -16,6 +16,7 @@ import 'package:finance_management/screens/settings_screen.dart';
 import 'package:finance_management/state/finance_controller.dart';
 import 'package:finance_management/state/notification_controller.dart';
 import 'package:finance_management/utils/formatters.dart';
+import 'package:finance_management/widgets/history_header.dart';
 import 'package:finance_management/widgets/account_card.dart';
 import 'package:finance_management/widgets/add_transaction_modal.dart';
 import 'package:finance_management/widgets/animated_currency_text.dart';
@@ -274,7 +275,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify TransactionsScreen elements are now visible
-    expect(find.text('История операций'), findsOneWidget);
+    expect(find.byType(HistoryTopBar), findsOneWidget);
   });
 
   test('Savings goal deposit rejects when funds are insufficient and succeeds when funds exist', () {

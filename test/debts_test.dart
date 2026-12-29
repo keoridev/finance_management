@@ -4,6 +4,7 @@ import 'package:finance_management/screens/main_navigation_screen.dart';
 import 'package:finance_management/services/database_service.dart';
 import 'package:finance_management/state/debt_book.dart';
 import 'package:finance_management/state/finance_controller.dart';
+import 'package:finance_management/widgets/history_header.dart';
 import 'package:finance_management/widgets/debt_sheets.dart';
 import 'package:finance_management/widgets/transaction_group.dart';
 import 'package:finance_management/widgets/transaction_tile.dart';
@@ -236,7 +237,7 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     await t.tap(find.text('Операции').last);
     await settle();
-    expect(find.text('История операций').hitTestable(), findsOneWidget);
+    expect(find.byType(HistoryTopBar).hitTestable(), findsOneWidget);
     expect(find.text('Долг: Айбек Б.').hitTestable(), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 6));

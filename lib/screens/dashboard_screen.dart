@@ -92,7 +92,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         totalBalance: controller.activeBalance,
         periodIncome: controller.periodIncome,
         periodExpense: controller.periodExpense,
-        periodLabel: controller.selectedPeriod == PeriodFilter.thisMonth ? '' : controller.selectedPeriod.label,
         onToggleSums: () {
           HapticFeedback.selectionClick();
           settings.toggleSums();

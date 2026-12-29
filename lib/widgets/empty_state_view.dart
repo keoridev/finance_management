@@ -8,6 +8,7 @@ class EmptyStateView extends StatelessWidget {
   final String title;
   final String subtitle;
   final String? actionLabel;
+  final IconData actionIcon;
   final VoidCallback? onAction;
 
   const EmptyStateView({
@@ -16,6 +17,7 @@ class EmptyStateView extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.actionLabel,
+    this.actionIcon = Icons.add_rounded,
     this.onAction,
   });
 
@@ -83,14 +85,17 @@ class EmptyStateView extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.add_rounded, size: 16, color: AppColors.onHoney),
+                      Icon(actionIcon, size: 16, color: AppColors.onHoney),
                       const SizedBox(width: 6),
-                      Text(
-                        actionLabel!,
+                      Flexible(
+                        child: Text(
+                          actionLabel!,
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: AppColors.onHoney,
+                        ),
                         ),
                       ),
                     ],

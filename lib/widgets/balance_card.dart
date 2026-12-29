@@ -43,7 +43,7 @@ class BalanceCard extends StatelessWidget {
     required this.totalBalance,
     required this.periodIncome,
     required this.periodExpense,
-    required this.periodLabel,
+    this.periodLabel = '',
     this.title = 'Общий баланс',
     this.onToggleSums,
     this.ink,

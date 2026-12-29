@@ -1,16 +1,21 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../models/transaction_type.dart';
+import '../l10n/tr.dart';
+import '../models/history.dart';
+import '../models/transaction.dart';
 import '../state/finance_controller.dart';
+import '../utils/formatters.dart';
 import '../widgets/add_transaction_modal.dart';
-import '../widgets/glass_container.dart';
-import '../theme/app_colors.dart';
 import '../widgets/empty_state_view.dart';
+import '../widgets/history_header.dart';
+import '../widgets/history_sheets.dart';
+import '../widgets/surface_list.dart';
 import '../widgets/transaction_group.dart';
 import 'archived_transactions_screen.dart';
-import '../l10n/tr.dart';
 
+/// The history of a month: its sums, its days and the operations. The search
+/// looks through all the months.
 class TransactionsScreen extends StatefulWidget {
   final FinanceController controller;
 
@@ -21,243 +26,235 @@ class TransactionsScreen extends StatefulWidget {
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
-  final _searchController = TextEditingController();
+  late final _query = ValueNotifier(HistoryQuery(period: HistoryPeriod.month(DateTime.now())));
+  final _words = TextEditingController();
+  final _scroll = ScrollController();
+
+  /// The month that was the current one when the screen last looked.
+  HistoryPeriod _today = HistoryPeriod.month(DateTime.now());
+
+  FinanceController get _controller => widget.controller;
 
   @override
   void initState() {
     super.initState();
-    _searchController.text = widget.controller.searchQuery;
+    _query.addListener(_onQuery);
   }
 
   @override
   void dispose() {
-    _searchController.dispose();
+    _query.dispose();
+    _words.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  void _onQuery() {
+    if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
+    setState(() {});
+  }
+
+  History _read() {
+    final now = DateTime.now();
+    final names = {
+      for (final c in _controller.categories) c.id: c.name,
+    };
+    final accounts = {
+      for (final a in _controller.accounts) a.id: '${a.name} ${tr(a.name)} ${a.bankName}',
+    };
+    return History.of(
+      _controller.transactions,
+      _query.value,
+      now: now,
+      accountId: _controller.selectedAccountId,
+      textOf: (tx) => '${tr(tx.title)}\n${names[tx.categoryId] ?? ''}\n${accounts[tx.accountId] ?? ''}',
+    );
+  }
+
+  void _setWords(String? words) {
+    if (words == null) {
+      _words.clear();
+      FocusScope.of(context).unfocus();
+    }
+    _query.value = _query.value.withWords(words);
+  }
+
+  Future<void> _pickPeriod() async {
+    final period = await HistoryPeriodSheet.show(context, _controller, _query.value.period);
+    if (period != null && mounted) _query.value = _query.value.withPeriod(period);
+  }
+
+  void _clearFilters() {
+    _controller.setSelectedAccount(null);
+    _query.value = HistoryQuery(period: _query.value.period, words: _query.value.words);
   }
 
   @override
   Widget build(BuildContext context) {
-    final transactions = widget.controller.filteredTransactions;
-    final days = TransactionDay.split(transactions);
+    // The app may stay open over midnight of the last day.
+    final today = HistoryPeriod.month(DateTime.now());
+    if (today != _today) {
+      if (_query.value.period == _today) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _query.value = _query.value.withPeriod(today);
+        });
+      }
+      _today = today;
+    }
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: Text(
-          tr('История операций'),
-        ),
-        actions: [
-          ListenableBuilder(
-            listenable: widget.controller,
-            builder: (context, _) {
-              final count = widget.controller.archivedCount;
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  IconButton(
-                    tooltip: tr('Архив операций'),
-                    icon: Icon(Icons.inventory_2_outlined, color: AppColors.textPrimary, size: 21),
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      Navigator.of(context).push(
-                        CupertinoPageRoute(
-                          builder: (_) => ArchivedTransactionsScreen(controller: widget.controller),
-                        ),
-                      );
-                    },
-                  ),
-                  if (count > 0)
-                    Positioned(
-                      top: 8,
-                      right: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                        child: Text(
-                          '$count',
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Search Field
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: GlassContainer(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              borderRadius: BorderRadius.circular(16),
-              child: TextField(
-                controller: _searchController,
-                style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
-                decoration: InputDecoration(
-                  hintText: tr('Поиск по названию или категории...'),
-                  hintStyle: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                  ),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    color: AppColors.textMuted,
-                    size: 20,
-                  ),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: AppColors.textMuted,
-                          ),
-                          onPressed: () {
-                            HapticFeedback.selectionClick();
-                            _searchController.clear();
-                            widget.controller.setSearchQuery('');
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                ),
-                onChanged: (val) {
-                  widget.controller.setSearchQuery(val);
-                  setState(() {});
+    final query = _query.value;
+    final history = _read();
+    final account = _controller.selectedAccountId;
+    final rows = <Object>[
+      for (final day in history.days) ...[day, ...day],
+    ];
+    final isEveryAccount = account == null && _controller.accounts.length > 1;
+
+    return PopScope(
+      // The other tabs do not close the search of this one.
+      canPop: !query.isSearching || !TickerMode.valuesOf(context).enabled,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _setWords(null);
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        resizeToAvoidBottomInset: false,
+        body: CustomScrollView(
+          controller: _scroll,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            PinnedHeaderSliver(
+              child: HistoryTopBar(
+                query: query,
+                words: _words,
+                hasFilter: account != null || query.categoryIds.isNotEmpty,
+                onMove: (by) {
+                  HapticFeedback.selectionClick();
+                  _query.value = query.withPeriod(query.period.shifted(by));
                 },
+                onPeriod: _pickPeriod,
+                onWords: _setWords,
+                onFilter: () => HistoryFilterSheet.show(context, _controller, _query, _read),
               ),
             ),
-          ),
-
-          // Type Segmented Filters (Apple White Fill, No Blue Noise)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Row(
-              children: [
-                _buildTypeChip(tr('Все'), null),
-                const SizedBox(width: 8),
-                _buildTypeChip(tr('Расходы'), TransactionType.expense),
-                const SizedBox(width: 8),
-                _buildTypeChip(tr('Доходы'), TransactionType.income),
-              ],
+            SliverToBoxAdapter(
+              child: HistorySums(
+                history: history,
+                query: query,
+                onType: (type) => _query.value = query.withType(type),
+                onPicked: (span) => _query.value = query.withPicked(span),
+              ),
             ),
-          ),
-
-          // Period Filters
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              children: PeriodFilter.values.map((period) {
-                final isSelected = widget.controller.selectedPeriod == period;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: InkWell(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      widget.controller.setPeriod(period);
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primary
-                            : AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        period.label,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: isSelected
-                              ? FontWeight.w800
-                              : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.onHoney
-                              : AppColors.textPrimary.withValues(alpha: 0.85),
+            SliverToBoxAdapter(child: _buildChips(query)),
+            if (rows.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.only(top: 48),
+                sliver: SliverToBoxAdapter(child: _buildEmpty(query)),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverList.builder(
+                  itemCount: rows.length,
+                  itemBuilder: (context, i) => switch (rows[i]) {
+                    final Transaction tx => TransactionGroup(
+                      key: ValueKey(tx.id),
+                      controller: _controller,
+                      transactions: [tx],
+                      showAccount: isEveryAccount,
+                    ),
+                    final day => DayTitle(day as List<Transaction>),
+                  },
+                ),
+              ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16, 18, 16, 110 + MediaQuery.viewInsetsOf(context).bottom),
+              sliver: SliverToBoxAdapter(
+                child: _controller.archivedCount == 0 || query.isSearching
+                    ? null
+                    : SurfaceRow(
+                        icon: Icons.inventory_2_outlined,
+                        title: tr('Архив операций'),
+                        subtitle: tr('Удалённых: {0}. Их можно вернуть.', [_controller.archivedCount]),
+                        onTap: () => Navigator.of(context).push(
+                          CupertinoPageRoute(builder: (_) => ArchivedTransactionsScreen(controller: _controller)),
                         ),
                       ),
-                    ),
-                  ),
-                );
-              }).toList(),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+  }
 
-          // Transactions List
-          Expanded(
-            child: transactions.isEmpty
-                ? EmptyStateView(
-                    icon: Icons.receipt_long_rounded,
-                    title: tr('Пока нет операций'),
-                    subtitle:
-                        tr('За выбранный период ничего не записано. Выберите другой период или добавьте операцию.'),
-                    actionLabel: tr('Добавить операцию'),
-                    onAction: () => AddTransactionModal.show(context, widget.controller),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 110),
-                    itemCount: days.length,
-                    itemBuilder: (context, index) => TransactionDay(
-                      controller: widget.controller,
-                      transactions: days[index],
-                    ),
-                  ),
-          ),
+  /// What narrows the list now. A tap takes it off.
+  Widget _buildChips(HistoryQuery query) {
+    final picked = query.picked;
+    final account = _controller.selectedAccountId;
+    final chips = <(String, VoidCallback)>[
+      if (picked != null)
+        (
+          query.shownPeriod.scale == HistoryScale.all
+              ? AppDateFormatter.formatMonthTitle(picked.from)
+              : AppDateFormatter.formatDayMonth(picked.from),
+          () => _query.value = query.withPicked(null),
+        ),
+      if (account != null)
+        if (_controller.getAccountById(account) case final a?)
+          (tr(a.name), () => _controller.setSelectedAccount(null)),
+      for (final id in query.categoryIds)
+        if (_controller.getCategoryById(id) case final category?)
+          (category.name, () => _query.value = query.withCategories({...query.categoryIds}..remove(id))),
+    ];
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: Wrap(
+        spacing: 8,
+        children: [
+          for (final (label, onRemove) in chips)
+            InputChip(
+              label: Text(label),
+              onPressed: onRemove,
+              onDeleted: onRemove,
+              deleteIcon: const Icon(Icons.close_rounded, size: 17),
+              deleteButtonTooltipMessage: tr('Убрать'),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildTypeChip(String label, TransactionType? type) {
-    final isSelected = widget.controller.selectedTypeFilter == type;
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        widget.controller.setTypeFilter(type);
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-            color: isSelected
-                ? AppColors.onHoney
-                : AppColors.textPrimary.withValues(alpha: 0.85),
-          ),
-        ),
-      ),
+  Widget _buildEmpty(HistoryQuery query) {
+    final isNarrowed =
+        query.type != null ||
+        query.picked != null ||
+        query.categoryIds.isNotEmpty ||
+        _controller.selectedAccountId != null;
+    if (isNarrowed) {
+      return EmptyStateView(
+        icon: Icons.filter_alt_off_outlined,
+        title: tr('Ничего не нашлось'),
+        subtitle: tr('Таких операций за это время нет. Уберите фильтр, чтобы увидеть остальные.'),
+        actionLabel: tr('Убрать фильтр'),
+        actionIcon: Icons.close_rounded,
+        onAction: _clearFilters,
+      );
+    }
+    if (query.isSearching && query.words!.trim().isNotEmpty) {
+      return EmptyStateView(
+        icon: Icons.search_off_rounded,
+        title: tr('Ничего не нашлось'),
+        subtitle: tr('Искали по всем месяцам. Попробуйте часть слова или сумму.'),
+      );
+    }
+    return EmptyStateView(
+      icon: Icons.receipt_long_rounded,
+      title: tr('Пока нет операций'),
+      subtitle: tr('За это время ничего не записано.'),
+      actionLabel: tr('Добавить операцию'),
+      onAction: () => AddTransactionModal.show(context, _controller),
     );
   }
 }

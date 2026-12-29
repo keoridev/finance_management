@@ -42,17 +42,6 @@ import 'debt_book.dart';
 import 'envelope_book.dart';
 import '../l10n/tr.dart';
 
-enum PeriodFilter {
-  all('Все время'),
-  thisMonth('Этот месяц'),
-  thisWeek('Эта неделя'),
-  today('Сегодня');
-
-  final String _label;
-  String get label => tr(_label);
-  const PeriodFilter(this._label);
-}
-
 /// What happened to an event received from the bank.
 enum BankEventOutcome {
   /// Not a transaction, or one of our own notifications.
@@ -109,9 +98,6 @@ class FinanceController extends ChangeNotifier {
   bool _capybaraWidgetEnabled = true;
   WorkoutPenalty? _activeWorkoutPenalty;
 
-  PeriodFilter _selectedPeriod = PeriodFilter.thisMonth;
-  TransactionType? _selectedTypeFilter;
-  String _searchQuery = '';
   String? _selectedAccountId;
   bool _isLoading = false;
 
@@ -265,25 +251,7 @@ class FinanceController extends ChangeNotifier {
   WorkoutPenalty? get activeWorkoutPenalty => _activeWorkoutPenalty;
   bool get isSocialBlockerActive => _activeWorkoutPenalty != null;
 
-  PeriodFilter get selectedPeriod => _selectedPeriod;
-  TransactionType? get selectedTypeFilter => _selectedTypeFilter;
-  String get searchQuery => _searchQuery;
   String? get selectedAccountId => _selectedAccountId;
-
-  void setPeriod(PeriodFilter period) {
-    _selectedPeriod = period;
-    notifyListeners();
-  }
-
-  void setTypeFilter(TransactionType? type) {
-    _selectedTypeFilter = type;
-    notifyListeners();
-  }
-
-  void setSearchQuery(String query) {
-    _searchQuery = query;
-    notifyListeners();
-  }
 
   void setSelectedAccount(String? accountId) {
     _selectedAccountId = accountId;
@@ -337,67 +305,26 @@ class FinanceController extends ChangeNotifier {
     });
   }
 
-  List<Transaction> get filteredTransactions {
+  /// The income of this month on the chosen account.
+  double get periodIncome => _monthSum(TransactionType.income);
+
+  /// The spending of this month on the chosen account.
+  double get periodExpense => _monthSum(TransactionType.expense);
+
+  double _monthSum(TransactionType type) {
     final now = DateTime.now();
-    return _transactions.where((t) {
-      if (_selectedTypeFilter != null && t.type != _selectedTypeFilter) {
-        return false;
-      }
-
-      if (_selectedAccountId != null &&
-          t.accountId != _selectedAccountId &&
-          t.toAccountId != _selectedAccountId) {
-        return false;
-      }
-
-      if (_searchQuery.trim().isNotEmpty) {
-        final query = _searchQuery.toLowerCase();
-        final category = getCategoryById(t.categoryId);
-        final matchesTitle = t.title.toLowerCase().contains(query);
-        final matchesCategory =
-            category?.name.toLowerCase().contains(query) ?? false;
-        final matchesNote = '${t.note ?? ''} ${t.comment ?? ''}'.toLowerCase().contains(query);
-        if (!matchesTitle && !matchesCategory && !matchesNote) {
-          return false;
-        }
-      }
-
-      switch (_selectedPeriod) {
-        case PeriodFilter.today:
-          return t.date.year == now.year &&
-              t.date.month == now.month &&
-              t.date.day == now.day;
-        case PeriodFilter.thisWeek:
-          final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-          final beginningOfWeek = DateTime(
-            startOfWeek.year,
-            startOfWeek.month,
-            startOfWeek.day,
-          );
-          return t.date.isAfter(
-            beginningOfWeek.subtract(const Duration(seconds: 1)),
-          );
-        case PeriodFilter.thisMonth:
-          return t.date.year == now.year && t.date.month == now.month;
-        case PeriodFilter.all:
-          return true;
-      }
-    }).toList();
+    final account = _selectedAccountId;
+    return _transactions.fold(
+      0.0,
+      (sum, t) => t.type != type ||
+              t.date.year != now.year ||
+              t.date.month != now.month ||
+              account != null && t.accountId != account && t.toAccountId != account
+          ? sum
+          : sum + t.amount,
+    );
   }
 
-  double get periodIncome {
-    return filteredTransactions
-        .where((t) => t.type == TransactionType.income)
-        .fold(0.0, (sum, t) => sum + t.amount);
-  }
-
-  double get periodExpense {
-    return filteredTransactions
-        .where((t) => t.type == TransactionType.expense)
-        .fold(0.0, (sum, t) => sum + t.amount);
-  }
-
-  /// Of the selected account, or of all of them but savings and investments.
   DailyAllowance get dailyAllowance => _allowanceOf(_selectedAccountId);
 
   /// For the widget on the home screen, which knows nothing of the selection.
@@ -632,8 +559,6 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  double get periodCashFlow => periodIncome - periodExpense;
-
   TransactionCategory? getCategoryById(String id) {
     if (id == TransactionCategory.transfer.id) return TransactionCategory.transfer;
     try {
@@ -652,56 +577,17 @@ class FinanceController extends ChangeNotifier {
   }
 
   /// Limits are monthly whatever period is chosen on the screen.
-  double getMonthSpending(String categoryId) =>
-      getCategorySpending(categoryId, period: PeriodFilter.thisMonth);
-
-  double getCategorySpending(String categoryId, {PeriodFilter? period}) {
-    final targetPeriod = period ?? _selectedPeriod;
+  double getMonthSpending(String categoryId) {
     final now = DateTime.now();
-
-    return _transactions
-        .where((t) {
-          if (t.categoryId != categoryId || t.type != TransactionType.expense) {
-            return false;
-          }
-
-          switch (targetPeriod) {
-            case PeriodFilter.today:
-              return t.date.year == now.year &&
-                  t.date.month == now.month &&
-                  t.date.day == now.day;
-            case PeriodFilter.thisWeek:
-              final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-              final beginningOfWeek = DateTime(
-                startOfWeek.year,
-                startOfWeek.month,
-                startOfWeek.day,
-              );
-              return t.date.isAfter(
-                beginningOfWeek.subtract(const Duration(seconds: 1)),
-              );
-            case PeriodFilter.thisMonth:
-              return t.date.year == now.year && t.date.month == now.month;
-            case PeriodFilter.all:
-              return true;
-          }
-        })
-        .fold(0.0, (sum, t) => sum + t.amount);
-  }
-
-  Map<TransactionCategory, double> getCategoryExpensesBreakdown({
-    PeriodFilter? period,
-  }) {
-    final Map<TransactionCategory, double> map = {};
-    for (final category in _categories.where(
-      (c) => c.type == TransactionType.expense,
-    )) {
-      final spent = getCategorySpending(category.id, period: period);
-      if (spent > 0) {
-        map[category] = spent;
-      }
-    }
-    return map;
+    return _transactions.fold(
+      0.0,
+      (sum, t) => t.categoryId == categoryId &&
+              t.type == TransactionType.expense &&
+              t.date.year == now.year &&
+              t.date.month == now.month
+          ? sum + t.amount
+          : sum,
+    );
   }
 
   bool get isLoadingRates => _isLoadingRates;

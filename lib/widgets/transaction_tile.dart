@@ -39,6 +39,9 @@ class TransactionTile extends StatelessWidget {
   /// Shows the date instead of the time, for lists not grouped by day.
   final bool showDate;
 
+  /// Names the account next to the category.
+  final bool showAccount;
+
   /// Offers to make one transfer of this and its other half.
   final VoidCallback? onJoin;
 
@@ -63,6 +66,7 @@ class TransactionTile extends StatelessWidget {
     this.debts = const [],
     this.onDebt,
     this.showDate = true,
+    this.showAccount = false,
     this.onJoin,
   });
 
@@ -215,7 +219,11 @@ class TransactionTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      category?.name ?? tr('Без категории'),
+                      [
+                        category?.name ?? tr('Без категории'),
+                        if (showAccount)
+                          if (account case final account?) tr(account.name),
+                      ].join(', '),
                       style: TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,
