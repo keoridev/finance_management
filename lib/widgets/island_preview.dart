@@ -19,16 +19,22 @@ class IslandPreview extends StatefulWidget {
 }
 
 class _IslandPreviewState extends State<IslandPreview> with SingleTickerProviderStateMixin {
-  late final AnimationController _time = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2600),
-  );
+  late final AnimationController _time;
 
   static const double _small = 30;
   static const double _wide = 140;
   static const double _tall = 122;
 
   bool _isStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _time = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    );
+  }
 
   @override
   void didChangeDependencies() {

@@ -34,9 +34,15 @@ class IslandShape(
     val widestSide: Int get() = ((cardWidth * 0.62f - gap) / 2).toInt().coerceAtLeast(margin * 4)
 
     companion object {
-        fun of(screenWidth: Int, statusBar: Int, hole: CameraHole?, density: Float): IslandShape {
+        fun of(
+            screenWidth: Int,
+            statusBar: Int,
+            hole: CameraHole?,
+            density: Float,
+            inStatusBar: Boolean = true
+        ): IslandShape {
             fun dp(value: Int) = (value * density).toInt()
-            val camera = hole?.takeIf {
+            val camera = if (!inStatusBar) null else hole?.takeIf {
                 it.width > 0 && it.height > 0 && it.width < screenWidth * 0.6f &&
                     abs(it.centerX - screenWidth / 2f) < screenWidth * 0.12f
             }
@@ -45,8 +51,12 @@ class IslandShape(
             val reach = minOf(centerX, screenWidth - centerX).toInt()
             val lens = camera?.let { minOf(it.width, it.height) } ?: 0
             val height = (lens + dp(8)).coerceIn(dp(30), dp(44))
-            val centerY = camera?.centerY ?: (statusBar.coerceAtLeast(dp(24)) / 2f)
-            val top = (centerY - height / 2f).toInt().coerceAtLeast(dp(1))
+            val top = if (!inStatusBar) {
+                dp(6)
+            } else {
+                val centerY = camera?.centerY ?: (statusBar.coerceAtLeast(dp(24)) / 2f)
+                (centerY - height / 2f).toInt().coerceAtLeast(dp(1))
+            }
             return IslandShape(
                 centerX = centerX,
                 top = top,
@@ -60,6 +70,38 @@ class IslandShape(
     }
 }
 
-/** An unchecked island of the phone is used only when it is Android's own or the app has no other. */
-internal fun isPhoneIslandChosen(isOpen: Boolean, seen: Boolean?, isGoogle: Boolean, canDraw: Boolean) =
-    isOpen && (seen ?: (isGoogle || !canDraw))
+/**
+ * Whether to use an existing Dynamic Island on the phone instead of drawing a new one.
+ * When [isOpen] is false (no system or external island accepts the app), always returns false
+ * so ARC Finance creates its own island. An unchecked island ([seen] == null) is used automatically
+ * when it is trusted ([isGoogle] or [isTrustedNative]) or when the app cannot draw overlays yet.
+ */
+internal fun isPhoneIslandChosen(
+    isOpen: Boolean,
+    seen: Boolean?,
+    isGoogle: Boolean,
+    canDraw: Boolean,
+    isTrustedNative: Boolean = isGoogle
+) = isOpen && (seen ?: (isTrustedNative || !canDraw))
+
+/** Recognises active third-party Dynamic Island services from enabled listener/accessibility lists. */
+internal fun hasExternalDynamicService(enabledServices: String?, ownPackage: String): Boolean {
+    if (enabledServices.isNullOrBlank()) return false
+    val markers = listOf(
+        "com.jamworks.dynamicspot",
+        "com.d4viddf.hyperbridge",
+        "dynamicspot",
+        "dynamicisland",
+        "dynamic.island",
+        "dynamic_island",
+        "dynamicbar",
+        "fluidcapsule",
+        "minicapsule",
+        "magiccapsule",
+        "materialcapsule"
+    )
+    return enabledServices.split(':', ';', ',')
+        .map { it.substringBefore('/').trim().lowercase() }
+        .filter { it.isNotEmpty() && it != ownPackage.lowercase() }
+        .any { pkg -> markers.any { pkg.contains(it) } }
+}

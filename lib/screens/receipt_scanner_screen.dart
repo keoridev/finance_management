@@ -29,7 +29,7 @@ class ReceiptScannerScreen extends StatefulWidget {
 }
 
 class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _line = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  late final AnimationController _line;
 
   File? _photo;
   Receipt? _receipt;
@@ -52,6 +52,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> with Single
   @override
   void initState() {
     super.initState();
+    _line = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
     ReceiptVisionService.isAvailable.then((has) {
       if (mounted) setState(() => _hasKey = has);
     });

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -24,13 +25,11 @@ import androidx.annotation.RequiresApi
 import org.json.JSONObject
 
 /**
- * Tells about a recorded payment at the camera. When the phone has an island of
- * its own and lets other apps in (live notifications of Android 16), the payment
- * goes there. Otherwise the app draws its own island, if it may draw over others.
- *
- * Android may say that the app is let in while the maker of the phone draws only
- * the apps of its own list and shows nothing. The app cannot see that, so the
- * island of the phone is used once the person has seen a sum in it.
+ * Tells about a recorded payment at the camera. Detects native and active Dynamic
+ * Islands on the phone (Android 16 Live Updates / Samsung Now Bar, Xiaomi HyperOS
+ * Super Island / Focus Notifications, or an active Dynamic Island listener such as
+ * dynamicSpot). When the phone has no accessible Dynamic Island—or refuses the
+ * notification—ARC Finance creates and animates its own new island.
  */
 object Island {
     private const val TAG = "Island"
@@ -78,8 +77,55 @@ object Island {
     private fun notifications(context: Context) =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
+    // ---- Native & active Dynamic Island detection ----
+
+    private fun isAndroidLiveOpen(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= 36 && runCatching {
+            notifications(context).canPostPromotedNotifications()
+        }.getOrDefault(false)
+
+    /** Xiaomi HyperOS Focus Notification / Super Island protocol (2 = Focus V2, 3+ = Super Island). */
+    private fun hyperFocusProtocol(context: Context): Int {
+        val protocol = runCatching {
+            Settings.System.getInt(context.contentResolver, "notification_focus_protocol", 0)
+        }.getOrDefault(0)
+        if (protocol > 0) return protocol
+        return if (systemProperty("persist.sys.feature.island").equals("true", ignoreCase = true)) 3 else 0
+    }
+
+    private fun hasHyperIsland(context: Context): Boolean = hyperFocusProtocol(context) >= 2
+
+    /** Queries Xiaomi SystemUI whether this package is permitted to show Focus / Super Island capsules. */
+    private fun isHyperIslandOpen(context: Context): Boolean = hasHyperIsland(context) && runCatching {
+        val extras = Bundle().apply { putString("package", context.packageName) }
+        val reply = context.contentResolver.call(
+            Uri.parse("content://miui.statusbar.notification.public"),
+            "canShowFocus",
+            null,
+            extras
+        )
+        reply?.getBoolean("canShowFocus", false) == true
+    }.getOrDefault(false)
+
+    /** Checks whether a dedicated Dynamic Island service (e.g. dynamicSpot, HyperBridge) is active. */
+    private fun hasExternalDynamic(context: Context): Boolean = runCatching {
+        val listeners = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+        val a11y = Settings.Secure.getString(context.contentResolver, "enabled_accessibility_services")
+        hasExternalDynamicService(listeners, context.packageName) ||
+            hasExternalDynamicService(a11y, context.packageName)
+    }.getOrDefault(false)
+
+    @SuppressLint("PrivateApi")
+    private fun systemProperty(key: String): String = runCatching {
+        val cls = Class.forName("android.os.SystemProperties")
+        cls.getMethod("get", String::class.java, String::class.java).invoke(null, key, "") as? String ?: ""
+    }.getOrDefault("")
+
     private fun isPhoneIslandOpen(context: Context): Boolean =
-        Build.VERSION.SDK_INT >= 36 && notifications(context).canPostPromotedNotifications()
+        isAndroidLiveOpen(context) || isHyperIslandOpen(context) || hasExternalDynamic(context)
+
+    private fun isTrustedNative(context: Context): Boolean =
+        isGoogle || isHyperIslandOpen(context) || hasExternalDynamic(context)
 
     private fun canDraw(context: Context) =
         MBankScreenAccessibilityService.instance != null || Settings.canDrawOverlays(context)
@@ -93,13 +139,22 @@ object Island {
         "settings" to (phoneSettings(context) != null)
     )
 
-    /** The page where live notifications of the app are allowed, if the phone has one. */
+    /** The page where live / focus notifications of the app are allowed, if the phone has one. */
     private fun phoneSettings(context: Context): Intent? {
-        if (Build.VERSION.SDK_INT < 36) return null
-        return Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .takeIf { it.resolveActivity(context.packageManager) != null }
+        if (Build.VERSION.SDK_INT >= 36) {
+            val promotion = Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .takeIf { it.resolveActivity(context.packageManager) != null }
+            if (promotion != null) return promotion
+        }
+        if (hasHyperIsland(context)) {
+            return Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .takeIf { it.resolveActivity(context.packageManager) != null }
+        }
+        return null
     }
 
     fun openPhoneSettings(context: Context) {
@@ -112,7 +167,7 @@ object Island {
 
     /** Whether a payment recorded now is told by an island, so that nothing else has to. */
     fun willTell(context: Context) = isOn(context) &&
-        if (isPhoneUsed(context)) seen(context) == true || isGoogle else canShowNow(context)
+        if (isPhoneUsed(context)) seen(context) == true || isTrustedNative(context) else canShowNow(context)
 
     private val isGoogle get() = Build.MANUFACTURER.equals("Google", ignoreCase = true)
 
@@ -120,15 +175,16 @@ object Island {
         isOpen = isPhoneIslandOpen(context) && !prefs(context).getBoolean(KEY_REFUSED, false),
         seen = seen(context),
         isGoogle = isGoogle,
-        canDraw = canDraw(context)
+        canDraw = canDraw(context),
+        isTrustedNative = isTrustedNative(context)
     )
 
-    /** Tells about [payment]; the island takes over the sound and the banner of its notification. */
+    /** Tells about [payment]; uses the phone's Dynamic Island if available, otherwise creates a new one. */
     fun tell(context: Context, payment: PaymentNote) = main.post {
         val app = context.applicationContext
         latest = payment
         if (!isOn(app)) return@post post(app, payment.id, payment.notification(app).build())
-        if (Build.VERSION.SDK_INT >= 36 && isPhoneUsed(app)) return@post tellThroughPhone(app, payment)
+        if (isPhoneUsed(app)) return@post tellThroughNative(app, payment, fallbackToOwn = true)
         val isShown = canShowNow(app) && show(app, payment)
         post(app, payment.id, payment.notification(app).setSilent(isShown).build())
     }
@@ -147,8 +203,23 @@ object Island {
             // Undone or swiped away: do not bring it back.
             val now = posted(app, payment.id) ?: return@post
             val plain = payment.notification(app).setSilent(true).build()
-            val isInPhone = Build.VERSION.SDK_INT >= 36 && now.flags and Notification.FLAG_ONGOING_EVENT != 0
-            post(app, payment.id, if (isInPhone) promoted(app, plain, payment.forIsland(app)) else plain)
+            val isInAndroidLive = Build.VERSION.SDK_INT >= 36 && isAndroidLiveOpen(app) &&
+                now.flags and Notification.FLAG_ONGOING_EVENT != 0
+            val updated = when {
+                isInAndroidLive -> promoted(app, plain, payment.forIsland(app)).also {
+                    if (isHyperIslandOpen(app)) attachHyperIslandExtras(it, payment.forIsland(app), hyperFocusProtocol(app))
+                }
+                isHyperIslandOpen(app) && now.flags and Notification.FLAG_ONGOING_EVENT != 0 ->
+                    payment.notification(app)
+                        .setOngoing(true)
+                        .setAutoCancel(false)
+                        .setSilent(true)
+                        .setTimeoutAfter(60_000)
+                        .build()
+                        .also { attachHyperIslandExtras(it, payment.forIsland(app), hyperFocusProtocol(app)) }
+                else -> plain
+            }
+            post(app, payment.id, updated)
         }
     }
 
@@ -160,11 +231,11 @@ object Island {
     private fun sample(app: Context) =
         PaymentNote(id = SAMPLE_ID, eventId = "", sum = "−120 сом", title = app.tr("Кофе"))
 
-    /** From the settings: the island as it will be, nothing is recorded. */
+    /** From the settings: shows the sample in the native island if used, or creates our own new one. */
     fun tryOut(context: Context): Boolean {
         val app = context.applicationContext
         if (!isPhoneUsed(app)) return canDraw(app) && show(app, sample(app))
-        return checkPhone(app)
+        return scheduleNativeSample(app, sample(app), fallbackToOwn = true)
     }
 
     /** The same with the question about the category. */
@@ -176,20 +247,26 @@ object Island {
         val event = JSONObject().put("source", "sample").put("merchant", sample.title)
         PhraseRecorder.categoryOf(app, event) { answer ->
             val asked = answer?.let { sample.understood(it, mayAsk = true) } ?: return@categoryOf
-            if (isPhone) checkPhone(app, asked) else show(app, asked)
+            if (isPhone) scheduleNativeSample(app, asked, fallbackToOwn = true) else show(app, asked)
         }
         return true
     }
 
-    /** Sends a sample to the island of the phone a little later, so that the app can be left first. */
+    /** Sends a sample strictly to the island of the phone to verify whether the phone displays it. */
     fun checkPhone(context: Context, payment: PaymentNote = sample(context.applicationContext)): Boolean {
         val app = context.applicationContext
-        if (Build.VERSION.SDK_INT < 36 || !isPhoneIslandOpen(app)) return false
+        return scheduleNativeSample(app, payment, fallbackToOwn = false)
+    }
+
+    private fun scheduleNativeSample(app: Context, payment: PaymentNote, fallbackToOwn: Boolean): Boolean {
+        if (!isPhoneIslandOpen(app)) {
+            return if (fallbackToOwn) canDraw(app) && show(app, payment) else false
+        }
         // The phone may have changed its mind since the last time.
         prefs(app).edit().putBoolean(KEY_REFUSED, false).apply()
         main.postDelayed({
             latest = payment
-            tellThroughPhone(app, payment)
+            tellThroughNative(app, payment, fallbackToOwn)
         }, CHECK_MS)
         return true
     }
@@ -204,42 +281,135 @@ object Island {
         }
     }
 
-    // ---- The island of the phone ----
+    // ---- The island of the phone (Android 16 Live Updates / HyperOS Super Island / External) ----
 
-    private fun posted(context: Context, id: Int) =
+    private fun posted(context: Context, id: Int) = runCatching {
         notifications(context).activeNotifications.firstOrNull { it.id == id }?.notification
+    }.getOrNull()
+
+    private fun tellThroughNative(app: Context, payment: PaymentNote, fallbackToOwn: Boolean) {
+        when {
+            Build.VERSION.SDK_INT >= 36 && isAndroidLiveOpen(app) ->
+                tellThroughAndroidLive(app, payment, fallbackToOwn)
+            isHyperIslandOpen(app) ->
+                tellThroughHyperIsland(app, payment, fallbackToOwn)
+            hasExternalDynamic(app) ->
+                post(app, payment.id, payment.notification(app).build())
+            else -> {
+                val isShown = fallbackToOwn && canShowFallback(app, payment) && show(app, payment)
+                post(app, payment.id, payment.notification(app).setSilent(isShown).build())
+            }
+        }
+    }
+
+    private fun canShowFallback(app: Context, payment: PaymentNote): Boolean =
+        if (payment.isSample) canDraw(app) && isScreenUnlocked(app) else canShowNow(app)
 
     @RequiresApi(36)
-    private fun tellThroughPhone(app: Context, payment: PaymentNote) {
+    private fun tellThroughAndroidLive(app: Context, payment: PaymentNote, fallbackToOwn: Boolean) {
         val id = payment.id
         /** Its category may have been added meanwhile. */
         fun now() = latest?.takeIf { it.id == id } ?: payment
-        post(app, id, promoted(app, payment.notification(app).build(), payment.forIsland(app)))
+        val islandNote = payment.forIsland(app)
+        val candidate = promoted(app, payment.notification(app).build(), islandNote).also {
+            if (isHyperIslandOpen(app)) attachHyperIslandExtras(it, islandNote, hyperFocusProtocol(app))
+        }
+        post(app, id, candidate)
         main.postDelayed({
-            val note = posted(app, id) ?: return@postDelayed
-            val isTaken = note.flags and Notification.FLAG_PROMOTED_ONGOING != 0
+            val note = posted(app, id)
+            if (note == null) {
+                if (fallbackToOwn && canShowFallback(app, now())) show(app, now())
+                return@postDelayed
+            }
+            val isTaken = (note.flags and Notification.FLAG_PROMOTED_ONGOING != 0) || isHyperIslandOpen(app)
             prefs(app).edit().putBoolean(KEY_REFUSED, !isTaken).apply()
             if (!isTaken) {
-                // It must not stay as a notification that cannot be swiped away.
-                post(app, id, now().notification(app).setSilent(true).build())
-                if (!payment.isSample && canShowNow(app)) show(app, now())
+                // It must not stay as a notification that cannot be swiped away; fall back to our own island.
+                val isShown = fallbackToOwn && canShowFallback(app, now()) && show(app, now())
+                post(app, id, now().notification(app).setOngoing(false).setAutoCancel(true).setSilent(true).build())
+                if (!isShown && !payment.isSample) Log.i(TAG, "Phone refused promoted notification; posted standard one")
             }
         }, ANSWER_MS)
         fun release() {
             // Undone or swiped away meanwhile: do not bring it back.
             val note = posted(app, id) ?: return
             if (note.flags and Notification.FLAG_ONGOING_EVENT != 0) {
-                post(app, id, now().notification(app).setSilent(true).build())
+                post(app, id, now().notification(app).setOngoing(false).setAutoCancel(true).setSilent(true).build())
             }
         }
         main.postDelayed({ if (now().isAsked) main.postDelayed(::release, SYSTEM_MS) else release() }, SYSTEM_MS)
     }
 
-    /** What Android 16 asks of a notification for the island: ongoing, with a title and a short text. */
+    /** Posts a Xiaomi HyperOS Focus / Super Island notification and falls back if dropped. */
+    private fun tellThroughHyperIsland(app: Context, payment: PaymentNote, fallbackToOwn: Boolean) {
+        val id = payment.id
+        fun now() = latest?.takeIf { it.id == id } ?: payment
+        val protocol = hyperFocusProtocol(app)
+        val islandNote = payment.forIsland(app)
+        val built = payment.notification(app)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setTicker(islandNote.sum)
+            .setTimeoutAfter(60_000)
+            .build()
+        attachHyperIslandExtras(built, islandNote, protocol)
+        post(app, id, built)
+        main.postDelayed({
+            if (posted(app, id) == null) {
+                prefs(app).edit().putBoolean(KEY_REFUSED, true).apply()
+                if (fallbackToOwn && canShowFallback(app, now())) show(app, now())
+            }
+        }, ANSWER_MS)
+        fun release() {
+            val note = posted(app, id) ?: return
+            if (note.flags and Notification.FLAG_ONGOING_EVENT != 0) {
+                post(app, id, now().notification(app).setOngoing(false).setAutoCancel(true).setSilent(true).build())
+            }
+        }
+        main.postDelayed({ if (now().isAsked) main.postDelayed(::release, SYSTEM_MS) else release() }, SYSTEM_MS)
+    }
+
+    private fun attachHyperIslandExtras(notification: Notification, note: IslandNote, protocol: Int) {
+        runCatching {
+            val textInfo = JSONObject()
+                .put("title", note.sum)
+                .put("content", note.title)
+            val paramIsland = JSONObject()
+                .put("islandProperty", 1)
+                .put("islandTime", 10)
+                .put("smallIslandArea", JSONObject().put("textInfo", JSONObject().put("title", note.sum)))
+                .put(
+                    "bigIslandArea",
+                    JSONObject()
+                        .put("imageTextInfoLeft", JSONObject().put("type", 1).put("textInfo", textInfo))
+                        .put("textInfo", JSONObject().put("title", note.detail))
+                )
+            val paramV2 = JSONObject()
+                .put("protocol", protocol.coerceAtLeast(2))
+                .put("enableFloat", true)
+                .put("islandFirstFloat", true)
+                .put("updatable", true)
+                .put("ticker", note.sum)
+                .put(
+                    "baseInfo",
+                    JSONObject()
+                        .put("type", 1)
+                        .put("title", note.sum)
+                        .put("content", note.title)
+                        .put("subContent", note.detail)
+                )
+                .put("param_island", paramIsland)
+            notification.extras.putString("miui.focus.param", JSONObject().put("param_v2", paramV2).toString())
+        }
+    }
+
+    /** What Android 16 asks of a notification for the island: ongoing, not auto-cancel, with a title and short text. */
     @RequiresApi(36)
     internal fun promoted(context: Context, plain: Notification, note: IslandNote): Notification {
         val live = Notification.Builder.recoverBuilder(context, plain.clone())
             .setOngoing(true)
+            .setAutoCancel(false)
+            .setCategory(Notification.CATEGORY_STATUS)
             .setShortCriticalText(note.sum)
             // If the app is closed before the time is up.
             .setTimeoutAfter(60_000)
@@ -250,26 +420,64 @@ object Island {
         return live.setColorized(true).setColor(color(context)).build()
     }
 
-    // ---- The island of the app ----
+    // ---- The island of the app (created when the phone has no accessible Dynamic Island) ----
+
+    private fun isScreenUnlocked(context: Context): Boolean =
+        (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive &&
+            !(context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
 
     /** On a locked or dark screen the notification tells it, in the app the app does. */
     private fun canShowNow(context: Context): Boolean =
-        canDraw(context) && !MainActivity.isInFront &&
-            (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive &&
-            !(context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
+        canDraw(context) && !MainActivity.isInFront && isScreenUnlocked(context)
 
-    private fun show(app: Context, payment: PaymentNote): Boolean = try {
-        view?.let { remove(it) }
-        // Over the status bar only with the reading of the screen, otherwise right under its icons.
-        val service = MBankScreenAccessibilityService.instance
-        val type = when {
-            service != null -> WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else -> @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+    private fun show(app: Context, payment: PaymentNote): Boolean {
+        val current = view
+        if (current != null && current.isAttachedToWindow && !current.isUndone) {
+            val updated = runCatching {
+                shown = payment
+                current.show(payment.forIsland(app))
+                current.onMoved()
+                current.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                current.tell()
+                turnToCard(current)
+                true
+            }.getOrDefault(false)
+            if (updated) return true
         }
-        val context = service ?: windowContext(app, type)
+        view?.let { remove(it) }
+
+        // Over the status bar with AccessibilityService; if unavailable or rejected by ROM, fall back to Application overlay.
+        val candidates = buildList {
+            val service = MBankScreenAccessibilityService.instance
+            if (service != null) {
+                add(service to WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+            }
+            if (Settings.canDrawOverlays(app)) {
+                val appOverlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                } else {
+                    @Suppress("DEPRECATION")
+                    WindowManager.LayoutParams.TYPE_PHONE
+                }
+                add(windowContext(app, appOverlayType) to appOverlayType)
+            }
+        }
+
+        for ((windowCtx, type) in candidates) {
+            if (createOverlayWindow(app, windowCtx, type, payment)) return true
+        }
+        return false
+    }
+
+    private fun createOverlayWindow(
+        app: Context,
+        context: Context,
+        type: Int,
+        payment: PaymentNote
+    ): Boolean = try {
         val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val shape = shapeOf(context, manager)
+        val inStatusBar = type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        val shape = shapeOf(context, manager, inStatusBar)
         val island = IslandView(
             context, shape, payment.forIsland(app), color(app),
             onOpen = {
@@ -281,7 +489,7 @@ object Island {
             },
             onUndo = { ids ->
                 PhraseRecorder.undo(app, ids)
-                notifications(app).cancel(payment.id)
+                shown?.let { notifications(app).cancel(it.id) }
                 view?.showUndone(app.tr("Отменено"))
                 rest(leave, 1_400)
             },
@@ -296,7 +504,9 @@ object Island {
         island.onMoved = {
             params.width = island.windowWidth
             params.height = island.windowHeight
-            if (island.isAttachedToWindow) manager.updateViewLayout(island, params)
+            if (island.isAttachedToWindow) {
+                runCatching { manager.updateViewLayout(island, params) }
+            }
         }
         params.width = shape.cardWidth
         params.height = island.windowHeight
@@ -311,7 +521,7 @@ object Island {
         }
         true
     } catch (e: Exception) {
-        Log.e(TAG, "The island was not shown: ${e.message}")
+        Log.e(TAG, "The island was not shown with type $type: ${e.message}")
         false
     }
 
@@ -343,7 +553,9 @@ object Island {
     /** Android 11 and newer want a context made for the kind of the window. */
     private fun windowContext(app: Context, type: Int): Context =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            app.createDisplayContext(display(app)).createWindowContext(type, null)
+            runCatching {
+                app.createDisplayContext(display(app)).createWindowContext(type, null)
+            }.getOrDefault(app)
         } else app
 
     private fun screenWidth(context: Context): Int {
@@ -354,21 +566,27 @@ object Island {
     }
 
     @SuppressLint("DiscouragedApi", "InternalInsetResource")
-    private fun shapeOf(context: Context, manager: WindowManager): IslandShape {
+    private fun shapeOf(context: Context, manager: WindowManager, inStatusBar: Boolean): IslandShape {
+        val barRes = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+        val statusBar = if (barRes == 0) 0 else context.resources.getDimensionPixelSize(barRes)
         val cutout = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> manager.maximumWindowMetrics.windowInsets.displayCutout
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+                runCatching { manager.maximumWindowMetrics.windowInsets.displayCutout }.getOrNull()
+                    ?: display(context).cutout
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> display(context).cutout
             else -> null
         }
-        val hole = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            cutout?.boundingRectTop?.takeIf { !it.isEmpty }?.let { CameraHole(it.left, it.top, it.right, it.bottom) }
+        val hole = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && cutout != null) {
+            val topRect = cutout.boundingRectTop.takeIf { !it.isEmpty }
+                ?: cutout.boundingRects.firstOrNull { !it.isEmpty && it.top <= statusBar.coerceAtLeast(1) / 2 }
+            topRect?.let { CameraHole(it.left, it.top, it.right, it.bottom) }
         } else null
-        val bar = context.resources.getIdentifier("status_bar_height", "dimen", "android")
         return IslandShape.of(
             screenWidth = screenWidth(context),
-            statusBar = if (bar == 0) 0 else context.resources.getDimensionPixelSize(bar),
+            statusBar = statusBar,
             hole = hole,
-            density = context.resources.displayMetrics.density
+            density = context.resources.displayMetrics.density,
+            inStatusBar = inStatusBar
         )
     }
 

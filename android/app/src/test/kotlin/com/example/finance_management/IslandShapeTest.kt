@@ -51,15 +51,51 @@ class IslandShapeTest {
     /** Android says "allowed" on phones whose maker shows nothing. */
     @Test
     fun anUncheckedIslandOfThePhoneDoesNotReplaceTheOwnOne() {
-        fun chosen(isOpen: Boolean = true, seen: Boolean? = null, isGoogle: Boolean = false, canDraw: Boolean = true) =
-            isPhoneIslandChosen(isOpen, seen, isGoogle, canDraw)
+        fun chosen(
+            isOpen: Boolean = true,
+            seen: Boolean? = null,
+            isGoogle: Boolean = false,
+            canDraw: Boolean = true,
+            isTrustedNative: Boolean = isGoogle
+        ) = isPhoneIslandChosen(isOpen, seen, isGoogle, canDraw, isTrustedNative)
         assertEquals(false, chosen())
         assertEquals(true, chosen(seen = true))
         assertEquals(true, chosen(isGoogle = true))
+        assertEquals(true, chosen(isTrustedNative = true))
         assertEquals(false, chosen(isGoogle = true, seen = false))
+        assertEquals(false, chosen(isTrustedNative = true, seen = false))
         // Without the permission to draw there is nothing to lose.
         assertEquals(true, chosen(canDraw = false))
         assertEquals(false, chosen(canDraw = false, seen = false))
         assertEquals(false, chosen(isOpen = false, seen = true))
+        assertEquals(false, chosen(isOpen = false, isTrustedNative = true))
+    }
+
+    @Test
+    fun detectsActiveExternalDynamicIslandServicesWithoutMatchingSelf() {
+        val own = "com.example.finance_management"
+        assertEquals(
+            false,
+            hasExternalDynamicService("$own/.MBankNotificationListenerService", own)
+        )
+        assertEquals(
+            true,
+            hasExternalDynamicService(
+                "$own/.MBankNotificationListenerService:com.jamworks.dynamicspot/.NotificationService",
+                own
+            )
+        )
+        assertEquals(
+            true,
+            hasExternalDynamicService("com.d4viddf.hyperbridge/.BridgeService", own)
+        )
+    }
+
+    @Test
+    fun applicationOverlayBelowStatusBarDoesNotReserveDeadCameraHolePadding() {
+        val hole = CameraHole(504, 0, 576, 108)
+        val shape = IslandShape.of(1080, 100, hole, 3f, inStatusBar = false)
+        assertEquals(18, shape.top)
+        assertEquals(48, shape.cardPadding)
     }
 }

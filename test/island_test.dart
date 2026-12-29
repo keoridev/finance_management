@@ -98,4 +98,19 @@ void main() {
     expect((await SharedPreferences.getInstance()).getBool(WidgetLaunchService.askCategoryKey), isFalse);
     expect(find.text('Посмотреть вопрос'), findsNothing);
   });
+
+  testWidgets('when a native dynamic island is detected it can switch to drawing its own', (tester) async {
+    status = {'phone': true, 'open': true, 'refused': false, 'canDraw': true, 'settings': false};
+    await open(tester);
+    expect(find.text('В островке самого телефона'), findsOneWidget);
+    expect(find.text('Рисовать свой'), findsOneWidget);
+
+    status = {...status, 'phone': false};
+    await tester.ensureVisible(find.byType(Switch).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch).last);
+    await tester.pumpAndSettle();
+    expect((await SharedPreferences.getInstance()).getBool(WidgetLaunchService.seenIslandKey), isFalse);
+    expect(find.text('Рисует ARC Finance вокруг камеры'), findsOneWidget);
+  });
 }
