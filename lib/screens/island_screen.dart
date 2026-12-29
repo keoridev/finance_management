@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/tr.dart';
 import '../services/widget_launch_service.dart';
@@ -28,6 +29,9 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
 
   /// A sample is on its way: the answer is asked for next.
   bool _isAsking = false;
+  int _hole = 0;
+  int _shift = 0;
+  bool _isFitting = false;
   Map<String, bool>? _status;
 
   bool get _isPhoneUsed => _status?['phone'] ?? false;
@@ -61,6 +65,8 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     setState(() {
       _isOn = prefs.getBool(WidgetLaunchService.islandKey) ?? true;
       _seen = prefs.getBool(WidgetLaunchService.seenIslandKey);
+      _hole = prefs.getInt(WidgetLaunchService.islandHoleKey) ?? 0;
+      _shift = prefs.getInt(WidgetLaunchService.islandShiftKey) ?? 0;
       _status = status;
     });
   }
@@ -110,6 +116,87 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     await _load();
   }
 
+  /// Saves the hole and shows a sample right away: it is fitted by eye.
+  Future<void> _fit({required int hole, required int shift}) async {
+    setState(() {
+      _hole = hole;
+      _shift = shift;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(WidgetLaunchService.islandHoleKey, hole);
+    await prefs.setInt(WidgetLaunchService.islandShiftKey, shift);
+    await WidgetLaunchService.tryIsland();
+  }
+
+  Widget _slider(String label, String value, int now, int min, int max, ValueChanged<int> onMoved, ValueChanged<int> onSet) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(label, style: TextStyle(fontSize: 15, color: AppColors.textPrimary))),
+                Text(value, style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+              ],
+            ),
+            Slider(
+              value: now.clamp(min, max).toDouble(),
+              min: min.toDouble(),
+              max: max.toDouble(),
+              divisions: max - min,
+              activeColor: AppColors.primary,
+              inactiveColor: AppColors.textSecondary.withValues(alpha: 0.25),
+              label: value,
+              semanticFormatterCallback: (_) => '$label, $value',
+              onChanged: (v) => onMoved(v.round()),
+              onChangeEnd: (v) => onSet(v.round()),
+            ),
+          ],
+        ),
+      );
+
+  /// The phones of some makers tell a hole much bigger than the camera.
+  Widget _buildFitting() => SurfaceRow(
+    icon: Icons.straighten_rounded,
+    title: tr('Подогнать под камеру'),
+    subtitle: tr('Если вырез великоват или островок стоит не на месте. После каждого движения он покажется наверху'),
+    action: !_isFitting
+        ? RowAction(label: tr('Настроить'), onPressed: () => setState(() => _isFitting = true))
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _slider(
+                tr('Размер выреза'),
+                _hole == 0 ? tr('Как говорит телефон') : '$_hole',
+                _hole == 0 ? 28 : _hole,
+                12,
+                56,
+                (v) => setState(() => _hole = v),
+                (v) => _fit(hole: v, shift: _shift),
+              ),
+              _slider(
+                tr('Выше или ниже'),
+                _shift > 0 ? '+$_shift' : '$_shift',
+                _shift,
+                -16,
+                32,
+                (v) => setState(() => _shift = v),
+                (v) => _fit(hole: _hole, shift: v),
+              ),
+              if (_hole != 0 || _shift != 0)
+                RowAction(label: tr('Вернуть как было'), onPressed: () => _fit(hole: 0, shift: 0)),
+            ],
+          ),
+  );
+
+  Future<void> _copyReport() async {
+    final report = await WidgetLaunchService.islandReport();
+    if (report == null || !mounted) return;
+    await Clipboard.setData(ClipboardData(text: report));
+    _say(tr('Отчёт скопирован, вставьте его в сообщение'));
+  }
+
   Widget _buildPhone() {
     if (!_isPhoneOpen) {
       return SurfaceRow(
@@ -138,9 +225,17 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
                 RowAction(label: tr('Нет'), onPressed: () => _answer(false)),
               ],
             )
-          : RowAction(
-              label: _seen == null && !_isRefused ? tr('Проверить') : tr('Проверить снова'),
-              onPressed: _checkPhone,
+          : Wrap(
+              spacing: 24,
+              children: [
+                RowAction(
+                  label: _seen == null && !_isRefused ? tr('Проверить') : tr('Проверить снова'),
+                  onPressed: _checkPhone,
+                ),
+                // There the live notifications may be switched off for the app.
+                if (_seen != true && (_status?['settings'] ?? false))
+                  RowAction(label: tr('Открыть настройки'), onPressed: WidgetLaunchService.openPhoneIslandSettings),
+              ],
             ),
     );
   }
@@ -209,6 +304,14 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
                       subtitle: tr('Включите, если в островке телефона ничего не появляется'),
                       value: !_isPhoneUsed,
                       onChanged: _forceOwn,
+                    ),
+                  if (_isOn && !_isPhoneUsed && !_needsPermission) _buildFitting(),
+                  if (_isOn)
+                    SurfaceRow(
+                      icon: Icons.content_copy_rounded,
+                      title: tr('Островок ведёт себя не так'),
+                      subtitle: tr('Пришлите отчёт разработчику. В нём модель телефона и размеры выреза, операций и сумм нет'),
+                      action: RowAction(label: tr('Скопировать отчёт'), onPressed: _copyReport),
                     ),
                 ],
               ),

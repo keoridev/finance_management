@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import '../l10n/tr.dart';
@@ -69,6 +70,12 @@ class _IslandPreviewState extends State<IslandPreview> with SingleTickerProvider
   static double _part(double t, double from, double to) =>
       Curves.easeOutCubic.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
 
+  /// The spring of the real island, see IslandMotion.kt.
+  static double _spring(double t, double from, double to) {
+    final x = ((t - from) / (to - from)).clamp(0.0, 1.0);
+    return x == 1 ? 1 : 1 - math.exp(-10 * x) * (math.cos(8 * x) + 1.25 * math.sin(8 * x));
+  }
+
   @override
   Widget build(BuildContext context) {
     final sum = '−${CurrencyFormatter.format(120)}';
@@ -89,9 +96,10 @@ class _IslandPreviewState extends State<IslandPreview> with SingleTickerProvider
                 builder: (context, _) {
                   final t = _time.value;
                   final open = _part(t, 0.62, 0.92);
+                  final pull = _spring(t, 0.62, 0.92);
                   final strip = _part(t, 0.12, 0.32);
                   final width = lerpDouble(lerpDouble(_small, _wide, strip), box.maxWidth, open)!;
-                  final height = lerpDouble(_small, _tall, open)!;
+                  final height = lerpDouble(_small, _tall, pull)!;
                   return Stack(
                     alignment: Alignment.topCenter,
                     children: [
@@ -127,7 +135,11 @@ class _IslandPreviewState extends State<IslandPreview> with SingleTickerProvider
                                 maxWidth: box.maxWidth,
                                 minHeight: _tall,
                                 maxHeight: _tall,
-                                child: _card(sum, open),
+                                child: Transform.scale(
+                                  scale: 0.88 + 0.12 * open,
+                                  alignment: Alignment.topCenter,
+                                  child: _card(sum, open),
+                                ),
                               ),
                             ),
                             Opacity(
@@ -138,7 +150,7 @@ class _IslandPreviewState extends State<IslandPreview> with SingleTickerProvider
                                 maxWidth: _wide,
                                 minHeight: _small,
                                 maxHeight: _small,
-                                child: _strip(),
+                                child: _strip(1 - strip),
                               ),
                             ),
                           ],
@@ -164,15 +176,19 @@ class _IslandPreviewState extends State<IslandPreview> with SingleTickerProvider
     );
   }
 
-  Widget _strip() => Padding(
+  /// Slides out from under the camera; [hidden] is how much is still there.
+  Widget _strip(double hidden) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 10),
     child: Row(
       children: [
-        const Capybara(size: 24),
+        Transform.translate(offset: Offset(hidden * 48, 0), child: const Capybara(size: 24)),
         const Spacer(),
-        Text(
-          '−120',
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+        Transform.translate(
+          offset: Offset(hidden * -48, 0),
+          child: const Text(
+            '−120',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+          ),
         ),
       ],
     ),

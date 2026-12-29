@@ -20,7 +20,6 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
-import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -74,6 +73,8 @@ class IslandView(
     private val titleText = text(15f, 600, Color.WHITE)
     private val detailText = text(13f, 400, GREY).apply { maxLines = 2 }
     private val undo = text(14f, 600, INK)
+    private val picture = ImageView(context)
+    private val coin = View(context)
     private val stripSum = text(14f, 700, Color.WHITE)
     private val stripPicture = ImageView(context)
     private val stripMark = text(17f, 800, color)
@@ -106,6 +107,10 @@ class IslandView(
     private var stretching: ValueAnimator? = null
     private var isDrawingLine = false
     private var isSwiping = false
+    private var isIncome = false
+
+    /** Room under the card for the spring. */
+    private val slack = dp(12)
 
     var isUndone = false
         private set
@@ -125,8 +130,8 @@ class IslandView(
         private set
 
     /** The window has to be as big as this, and no bigger: it takes the touches. */
-    val windowWidth get() = if (size == Size.CARD) shape.cardWidth else smallWidth
-    val windowHeight get() = shape.top + if (size == Size.CARD) maxOf(cardHeight, drawnHeight.toInt()) else shape.smallHeight
+    val windowWidth get() = if (size == Size.CARD) shape.cardWidth else smallWidth + dp(8)
+    val windowHeight get() = shape.top + if (size == Size.CARD) maxOf(cardHeight, drawnHeight.toInt()) + slack else shape.smallHeight
 
     var onMoved: () -> Unit = {}
     var onTurned: () -> Unit = {}
@@ -153,7 +158,7 @@ class IslandView(
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(dp(16), shape.cardPadding, dp(16), dp(12))
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        val picture = ImageView(context).apply {
+        picture.apply {
             setImageResource(R.drawable.ic_stat_capybara)
             setColorFilter(INK)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(this@IslandView.color) }
@@ -172,6 +177,7 @@ class IslandView(
             text = context.tr("Отменить")
             gravity = Gravity.CENTER
             minHeight = dp(44)
+            stateListAnimator = IslandMotion.press()
             setPadding(dp(14), 0, dp(14), 0)
         }
         row.addView(undo)
@@ -191,7 +197,17 @@ class IslandView(
             ornament,
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(16)).apply { topMargin = dp(10) }
         )
+        card.pivotX = shape.cardWidth / 2f
+        card.pivotY = 0f
         body.addView(card, LayoutParams(shape.cardWidth, LayoutParams.WRAP_CONTENT))
+        coin.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(this@IslandView.color)
+            setStroke(dp(2), INK)
+        }
+        coin.visibility = GONE
+        coin.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        body.addView(coin, LayoutParams(dp(16), dp(16)))
     }
 
     private fun buildStrip() {
@@ -215,6 +231,7 @@ class IslandView(
     /** New words on the same island. */
     fun show(note: IslandNote) {
         sumText.text = note.sum
+        isIncome = note.sum.startsWith("+")
         sumText.paintFlags = sumText.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
         titleText.text = note.title
         detailText.text = note.detail
@@ -267,14 +284,16 @@ class IslandView(
             return drawLine()
         }
         place()
+        if (categories.isOffering && !isDrawingLine) IslandMotion.wonder(picture)
         categories.alpha = 0f
         stretching = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 320
-            interpolator = PathInterpolator(0.2f, 0.9f, 0.2f, 1f)
+            duration = 480
+            interpolator = IslandMotion.spring
             addUpdateListener {
                 val part = it.animatedValue as Float
                 drawnHeight = from + (cardHeight - from) * part
-                categories.alpha = part
+                categories.alpha = (part * 1.5f - 0.5f).coerceIn(0f, 1f)
+                categories.translationY = -dp(8) * (1 - part)
                 body.invalidateOutline()
             }
             addListener(object : AnimatorListenerAdapter() {
@@ -288,7 +307,7 @@ class IslandView(
     /** The window and the black ground hold the higher of the two cards until the smaller one is reached. */
     private fun place() {
         val place = LayoutParams(
-            shape.cardWidth, maxOf(cardHeight, drawnHeight.toInt()), Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            shape.cardWidth, maxOf(cardHeight, drawnHeight.toInt()) + slack, Gravity.TOP or Gravity.CENTER_HORIZONTAL
         )
         place.topMargin = shape.top
         if (body.parent == null) addView(body, place) else body.layoutParams = place
@@ -301,6 +320,7 @@ class IslandView(
         if (!isDrawingLine) return
         isDrawingLine = false
         if (!canMove()) return
+        IslandMotion.hop(picture, dp(7).toFloat())
         ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 600
             addUpdateListener { drawOrnament(it.animatedValue as Float) }
@@ -329,6 +349,7 @@ class IslandView(
         body.contentDescription = told
         categories.visibility = GONE
         fit()
+        if (canMove()) IslandMotion.shake(card, dp(6).toFloat())
     }
 
     /** Announces itself to those who cannot see it. */
@@ -341,25 +362,73 @@ class IslandView(
         animator?.removeAllListeners()
         animator?.cancel()
         val isGrowing = target > size
+        val isFirst = size == Size.HIDDEN
         size = target
         // The window is widened before the island grows and narrowed after it has shrunk.
         if (isGrowing) onMoved()
         val end = target.ordinal.toFloat()
         fun finish() {
             apply(end)
+            card.setLayerType(LAYER_TYPE_NONE, null)
             if (!isGrowing) onMoved()
             then()
         }
         if (!canMove()) return finish()
         animator = ValueAnimator.ofFloat(level, end).apply {
-            duration = if (isGrowing) 420 else 300
-            interpolator = PathInterpolator(0.2f, 0.9f, 0.2f, 1f)
+            duration = when {
+                target == Size.HIDDEN -> 240
+                isGrowing -> 620
+                else -> 520
+            }
+            interpolator = if (target == Size.HIDDEN) IslandMotion.leaving else IslandMotion.spring
             addUpdateListener { apply(it.animatedValue as Float) }
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) = finish()
             })
+            // The words are drawn once and then only moved.
+            card.setLayerType(LAYER_TYPE_HARDWARE, null)
             start()
         }
+        when {
+            target == Size.SMALL && stripMark.visibility == VISIBLE -> IslandMotion.call(stripMark)
+            target != Size.CARD || !isGrowing -> {}
+            categories.isOffering -> IslandMotion.wonder(picture)
+            isFirst -> tossCoin()
+        }
+    }
+
+    private var tossing: ValueAnimator? = null
+
+    /** Money that came falls out of the camera to the capybara, money that went flies away. */
+    private fun tossCoin() {
+        val radius = dp(8)
+        val far = shape.cardWidth / 2f - radius
+        val near = dp(16) + dp(22) - radius.toFloat()
+        val high = shape.cardPadding / 2f - radius
+        // From the top of its circle, so that it does not cross the sum.
+        val low = shape.cardPadding - radius.toFloat()
+        tossing = ValueAnimator.ofFloat(0f, 1f).apply {
+            startDelay = 160
+            duration = 520
+            addUpdateListener {
+                val part = it.animatedValue as Float
+                // From the camera to the capybara, or the other way.
+                val way = if (isIncome) part else 1 - part
+                coin.visibility = if (part > 0f && part < 1f) VISIBLE else GONE
+                coin.translationX = far + (near - far) * way
+                coin.translationY = high + (low - high) * way * way
+                coin.scaleX = Math.abs(Math.cos(part * Math.PI * 3)).toFloat().coerceAtLeast(0.15f)
+                coin.alpha = (Math.min(part, 1 - part) * 8).coerceIn(0f, 1f)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    coin.visibility = GONE
+                    if (isIncome) IslandMotion.hop(picture, dp(6).toFloat())
+                }
+            })
+            start()
+        }
+        if (!isIncome) IslandMotion.hop(picture, dp(6).toFloat())
     }
 
     fun stop() {
@@ -367,6 +436,8 @@ class IslandView(
         animator?.cancel()
         stretching?.removeAllListeners()
         stretching?.cancel()
+        tossing?.removeAllListeners()
+        tossing?.cancel()
     }
 
     /** 0 is the camera itself, 1 the strip, 2 the card. */
@@ -374,7 +445,16 @@ class IslandView(
         level = value
         val open = ((value - 1.3f) / 0.7f).coerceIn(0f, 1f)
         card.alpha = open
+        // The card comes out of the camera, it does not just appear.
+        card.scaleX = 0.88f + 0.12f * open
+        card.scaleY = card.scaleX
+        card.translationY = -dp(18) * (1 - open)
         strip.alpha = if (size == Size.CARD) 0f else (1 - Math.abs(value - 1) * 2.5f).coerceIn(0f, 1f)
+        // The picture and the sum slide out from under the camera to the sides.
+        val hidden = (1 - ((value - 0.25f) / 0.75f).coerceIn(0f, 1f)) * (smallWidth / 2f - dp(22))
+        stripPicture.translationX = hidden
+        stripMark.translationX = hidden
+        stripSum.translationX = -hidden
         undo.isClickable = value > 1.7f
         drawOrnament(open)
         body.alpha = (value * 6).coerceIn(0f, 1f)
@@ -384,11 +464,14 @@ class IslandView(
     private fun extent(): Triple<Float, Float, Float> {
         fun between(a: Float, b: Float, t: Float) = a + (b - a) * t
         val small = shape.smallHeight.toFloat()
-        val toStrip = level.coerceIn(0f, 1f)
         val toCard = (level - 1).coerceIn(0f, 1f)
+        // Past the end the spring shows in the height of the card and in the width of the strip.
+        val beyond = (level - 2).coerceAtLeast(0f)
+        val toStrip = if (size == Size.CARD) level.coerceIn(0f, 1f) else level.coerceIn(0f, 1.04f)
+        val height = minOf(between(small, drawnHeight, toCard + beyond), maxOf(cardHeight, drawnHeight.toInt()).toFloat() + slack)
         return Triple(
             between(between(small, smallWidth.toFloat(), toStrip), shape.cardWidth.toFloat(), toCard),
-            between(small, drawnHeight, toCard),
+            height,
             between(small / 2, 28 * density, toCard)
         )
     }
@@ -402,17 +485,33 @@ class IslandView(
                 onTouched()
             }
             MotionEvent.ACTION_MOVE ->
-                if (event.rawY - downY < -dp(16) && !categories.canScrollFurther) {
+                if (event.rawY - downY < -dp(10) && !categories.canScrollFurther) {
                     isSwiping = true
-                    onSwiped()
+                    animator?.cancel()
                     return true
                 }
         }
         return false
     }
 
+    /** The island goes after the finger, into the camera or back. */
     @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(event: MotionEvent) = isSwiping
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isSwiping) return false
+        val pushed = ((downY - event.rawY) / dp(150)).coerceIn(0f, 1f)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_MOVE -> if (canMove()) apply(size.ordinal * (1 - pushed))
+            MotionEvent.ACTION_UP -> {
+                isSwiping = false
+                if (pushed > 0.12f) onSwiped() else turnTo(size)
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                isSwiping = false
+                turnTo(size)
+            }
+        }
+        return true
+    }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun listen() {
@@ -426,8 +525,8 @@ class IslandView(
                 MotionEvent.ACTION_UP -> {
                     val x = event.rawX - downX
                     val y = event.rawY - downY
-                    if (y < -dp(16)) onSwiped()
-                    else if (Math.abs(x) < dp(16) && y < dp(16)) view.performClick()
+                    // Pulled down, the strip opens as if it was pressed.
+                    if (y > dp(16) && size == Size.SMALL || Math.abs(x) < dp(16) && Math.abs(y) < dp(16)) view.performClick()
                 }
             }
             true

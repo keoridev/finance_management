@@ -18,6 +18,7 @@ void main() {
       calls.add(call.method);
       return switch (call.method) {
         'islandStatus' => status,
+        'islandReport' => 'vivo V2502A',
         'tryIsland' || 'checkPhoneIsland' || 'tryCategoryQuestion' => true,
         _ => null,
       };
@@ -113,5 +114,43 @@ void main() {
     await tester.pumpAndSettle();
     expect((await SharedPreferences.getInstance()).getBool(WidgetLaunchService.seenIslandKey), isFalse);
     expect(find.text('Рисует ARC Finance вокруг камеры'), findsOneWidget);
+  });
+
+  testWidgets('the island is fitted to the camera by hand', (tester) async {
+    status = {'phone': false, 'canDraw': true, 'settings': false};
+    await open(tester);
+    await tester.scrollUntilVisible(find.text('Настроить'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Настроить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Вернуть как было'), findsNothing);
+    await tester.ensureVisible(find.byType(Slider).first);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Slider).first, const Offset(-60, 0));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt(WidgetLaunchService.islandHoleKey), inInclusiveRange(12, 33));
+    expect(calls.where((c) => c == 'tryIsland'), hasLength(1));
+    await tester.ensureVisible(find.text('Вернуть как было'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Вернуть как было'));
+    await tester.pumpAndSettle();
+    expect((prefs.getInt(WidgetLaunchService.islandHoleKey), prefs.getInt(WidgetLaunchService.islandShiftKey)), (0, 0));
+  });
+
+  testWidgets('a report about the island can be copied', (tester) async {
+    status = {'phone': false, 'canDraw': true, 'settings': false};
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    await open(tester);
+    await tester.scrollUntilVisible(find.text('Скопировать отчёт'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Скопировать отчёт'));
+    await tester.pumpAndSettle();
+    expect(copied, 'vivo V2502A');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 }

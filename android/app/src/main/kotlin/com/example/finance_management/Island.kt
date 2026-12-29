@@ -7,6 +7,8 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.RectF
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
@@ -17,6 +19,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
+import android.view.DisplayCutout
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
@@ -38,6 +41,10 @@ object Island {
     private const val KEY_SEEN = "flutter.arc_island_seen"
     /** Set when the phone promised its island and did not give it. */
     private const val KEY_REFUSED = "arc_island_refused"
+
+    /** The hole for the camera, when the person has set it by hand, in dp. */
+    private const val KEY_HOLE = "flutter.arc_island_hole"
+    private const val KEY_SHIFT = "flutter.arc_island_shift"
 
     private const val CARD_MS = 5_000
     private const val STRIP_MS = 6_000L
@@ -122,7 +129,7 @@ object Island {
     }.getOrDefault("")
 
     private fun isPhoneIslandOpen(context: Context): Boolean =
-        isAndroidLiveOpen(context) || isHyperIslandOpen(context) || hasExternalDynamic(context)
+        isAndroidLiveOpen(context) || isHyperIslandOpen(context) || VivoIsland.isHere || hasExternalDynamic(context)
 
     private fun isTrustedNative(context: Context): Boolean =
         isGoogle || isHyperIslandOpen(context) || hasExternalDynamic(context)
@@ -206,17 +213,15 @@ object Island {
             val isInAndroidLive = Build.VERSION.SDK_INT >= 36 && isAndroidLiveOpen(app) &&
                 now.flags and Notification.FLAG_ONGOING_EVENT != 0
             val updated = when {
-                isInAndroidLive -> promoted(app, plain, payment.forIsland(app)).also {
-                    if (isHyperIslandOpen(app)) attachHyperIslandExtras(it, payment.forIsland(app), hyperFocusProtocol(app))
-                }
-                isHyperIslandOpen(app) && now.flags and Notification.FLAG_ONGOING_EVENT != 0 ->
+                isInAndroidLive -> promoted(app, plain, payment.forIsland(app)).also { attachMaker(app, it, payment.forIsland(app)) }
+                hasMakerIsland(app) && now.flags and Notification.FLAG_ONGOING_EVENT != 0 ->
                     payment.notification(app)
                         .setOngoing(true)
                         .setAutoCancel(false)
                         .setSilent(true)
                         .setTimeoutAfter(60_000)
                         .build()
-                        .also { attachHyperIslandExtras(it, payment.forIsland(app), hyperFocusProtocol(app)) }
+                        .also { attachMaker(app, it, payment.forIsland(app)) }
                 else -> plain
             }
             post(app, payment.id, updated)
@@ -299,8 +304,8 @@ object Island {
         when {
             Build.VERSION.SDK_INT >= 36 && isAndroidLiveOpen(app) ->
                 tellThroughAndroidLive(app, payment, fallbackToOwn)
-            isHyperIslandOpen(app) ->
-                tellThroughHyperIsland(app, payment, fallbackToOwn)
+            hasMakerIsland(app) ->
+                tellThroughMakerIsland(app, payment, fallbackToOwn)
             hasExternalDynamic(app) ->
                 post(app, payment.id, payment.notification(app).build())
             else -> {
@@ -320,7 +325,7 @@ object Island {
         fun now() = latest?.takeIf { it.id == id } ?: payment
         val islandNote = payment.forIsland(app)
         val candidate = promoted(app, payment.notification(app).build(), islandNote).also {
-            if (isHyperIslandOpen(app)) attachHyperIslandExtras(it, islandNote, hyperFocusProtocol(app))
+            attachMaker(app, it, islandNote)
         }
         post(app, id, candidate)
         main.postDelayed({
@@ -329,7 +334,8 @@ object Island {
                 if (fallbackToOwn && canShowFallback(app, now())) show(app, now())
                 return@postDelayed
             }
-            val isTaken = (note.flags and Notification.FLAG_PROMOTED_ONGOING != 0) || isHyperIslandOpen(app)
+            // vivo does not say whether it has taken it: the person is asked.
+            val isTaken = note.flags and Notification.FLAG_PROMOTED_ONGOING != 0 || hasMakerIsland(app)
             prefs(app).edit().putBoolean(KEY_REFUSED, !isTaken).apply()
             if (!isTaken) {
                 // It must not stay as a notification that cannot be swiped away; fall back to our own island.
@@ -348,11 +354,18 @@ object Island {
         main.postDelayed({ if (now().isAsked) main.postDelayed(::release, SYSTEM_MS) else release() }, SYSTEM_MS)
     }
 
-    /** Posts a Xiaomi HyperOS Focus / Super Island notification and falls back if dropped. */
-    private fun tellThroughHyperIsland(app: Context, payment: PaymentNote, fallbackToOwn: Boolean) {
+    private fun hasMakerIsland(context: Context) = isHyperIslandOpen(context) || VivoIsland.isHere
+
+    /** What the makers want in a notification besides the rules of Android. */
+    private fun attachMaker(app: Context, notification: Notification, note: IslandNote) {
+        if (isHyperIslandOpen(app)) attachHyperIslandExtras(notification, note, hyperFocusProtocol(app))
+        if (VivoIsland.isHere) VivoIsland.attach(app, notification, note)
+    }
+
+    /** Posts a notification for the island of Xiaomi or vivo and falls back if dropped. */
+    private fun tellThroughMakerIsland(app: Context, payment: PaymentNote, fallbackToOwn: Boolean) {
         val id = payment.id
         fun now() = latest?.takeIf { it.id == id } ?: payment
-        val protocol = hyperFocusProtocol(app)
         val islandNote = payment.forIsland(app)
         val built = payment.notification(app)
             .setOngoing(true)
@@ -360,7 +373,7 @@ object Island {
             .setTicker(islandNote.sum)
             .setTimeoutAfter(60_000)
             .build()
-        attachHyperIslandExtras(built, islandNote, protocol)
+        attachMaker(app, built, islandNote)
         post(app, id, built)
         main.postDelayed({
             if (posted(app, id) == null) {
@@ -484,7 +497,7 @@ object Island {
         payment: PaymentNote
     ): Boolean = try {
         val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val inStatusBar = type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        val inStatusBar = type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY || !isPushedDown
         val shape = shapeOf(context, manager, inStatusBar)
         val island = IslandView(
             context, shape, payment.forIsland(app), color(app),
@@ -524,6 +537,17 @@ object Island {
         view = island
         shown = payment
         island.post {
+            if (inStatusBar && type != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+                val place = IntArray(2)
+                island.getLocationOnScreen(place)
+                // Some phones keep windows of apps under the status bar: there is no camera to go around.
+                if (place[1] > 8 * app.resources.displayMetrics.density) {
+                    isPushedDown = true
+                    remove(island)
+                    createOverlayWindow(app, context, type, payment)
+                    return@post
+                }
+            }
             island.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             island.tell()
             turnToCard(island)
@@ -574,29 +598,74 @@ object Island {
         return size.x
     }
 
+    /** The phone moves windows over other apps below the status bar. */
+    private var isPushedDown = false
+
     @SuppressLint("DiscouragedApi", "InternalInsetResource")
+    private fun statusBar(context: Context): Int {
+        val bar = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (bar == 0) 0 else context.resources.getDimensionPixelSize(bar)
+    }
+
+    private fun number(context: Context, key: String) = (prefs(context).all[key] as? Number)?.toInt() ?: 0
+
     private fun shapeOf(context: Context, manager: WindowManager, inStatusBar: Boolean): IslandShape {
-        val barRes = context.resources.getIdentifier("status_bar_height", "dimen", "android")
-        val statusBar = if (barRes == 0) 0 else context.resources.getDimensionPixelSize(barRes)
-        val cutout = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
-                runCatching { manager.maximumWindowMetrics.windowInsets.displayCutout }.getOrNull()
-                    ?: display(context).cutout
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> display(context).cutout
-            else -> null
-        }
-        val hole = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && cutout != null) {
-            val topRect = cutout.boundingRectTop.takeIf { !it.isEmpty }
-                ?: cutout.boundingRects.firstOrNull { !it.isEmpty && it.top <= statusBar.coerceAtLeast(1) / 2 }
-            topRect?.let { CameraHole(it.left, it.top, it.right, it.bottom) }
-        } else null
+        val density = context.resources.displayMetrics.density
         return IslandShape.of(
             screenWidth = screenWidth(context),
-            statusBar = statusBar,
-            hole = hole,
-            density = context.resources.displayMetrics.density,
-            inStatusBar = inStatusBar
+            statusBar = statusBar(context),
+            hole = holeOf(cutoutOf(context, manager), statusBar(context)),
+            density = density,
+            inStatusBar = inStatusBar,
+            size = (number(context, KEY_HOLE) * density).toInt(),
+            shift = (number(context, KEY_SHIFT) * density).toInt()
         )
+    }
+
+    private fun cutoutOf(context: Context, manager: WindowManager): DisplayCutout? = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+            runCatching { manager.maximumWindowMetrics.windowInsets.displayCutout }.getOrNull()
+                ?: display(context).cutout
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> display(context).cutout
+        else -> null
+    }
+
+    private fun holeOf(cutout: DisplayCutout?, statusBar: Int): CameraHole? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || cutout == null) return null
+        val box = cutout.boundingRectTop.takeIf { !it.isEmpty }
+            ?: cutout.boundingRects.firstOrNull { !it.isEmpty && it.top <= statusBar.coerceAtLeast(1) / 2 }
+            ?: return null
+        // The box is what the apps should keep away from, often much bigger than the lens. The outline is the lens.
+        lensOf(cutout)?.let { if (box.contains(it) && it.width() < box.width()) box.set(it) }
+        return CameraHole(box.left, box.top, box.right, box.bottom)
+    }
+
+    private fun lensOf(cutout: DisplayCutout): Rect? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        val outline = cutout.cutoutPath ?: return null
+        val bounds = RectF()
+        @Suppress("DEPRECATION")
+        outline.computeBounds(bounds, true)
+        return Rect().also { bounds.roundOut(it) }.takeIf { !it.isEmpty }
+    }
+
+    /** What the phone says about its camera and its island, to be sent to the makers of the app. Nothing private. */
+    fun report(context: Context): String {
+        val app = context.applicationContext
+        val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val cutout = runCatching { cutoutOf(context, manager) }.getOrNull()
+        val hole = holeOf(cutout, statusBar(context))
+        val system = listOf("ro.vivo.os.build.display.id", "ro.mi.os.version.name", "ro.build.version.oneui")
+            .map(::systemProperty).filter { it.isNotEmpty() }
+        return buildList {
+            add("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${system.joinToString().ifEmpty { Build.DISPLAY }}")
+            add("screen ${screenWidth(context)}, density ${context.resources.displayMetrics.density}, status bar ${statusBar(context)}")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) add("cutout ${cutout?.boundingRects}, lens ${cutout?.let(::lensOf)}, used $hole")
+            add("set by hand ${number(app, KEY_HOLE)} ${number(app, KEY_SHIFT)}, pushed down $isPushedDown")
+            add("service ${MBankScreenAccessibilityService.instance != null}, overlay ${Settings.canDrawOverlays(app)}")
+            add("live ${isAndroidLiveOpen(app)}, hyper ${hyperFocusProtocol(app)}, vivo ${VivoIsland.isHere}")
+            add("seen ${seen(app)}, refused ${prefs(app).getBoolean(KEY_REFUSED, false)}, phone ${isPhoneUsed(app)}")
+        }.joinToString("\n")
     }
 
     private fun turnToCard(island: IslandView) {

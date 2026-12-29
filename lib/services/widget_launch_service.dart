@@ -357,6 +357,20 @@ class WidgetLaunchService {
     }
   }
 
+  /// The hole for the camera set by hand, in dp, when the phone tells a wrong
+  /// one: its size, 0 for what the phone says, and how much lower it is.
+  static const String islandHoleKey = 'arc_island_hole';
+  static const String islandShiftKey = 'arc_island_shift';
+
+  /// What the phone says about its camera and island, to be sent to support.
+  static Future<String?> islandReport() async {
+    try {
+      return await _channel.invokeMethod<String>('islandReport');
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Shows a sample. False when the island has nowhere to appear.
   static Future<bool> tryIsland() async {
     try {

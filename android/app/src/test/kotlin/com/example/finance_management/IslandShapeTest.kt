@@ -20,6 +20,21 @@ class IslandShapeTest {
         assertTrue("the sides do not go under the camera", shape.gap >= hole.width)
     }
 
+    /** Some phones tell a box much bigger than the lens. */
+    @Test
+    fun aHoleSetByHandIsUsedInsteadOfTheTold() {
+        val told = CameraHole(400, 0, 680, 160)
+        val wrong = shape(hole = told)
+        val right = IslandShape.of(1080, 100, told, 3f, size = 80, shift = -12)
+        assertEquals(540f, right.centerX)
+        assertEquals(80 + 24, right.gap)
+        assertTrue(right.gap < wrong.gap && right.cardPadding < wrong.cardPadding)
+        // Also where the phone tells nothing.
+        val none = IslandShape.of(1080, 100, null, 3f, size = 80)
+        assertEquals(104, none.gap)
+        assertTrue(none.cardPadding <= none.smallHeight + 12)
+    }
+
     @Test
     fun aCameraInTheCornerIsLeftAlone() {
         val shape = shape(hole = CameraHole(40, 0, 120, 110))

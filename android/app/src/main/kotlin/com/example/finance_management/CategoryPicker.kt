@@ -144,6 +144,7 @@ class CategoryPicker(
         minimumHeight = dp(44)
         setPadding(dp(12), dp(4), dp(12), dp(4))
         val shape = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(GROUND) }
+        stateListAnimator = IslandMotion.press()
         background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), shape, null)
         accessibilityDelegate = object : AccessibilityDelegate() {
             override fun onInitializeAccessibilityNodeInfo(

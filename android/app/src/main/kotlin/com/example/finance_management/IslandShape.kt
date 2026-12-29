@@ -39,12 +39,23 @@ class IslandShape(
             statusBar: Int,
             hole: CameraHole?,
             density: Float,
-            inStatusBar: Boolean = true
+            inStatusBar: Boolean = true,
+            /** Set by hand when the phone tells a wrong hole: its size, or 0, and how much lower it is. */
+            size: Int = 0,
+            shift: Int = 0
         ): IslandShape {
             fun dp(value: Int) = (value * density).toInt()
-            val camera = if (!inStatusBar) null else hole?.takeIf {
+            val found = if (!inStatusBar) null else hole?.takeIf {
                 it.width > 0 && it.height > 0 && it.width < screenWidth * 0.6f &&
                     abs(it.centerX - screenWidth / 2f) < screenWidth * 0.12f
+            }
+            val camera = if (size == 0 && shift == 0 || !inStatusBar) found else {
+                val lens = if (size > 0) size else found?.let { minOf(it.width, it.height) } ?: dp(26)
+                val x = found?.centerX ?: (screenWidth / 2f)
+                val y = (found?.centerY ?: (statusBar.coerceAtLeast(dp(24)) / 2f)) + shift
+                val left = (x - lens / 2f).toInt()
+                val top = (y - lens / 2f).toInt()
+                CameraHole(left, top, left + lens, top + lens)
             }
             val margin = dp(8)
             val centerX = camera?.centerX ?: (screenWidth / 2f)
@@ -63,7 +74,7 @@ class IslandShape(
                 gap = (camera?.width ?: 0) + dp(8),
                 smallHeight = height,
                 cardWidth = minOf(2 * reach - 2 * margin, dp(400)),
-                cardPadding = if (camera == null) dp(16) else maxOf(camera.bottom - top + dp(8), dp(16)),
+                cardPadding = if (camera == null) dp(16) else (camera.bottom - top + dp(8)).coerceIn(dp(16), height + dp(4)),
                 margin = margin
             )
         }

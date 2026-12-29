@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart' show Color, Icons;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/tr.dart';
@@ -29,6 +30,8 @@ class QuickBook {
 
   /// Read anew every time: the app may have changed them meanwhile.
   static Future<QuickBook> open() async {
+    // Without the window of the app nobody else loads the names of the months.
+    await initializeDateFormatting('ru_RU');
     await (await SharedPreferences.getInstance()).reload();
     MerchantMemoryService.reset();
     await MerchantMemoryService.init();
