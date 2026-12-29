@@ -102,6 +102,14 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     await _load();
   }
 
+  Future<void> _forceOwn(bool drawOwn) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(WidgetLaunchService.seenIslandKey, !drawOwn);
+    if (!mounted) return;
+    setState(() => _isAsking = false);
+    await _load();
+  }
+
   Widget _buildPhone() {
     if (!_isPhoneOpen) {
       return SurfaceRow(
@@ -194,6 +202,14 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
                           )
                         : null,
                   ),
+                  if (_isOn && _isPhoneOpen && !_isRefused && (_isPhoneUsed || _seen == false))
+                    SurfaceRow.toggle(
+                      icon: Icons.auto_awesome_motion_rounded,
+                      title: tr('Рисовать свой'),
+                      subtitle: tr('Включите, если в островке телефона ничего не появляется'),
+                      value: !_isPhoneUsed,
+                      onChanged: _forceOwn,
+                    ),
                 ],
               ),
               if (_isOn) ...[
