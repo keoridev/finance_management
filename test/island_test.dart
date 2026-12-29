@@ -17,7 +17,7 @@ void main() {
       calls.add(call.method);
       return switch (call.method) {
         'islandStatus' => status,
-        'tryIsland' || 'checkPhoneIsland' => true,
+        'tryIsland' || 'checkPhoneIsland' || 'tryCategoryQuestion' => true,
         _ => null,
       };
     });
@@ -85,5 +85,17 @@ void main() {
     await tester.pumpAndSettle();
     expect((await SharedPreferences.getInstance()).getBool(WidgetLaunchService.islandKey), isFalse);
     expect(find.text('Попробовать'), findsNothing);
+  });
+
+  testWidgets('the question about the category can be tried and switched off', (tester) async {
+    status = {'phone': false, 'canDraw': true, 'settings': false};
+    await open(tester);
+    await tester.tap(find.text('Посмотреть вопрос'));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(calls, contains('tryCategoryQuestion'));
+    await tester.tap(find.byType(Switch).at(1));
+    await tester.pumpAndSettle();
+    expect((await SharedPreferences.getInstance()).getBool(WidgetLaunchService.askCategoryKey), isFalse);
+    expect(find.text('Посмотреть вопрос'), findsNothing);
   });
 }

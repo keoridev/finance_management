@@ -136,4 +136,63 @@ void main() {
       expect(told().last, 'close');
     });
   });
+
+  group('the category of a payment while the app is closed', () {
+    Map<String, dynamic> paid(String? merchant, {bool isIncome = false, String body = 'Списание 500 KGS'}) => {
+      'eventId': '1_1', 'source': 'notification', 'status': 'CONFIRMED_PUSH', 'bank': 'MBank', 'title': 'MBank',
+      'merchant': merchant, 'amount': 500.0, 'currency': 'KGS', 'isIncome': isIncome, 'body': body,
+      'timestamp': DateTime.now().millisecondsSinceEpoch,
+    };
+
+    test('a known shop is told, an unknown one is asked about', () async {
+      final known = (await QuickBook.categoryOf(paid('Globus')))!;
+      expect((known['category'] as Map)['name'], 'Продукты');
+      final asked = (await QuickBook.categoryOf(paid('Айбек Б.')))!;
+      expect(asked['category'], isNull);
+      expect(asked['shop'], 'Айбек Б.');
+      final ids = [for (final c in asked['choices'] as List) (c as Map)['id']];
+      expect(ids, hasLength(9));
+      expect(ids.last, 'cat_other_expense');
+      expect(ids, isNot(contains('cat_salary')));
+      expect(await QuickBook.categoryOf(paid('Айбек Б.', isIncome: true)), isNull);
+    });
+
+    test('nothing to remember when the bank gave no name', () async {
+      final asked = (await QuickBook.categoryOf(paid(null)))!;
+      expect((asked['title'], asked['shop'], asked['category']), ('Платёж', '', null));
+    });
+
+    test('the likely category comes first', () async {
+      await QuickBook.learn('Zubr Hall', 'cat_entertainment');
+      final asked = (await QuickBook.categoryOf(paid('Нурлан К.')))!;
+      expect(((asked['choices'] as List).first as Map)['id'], 'cat_entertainment');
+    });
+
+    test('a choice is remembered for the next payment, «other» too', () async {
+      await QuickBook.learn('Айбек Б.', 'cat_housing');
+      final next = (await QuickBook.categoryOf(paid('Айбек Б.')))!;
+      expect((next['category'] as Map)['id'], 'cat_housing');
+      await QuickBook.learn('Айбек Б.', 'cat_other_expense');
+      final other = (await QuickBook.categoryOf(paid('Айбек Б.')))!;
+      expect((other['category'] as Map)['id'], 'cat_other_expense');
+    });
+
+    test('the app takes the choice from the queue and learns it', () async {
+      MerchantMemoryService.reset();
+      await MerchantMemoryService.init();
+      final controller = FinanceController();
+      addTearDown(controller.dispose);
+      controller.importBankEvent(paid('Айбек Б.'));
+      final choice = {'eventId': 'category_1_1_5', 'source': 'category', 'target': '1_1', 'categoryId': 'cat_housing'};
+      controller.importBankEvent(choice);
+      expect(controller.transactions.first.categoryId, 'cat_housing');
+      expect(MerchantMemoryService.learnedCategory('Айбек Б.'), 'cat_housing');
+      // A category of income or one that is gone changes nothing.
+      controller.importBankEvent({...choice, 'categoryId': 'cat_salary'});
+      controller.importBankEvent({...choice, 'categoryId': 'nothing'});
+      controller.importBankEvent({...choice, 'target': 'unknown'});
+      expect(controller.transactions.first.categoryId, 'cat_housing');
+      expect(controller.transactions, hasLength(1));
+    });
+  });
 }

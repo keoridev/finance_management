@@ -16,6 +16,7 @@ import android.os.Build
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -31,13 +32,18 @@ data class IslandNote(
     val title: String,
     val detail: String,
     /** The records to take back; without them there is nothing to undo. */
-    val undoIds: List<String> = emptyList()
+    val undoIds: List<String> = emptyList(),
+    val category: Choice? = null,
+    val choices: List<Choice> = emptyList(),
+    /** The category is asked for. */
+    val isAsked: Boolean = false
 )
 
 /**
  * The black island around the camera. It grows out of the camera into a card,
  * then rests as a strip with the sum. The card is laid out once, only its
- * outline moves, so the animation costs no layout.
+ * outline moves, so the animation costs no layout. When the app could not tell
+ * the category, the card asks and offers the likely ones.
  */
 @SuppressLint("ViewConstructor")
 class IslandView(
@@ -46,7 +52,8 @@ class IslandView(
     note: IslandNote,
     private val color: Int,
     private val onOpen: () -> Unit,
-    private val onUndo: (List<String>) -> Unit
+    private val onUndo: (List<String>) -> Unit,
+    private val onChoose: (Choice) -> Unit = {}
 ) : FrameLayout(context) {
 
     enum class Size { HIDDEN, SMALL, CARD }
@@ -62,7 +69,21 @@ class IslandView(
     private val detailText = text(13f, 400, GREY).apply { maxLines = 2 }
     private val undo = text(14f, 600, INK)
     private val stripSum = text(14f, 700, Color.WHITE)
+    private val stripPicture = ImageView(context)
+    private val stripMark = text(17f, 800, color)
     private val ornament = ImageView(context)
+    private val categories = CategoryPicker(
+        context, color, ::text,
+        onChoose = {
+            performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
+                else HapticFeedbackConstants.VIRTUAL_KEY
+            )
+            isDrawingLine = true
+            onChoose(it)
+        },
+        onResized = { fit() }
+    )
 
     private var animator: ValueAnimator? = null
     private var level = 0f
@@ -70,16 +91,25 @@ class IslandView(
     private var downY = 0f
     private var smallWidth = 0
     private var cardHeight = 0
+    /** On its way to [cardHeight]. */
+    private var drawnHeight = 0f
+    private var stretching: ValueAnimator? = null
+    private var isDrawingLine = false
+    private var isSwiping = false
+
+    var isUndone = false
+        private set
 
     var size = Size.HIDDEN
         private set
 
     /** The window has to be as big as this, and no bigger: it takes the touches. */
     val windowWidth get() = if (size == Size.CARD) shape.cardWidth else smallWidth
-    val windowHeight get() = shape.top + if (size == Size.CARD) cardHeight else shape.smallHeight
+    val windowHeight get() = shape.top + if (size == Size.CARD) maxOf(cardHeight, drawnHeight.toInt()) else shape.smallHeight
 
     var onMoved: () -> Unit = {}
     var onTurned: () -> Unit = {}
+    var onTouched: () -> Unit = {}
 
     init {
         clipChildren = false
@@ -122,10 +152,14 @@ class IslandView(
             gravity = Gravity.CENTER
             minHeight = dp(44)
             setPadding(dp(14), 0, dp(14), 0)
-            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(this@IslandView.color) }
         }
         row.addView(undo)
         card.addView(row)
+        card.addView(
+            categories,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(12) }
+        )
         ornament.apply {
             setImageResource(R.drawable.widget_ornament)
             setColorFilter(this@IslandView.color)
@@ -140,13 +174,15 @@ class IslandView(
     }
 
     private fun buildStrip() {
-        val picture = ImageView(context).apply {
-            setImageResource(R.drawable.ic_stat_capybara)
-            setColorFilter(this@IslandView.color)
+        stripPicture.setImageResource(R.drawable.ic_stat_capybara)
+        stripPicture.setColorFilter(color)
+        stripMark.text = "?"
+        stripMark.gravity = Gravity.CENTER
+        for (sign in listOf(stripPicture, stripMark)) {
+            strip.addView(sign, LayoutParams(dp(20), dp(20), Gravity.CENTER_VERTICAL or Gravity.LEFT).apply {
+                leftMargin = dp(12)
+            })
         }
-        strip.addView(picture, LayoutParams(dp(20), dp(20), Gravity.CENTER_VERTICAL or Gravity.LEFT).apply {
-            leftMargin = dp(12)
-        })
         strip.addView(
             stripSum,
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL or Gravity.RIGHT)
@@ -163,7 +199,17 @@ class IslandView(
         detailText.text = note.detail
         undo.visibility = if (note.undoIds.isEmpty()) GONE else VISIBLE
         undo.setOnClickListener { onUndo(note.undoIds) }
+        // Beside the categories it steps back.
+        val isQuiet = note.isAsked || note.category != null
+        undo.setTextColor(if (isQuiet) color else INK)
+        undo.background = GradientDrawable().apply {
+            cornerRadius = dp(14).toFloat()
+            setColor(if (isQuiet) CategoryPicker.GROUND else this@IslandView.color)
+        }
         body.contentDescription = listOf(note.sum, note.title, note.detail).joinToString(", ")
+        categories.show(note)
+        stripMark.visibility = if (note.isAsked) VISIBLE else GONE
+        stripPicture.visibility = if (note.isAsked) GONE else VISIBLE
 
         // A long sum goes without the name of the money, then in smaller letters: it is never rounded.
         val room = shape.widestSide - dp(20)
@@ -183,12 +229,69 @@ class IslandView(
             sumText.setTextSize(TypedValue.COMPLEX_UNIT_PX, sumText.textSize - density)
             measureCard()
         }
+        fit()
+    }
+
+    /** The card takes as much room as its words and buttons need. */
+    private fun fit() {
+        measureCard()
         cardHeight = card.measuredHeight
-        val place = LayoutParams(shape.cardWidth, cardHeight, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        stretching?.removeAllListeners()
+        stretching?.cancel()
+        val from = drawnHeight
+        val isStretched = size == Size.CARD && level > 1.9f && from > 0 && from.toInt() != cardHeight && canMove()
+        if (!isStretched) {
+            drawnHeight = cardHeight.toFloat()
+            place()
+            return drawLine()
+        }
+        place()
+        categories.alpha = 0f
+        stretching = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 320
+            interpolator = PathInterpolator(0.2f, 0.9f, 0.2f, 1f)
+            addUpdateListener {
+                val part = it.animatedValue as Float
+                drawnHeight = from + (cardHeight - from) * part
+                categories.alpha = part
+                body.invalidateOutline()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) = place()
+            })
+            start()
+        }
+        drawLine()
+    }
+
+    /** The window and the black ground hold the higher of the two cards until the smaller one is reached. */
+    private fun place() {
+        val place = LayoutParams(
+            shape.cardWidth, maxOf(cardHeight, drawnHeight.toInt()), Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        )
         place.topMargin = shape.top
         if (body.parent == null) addView(body, place) else body.layoutParams = place
         apply(level)
+        if (size == Size.CARD) onMoved()
     }
+
+    /** The ornament is drawn anew: the answer has been taken. */
+    private fun drawLine() {
+        if (!isDrawingLine) return
+        isDrawingLine = false
+        if (!canMove()) return
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 600
+            addUpdateListener { drawOrnament(it.animatedValue as Float) }
+            start()
+        }
+    }
+
+    private fun drawOrnament(part: Float) {
+        ornament.clipBounds = Rect(0, 0, ((shape.cardWidth - dp(32)) * part).toInt(), dp(16))
+    }
+
+    private fun canMove() = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
 
     private fun measureCard() = card.measure(
         MeasureSpec.makeMeasureSpec(shape.cardWidth, MeasureSpec.EXACTLY),
@@ -201,7 +304,10 @@ class IslandView(
         sumText.paintFlags = sumText.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
         detailText.text = told
         undo.visibility = GONE
+        isUndone = true
         body.contentDescription = told
+        categories.visibility = GONE
+        fit()
     }
 
     /** Announces itself to those who cannot see it. */
@@ -223,7 +329,7 @@ class IslandView(
             if (!isGrowing) onMoved()
             then()
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) return finish()
+        if (!canMove()) return finish()
         animator = ValueAnimator.ofFloat(level, end).apply {
             duration = if (isGrowing) 420 else 300
             interpolator = PathInterpolator(0.2f, 0.9f, 0.2f, 1f)
@@ -238,6 +344,8 @@ class IslandView(
     fun stop() {
         animator?.removeAllListeners()
         animator?.cancel()
+        stretching?.removeAllListeners()
+        stretching?.cancel()
     }
 
     /** 0 is the camera itself, 1 the strip, 2 the card. */
@@ -247,7 +355,7 @@ class IslandView(
         card.alpha = open
         strip.alpha = if (size == Size.CARD) 0f else (1 - Math.abs(value - 1) * 2.5f).coerceIn(0f, 1f)
         undo.isClickable = value > 1.7f
-        ornament.clipBounds = Rect(0, 0, ((shape.cardWidth - dp(32)) * open).toInt(), dp(16))
+        drawOrnament(open)
         body.alpha = (value * 6).coerceIn(0f, 1f)
         body.invalidateOutline()
     }
@@ -259,10 +367,31 @@ class IslandView(
         val toCard = (level - 1).coerceIn(0f, 1f)
         return Triple(
             between(between(small, smallWidth.toFloat(), toStrip), shape.cardWidth.toFloat(), toCard),
-            between(small, cardHeight.toFloat(), toCard),
+            between(small, drawnHeight, toCard),
             between(small / 2, 28 * density, toCard)
         )
     }
+
+    /** A push upwards that starts on a button is still a push upwards. */
+    override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                isSwiping = false
+                downY = event.rawY
+                onTouched()
+            }
+            MotionEvent.ACTION_MOVE ->
+                if (event.rawY - downY < -dp(16) && !categories.canScrollFurther) {
+                    isSwiping = true
+                    onSwiped()
+                    return true
+                }
+        }
+        return false
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent) = isSwiping
 
     @SuppressLint("ClickableViewAccessibility")
     private fun listen() {
@@ -305,7 +434,7 @@ class IslandView(
     }
 
     companion object {
-        private const val INK = 0xFF1A1F1D.toInt()
+        internal const val INK = 0xFF1A1F1D.toInt()
         internal const val HONEY = 0xFFE3A23C.toInt()
         private const val GREY = 0xFFB4BBB8.toInt()
         private val fonts = mutableMapOf<Int, Typeface>()

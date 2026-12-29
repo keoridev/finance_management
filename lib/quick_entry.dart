@@ -19,15 +19,24 @@ import 'widgets/surface_list.dart';
 const _channel = MethodChannel('com.example.finance_management/phrase');
 
 /// Without a window: reads the answers to notifications, the words told to
-/// Siri and those from the watch.
+/// Siri and those from the watch, and tells the category of a payment.
 @pragma('vm:entry-point')
 Future<void> phraseReader() async {
   WidgetsFlutterBinding.ensureInitialized();
   _channel.setMethodCallHandler(
     (call) async {
+      final asked = call.arguments;
+      if (call.method == 'category') {
+        final event = jsonDecode(asked as String) as Map<String, dynamic>;
+        final answer = await QuickBook.categoryOf(event);
+        return answer == null ? null : jsonEncode(answer);
+      }
+      if (call.method == 'learn') {
+        await QuickBook.learn(asked['shop'] as String, asked['category'] as String);
+        return null;
+      }
       if (call.method != 'read') return null;
       // A phrase from the watch may arrive hours after it was said.
-      final asked = call.arguments;
       final at = asked is Map ? asked['at'] as int? : null;
       return QuickBook.answer(
         asked is Map ? asked['text'] as String : asked as String,

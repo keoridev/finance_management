@@ -2294,6 +2294,10 @@ class FinanceController extends ChangeNotifier {
       if (_transactions.any((t) => t.id == id)) deleteTransaction(id);
       return const BankEventResult(BankEventOutcome.ignored);
     }
+    if (event['source'] == 'category') {
+      _takeChosenCategory(event);
+      return const BankEventResult(BankEventOutcome.ignored);
+    }
     var parsed = MBankParserService.fromEvent(event);
     if (parsed == null) return const BankEventResult(BankEventOutcome.ignored);
 
@@ -2373,6 +2377,16 @@ class FinanceController extends ChangeNotifier {
       parsed,
       recorded == null ? null : noteImported(recorded),
     );
+  }
+
+  /// The category was chosen in the island or in the notification. A payment
+  /// that has become a transfer meanwhile stays one.
+  void _takeChosenCategory(Map<String, dynamic> event) {
+    final id = _bankTxId('${event['target']}');
+    final category = getCategoryById('${event['categoryId']}');
+    final tx = _transactions.where((t) => t.id == id).firstOrNull;
+    if (tx == null || category == null || tx.type != category.type) return;
+    updateTransactionCategory(id, category.id);
   }
 
   static const String _joinedKey = 'arc_joined_bank_events';

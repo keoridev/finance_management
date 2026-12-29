@@ -397,8 +397,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             _Item(
               icon: Icons.camera_front_rounded,
               title: tr('Островок у камеры'),
-              subtitle: tr('Показывает оплату вокруг камеры, как на iPhone'),
-              words: 'dynamic island динамический остров камера вырез шторка аралча',
+              subtitle: tr('Показывает оплату вокруг камеры и спрашивает категорию'),
+              words: 'dynamic island динамический остров камера вырез шторка категория аралча',
               onTap: () => IslandScreen.open(context),
             ),
           _Item(

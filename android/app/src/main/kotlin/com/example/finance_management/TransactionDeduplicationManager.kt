@@ -2,12 +2,10 @@ package com.example.finance_management
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -132,49 +130,16 @@ class TransactionDeduplicationManager private constructor(private val context: C
 
     private fun postSystemNotification(tx: StoredTransaction) {
         try {
-            val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            val pendingIntent = if (launchIntent != null) {
-                PendingIntent.getActivity(
-                    context,
-                    (tx.id % 50000).toInt(),
-                    launchIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-            } else null
-
             val number = if (context.areSumsHidden()) "***" else if (tx.amount == Math.floor(tx.amount)) "${tx.amount.toLong()}" else String.format(Locale.US, "%.2f", tx.amount)
             val currency = if (tx.currency == "KGS") "сом" else tx.currency
-            val titleText = "${if (tx.isIncome) "+" else "−"}$number $currency"
-            val bodyText = listOfNotNull(tx.merchant, tx.bank).joinToString(", ").ifEmpty { context.tr("Операция записана") }
-
-            val builder = NotificationCompat.Builder(context, channel(context))
-                .setSmallIcon(R.drawable.ic_stat_capybara)
-                .setContentTitle(titleText)
-                .setContentText(bodyText)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(bodyText))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(true)
-
-            if (pendingIntent != null) {
-                builder.setContentIntent(pendingIntent)
-            }
-
-            val id = (tx.id % 10000).toInt() + 8000
-            builder.addAction(QuickNote.undo(context, id, listOf(tx.eventId)))
-            Island.tell(
-                context, id, builder,
-                IslandNote(
-                    sum = titleText,
-                    title = tx.merchant ?: tx.bank ?: context.tr(if (tx.isIncome) "Доход" else "Расход"),
-                    detail = listOfNotNull(
-                        context.tr(if (tx.isIncome) "Доход записан" else "Расход записан"),
-                        tx.bank.takeIf { tx.merchant != null }
-                    ).joinToString(", "),
-                    undoIds = listOf(tx.eventId)
-                )
-            )
+            PaymentNote(
+                id = (tx.id % 10000).toInt() + 8000,
+                eventId = tx.eventId,
+                sum = "${if (tx.isIncome) "+" else "−"}$number $currency",
+                title = tx.merchant ?: tx.bank ?: context.tr(if (tx.isIncome) "Доход" else "Расход"),
+                bank = tx.bank,
+                isIncome = tx.isIncome
+            ).tell(context, tx.toJson())
         } catch (e: Exception) {
             Log.e(TAG, "Failed to post system notification: ${e.message}")
         }

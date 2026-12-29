@@ -124,6 +124,7 @@
             </intent-filter>
         </service>
         <receiver android:name=".PhraseReceiver" android:exported="false" />
+        <receiver android:name=".CategoryReceiver" android:exported="false" />
 
         <!-- Native Android Launcher Home Screen Widget: Classic Quick Actions -->
         <receiver

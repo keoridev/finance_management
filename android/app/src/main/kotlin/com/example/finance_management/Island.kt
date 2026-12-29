@@ -21,7 +21,7 @@ import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import androidx.annotation.RequiresApi
-import androidx.core.app.NotificationCompat
+import org.json.JSONObject
 
 /**
  * Tells about a recorded payment at the camera. When the phone has an island of
@@ -42,6 +42,11 @@ object Island {
 
     private const val CARD_MS = 5_000
     private const val STRIP_MS = 6_000L
+    /** A question waits longer: it has to be read and answered. */
+    private const val QUESTION_MS = 10_000
+    private const val QUESTION_STRIP_MS = 15_000L
+    /** The answer has been given, there is only its confirmation to see. */
+    private const val CHOSEN_MS = 2_800
     private const val SYSTEM_MS = 12_000L
     /** So long the phone thinks whether to take the notification into its island. */
     private const val ANSWER_MS = 400L
@@ -51,6 +56,10 @@ object Island {
     private val main = Handler(Looper.getMainLooper())
     private var view: IslandView? = null
     private var windows: WindowManager? = null
+    /** The payment in the island of the app. */
+    private var shown: PaymentNote? = null
+    /** The last one told, wherever it was. */
+    private var latest: PaymentNote? = null
     private val shrink = Runnable { view?.let { turnToStrip(it) } }
     private val leave = Runnable { hide() }
 
@@ -114,41 +123,74 @@ object Island {
         canDraw = canDraw(context)
     )
 
-    /** Posts [notification]; the island takes over its sound and its banner. */
-    fun tell(context: Context, id: Int, notification: NotificationCompat.Builder, note: IslandNote) = main.post {
+    /** Tells about [payment]; the island takes over the sound and the banner of its notification. */
+    fun tell(context: Context, payment: PaymentNote) = main.post {
         val app = context.applicationContext
-        if (!isOn(app)) return@post post(app, id, notification.build())
-        if (Build.VERSION.SDK_INT >= 36 && isPhoneUsed(app)) {
-            return@post tellThroughPhone(app, id, notification, note)
+        latest = payment
+        if (!isOn(app)) return@post post(app, payment.id, payment.notification(app).build())
+        if (Build.VERSION.SDK_INT >= 36 && isPhoneUsed(app)) return@post tellThroughPhone(app, payment)
+        val isShown = canShowNow(app) && show(app, payment)
+        post(app, payment.id, payment.notification(app).setSilent(isShown).build())
+    }
+
+    /** The same payment with something new: its category, or the question about it. */
+    fun update(context: Context, payment: PaymentNote) {
+        main.post {
+            val app = context.applicationContext
+            if (latest?.id == payment.id) latest = payment
+            view?.takeIf { shown?.id == payment.id && !it.isUndone }?.let { island ->
+                shown = payment
+                island.show(payment.forIsland(app))
+                if (payment.isAsked || payment.isChosen) island.tell()
+                turnToCard(island)
+            }
+            // Undone or swiped away: do not bring it back.
+            val now = posted(app, payment.id) ?: return@post
+            val plain = payment.notification(app).setSilent(true).build()
+            val isInPhone = Build.VERSION.SDK_INT >= 36 && now.flags and Notification.FLAG_ONGOING_EVENT != 0
+            post(app, payment.id, if (isInPhone) promoted(app, plain, payment.forIsland(app)) else plain)
         }
-        val isShown = canShowNow(app) && show(app, note, id)
-        post(app, id, notification.setSilent(isShown).build())
+    }
+
+    /** The record was taken back somewhere else. */
+    fun dropped(id: Int) {
+        main.post { if (shown?.id == id) hide() }
     }
 
     private fun sample(app: Context) =
-        IslandNote("−120 сом", app.tr("Кофе"), app.tr("Пример, ничего не записано"))
+        PaymentNote(id = SAMPLE_ID, eventId = "", sum = "−120 сом", title = app.tr("Кофе"))
 
     /** From the settings: the island as it will be, nothing is recorded. */
     fun tryOut(context: Context): Boolean {
         val app = context.applicationContext
-        if (!isPhoneUsed(app)) return canDraw(app) && show(app, sample(app), SAMPLE_ID)
+        if (!isPhoneUsed(app)) return canDraw(app) && show(app, sample(app))
         return checkPhone(app)
     }
 
+    /** The same with the question about the category. */
+    fun tryQuestion(context: Context): Boolean {
+        val app = context.applicationContext
+        val isPhone = isPhoneUsed(app)
+        if (!isPhone && !canDraw(app)) return false
+        val sample = sample(app).copy(sum = "−500 сом", title = app.tr("Айбек Б."))
+        val event = JSONObject().put("source", "sample").put("merchant", sample.title)
+        PhraseRecorder.categoryOf(app, event) { answer ->
+            val asked = answer?.let { sample.understood(it, mayAsk = true) } ?: return@categoryOf
+            if (isPhone) checkPhone(app, asked) else show(app, asked)
+        }
+        return true
+    }
+
     /** Sends a sample to the island of the phone a little later, so that the app can be left first. */
-    fun checkPhone(context: Context): Boolean {
+    fun checkPhone(context: Context, payment: PaymentNote = sample(context.applicationContext)): Boolean {
         val app = context.applicationContext
         if (Build.VERSION.SDK_INT < 36 || !isPhoneIslandOpen(app)) return false
         // The phone may have changed its mind since the last time.
         prefs(app).edit().putBoolean(KEY_REFUSED, false).apply()
-        val note = sample(app)
-        val notification = NotificationCompat.Builder(app, TransactionDeduplicationManager.channel(app))
-            .setSmallIcon(R.drawable.ic_stat_capybara)
-            .setContentTitle(note.sum)
-            .setContentText("${note.title}. ${note.detail}")
-            .setTimeoutAfter(SYSTEM_MS)
-            .setAutoCancel(true)
-        main.postDelayed({ tellThroughPhone(app, SAMPLE_ID, notification, note) }, CHECK_MS)
+        main.postDelayed({
+            latest = payment
+            tellThroughPhone(app, payment)
+        }, CHECK_MS)
         return true
     }
 
@@ -164,26 +206,33 @@ object Island {
 
     // ---- The island of the phone ----
 
+    private fun posted(context: Context, id: Int) =
+        notifications(context).activeNotifications.firstOrNull { it.id == id }?.notification
+
     @RequiresApi(36)
-    private fun tellThroughPhone(app: Context, id: Int, notification: NotificationCompat.Builder, note: IslandNote) {
-        val plain = notification.build()
-        post(app, id, promoted(app, plain, note))
-        fun posted() = notifications(app).activeNotifications.firstOrNull { it.id == id }?.notification
+    private fun tellThroughPhone(app: Context, payment: PaymentNote) {
+        val id = payment.id
+        /** Its category may have been added meanwhile. */
+        fun now() = latest?.takeIf { it.id == id } ?: payment
+        post(app, id, promoted(app, payment.notification(app).build(), payment.forIsland(app)))
         main.postDelayed({
-            val now = posted() ?: return@postDelayed
-            val isTaken = now.flags and Notification.FLAG_PROMOTED_ONGOING != 0
+            val note = posted(app, id) ?: return@postDelayed
+            val isTaken = note.flags and Notification.FLAG_PROMOTED_ONGOING != 0
             prefs(app).edit().putBoolean(KEY_REFUSED, !isTaken).apply()
             if (!isTaken) {
                 // It must not stay as a notification that cannot be swiped away.
-                post(app, id, notification.setSilent(true).build())
-                if (id != SAMPLE_ID && canShowNow(app)) show(app, note, id)
+                post(app, id, now().notification(app).setSilent(true).build())
+                if (!payment.isSample && canShowNow(app)) show(app, now())
             }
         }, ANSWER_MS)
-        main.postDelayed({
+        fun release() {
             // Undone or swiped away meanwhile: do not bring it back.
-            val now = posted() ?: return@postDelayed
-            if (now.flags and Notification.FLAG_ONGOING_EVENT != 0) post(app, id, notification.setSilent(true).build())
-        }, SYSTEM_MS)
+            val note = posted(app, id) ?: return
+            if (note.flags and Notification.FLAG_ONGOING_EVENT != 0) {
+                post(app, id, now().notification(app).setSilent(true).build())
+            }
+        }
+        main.postDelayed({ if (now().isAsked) main.postDelayed(::release, SYSTEM_MS) else release() }, SYSTEM_MS)
     }
 
     /** What Android 16 asks of a notification for the island: ongoing, with a title and a short text. */
@@ -209,7 +258,7 @@ object Island {
             (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive &&
             !(context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
 
-    private fun show(app: Context, note: IslandNote, id: Int): Boolean = try {
+    private fun show(app: Context, payment: PaymentNote): Boolean = try {
         view?.let { remove(it) }
         // Over the status bar only with the reading of the screen, otherwise right under its icons.
         val service = MBankScreenAccessibilityService.instance
@@ -222,7 +271,7 @@ object Island {
         val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val shape = shapeOf(context, manager)
         val island = IslandView(
-            context, shape, note, color(app),
+            context, shape, payment.forIsland(app), color(app),
             onOpen = {
                 hide()
                 app.startActivity(
@@ -232,14 +281,17 @@ object Island {
             },
             onUndo = { ids ->
                 PhraseRecorder.undo(app, ids)
-                notifications(app).cancel(id)
+                notifications(app).cancel(payment.id)
                 view?.showUndone(app.tr("Отменено"))
                 rest(leave, 1_400)
-            }
+            },
+            onChoose = { shown?.choose(app, it) }
         )
         island.onSwiped = ::hide
         island.onRotated = { remove(island) }
         island.onTurned = { turnToCard(island) }
+        // While it is being read or scrolled it stays.
+        island.onTouched = { if (island.size == IslandView.Size.CARD && !island.isUndone) rest(shrink, cardTime(island.context)) }
         val params = params(type, island, context)
         island.onMoved = {
             params.width = island.windowWidth
@@ -251,6 +303,7 @@ object Island {
         manager.addView(island, params)
         windows = manager
         view = island
+        shown = payment
         island.post {
             island.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             island.tell()
@@ -326,15 +379,20 @@ object Island {
 
     private fun turnToStrip(island: IslandView) {
         island.turnTo(IslandView.Size.SMALL)
-        rest(leave, STRIP_MS)
+        rest(leave, if (shown?.isAsked == true) QUESTION_STRIP_MS else STRIP_MS)
     }
 
     /** Longer for those who asked the phone for more time to read. */
     private fun cardTime(context: Context): Long {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return CARD_MS.toLong()
+        val time = when {
+            shown?.isAsked == true -> QUESTION_MS
+            shown?.isChosen == true -> CHOSEN_MS
+            else -> CARD_MS
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return time.toLong()
         val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
         return manager.getRecommendedTimeoutMillis(
-            CARD_MS, AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS
+            time, AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS
         ).toLong()
     }
 
@@ -362,6 +420,7 @@ object Island {
             main.removeCallbacks(leave)
             view = null
             windows = null
+            shown = null
         }
     }
 }

@@ -363,6 +363,18 @@ class WidgetLaunchService {
     }
   }
 
+  /// Whether an expense the app could not place is asked about at once.
+  static const String askCategoryKey = 'arc_ask_category';
+
+  /// Shows a sample of that question in the island.
+  static Future<bool> tryCategoryQuestion() async {
+    try {
+      return await _channel.invokeMethod<bool>('tryCategoryQuestion') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Sends a sample to the island of the phone in four seconds.
   static Future<bool> checkPhoneIsland() async {
     try {

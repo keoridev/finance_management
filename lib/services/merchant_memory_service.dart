@@ -109,6 +109,9 @@ class MerchantMemoryService {
   /// How many shops the person has taught.
   static int get learnedCount => _learned.keys.where((k) => !k.startsWith('+')).length;
 
+  /// How many shops the person has put into [category].
+  static int shopsIn(String category) => _learned.values.where((c) => c == category).length;
+
   /// Everything the person has taught is gone, the built-in knowledge stays.
   static Future<void> forgetAll() async {
     _learned.clear();

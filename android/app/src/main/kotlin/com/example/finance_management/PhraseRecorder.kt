@@ -14,7 +14,8 @@ import org.json.JSONObject
 /**
  * Writes down «такси 200» while the app is closed. The words are understood by
  * the same Dart code as in the app, in an engine without a window. The records
- * wait in the queue of the bank payments, the open app takes them at once.
+ * wait in the queue of the bank payments, the open app takes them at once. The
+ * same code tells the category of a payment of a bank.
  */
 object PhraseRecorder {
     const val CHANNEL = "com.example.finance_management/phrase"
@@ -42,39 +43,51 @@ object PhraseRecorder {
         text: String,
         at: Long = System.currentTimeMillis(),
         then: (Answer) -> Unit
-    ) = main.post {
+    ) = ask(context, "read", mapOf("text" to text, "at" to at)) { result ->
         val app = context.applicationContext
+        val map = result as? Map<*, *>
+        val events = map?.get("events") as? String
+        then(
+            if (events == null) Answer(app.tr("Не получилось записать. Откройте приложение"), emptyList())
+            else Answer(map["told"] as? String ?: "", save(app, events))
+        )
+    }
+
+    /** What the app thinks of the category of a payment and what else it may be. */
+    fun categoryOf(context: Context, event: JSONObject, then: (JSONObject?) -> Unit) =
+        ask(context, "category", event.toString()) { then((it as? String)?.let(::JSONObject)) }
+
+    /** Remembers the category the person has chosen for a shop. */
+    fun learn(context: Context, shop: String, category: String, then: () -> Unit) =
+        ask(context, "learn", mapOf("shop" to shop, "category" to category)) { then() }
+
+    /** Asks the Dart side. Null is told when it did not answer in time. */
+    private fun ask(context: Context, method: String, arguments: Any, then: (Any?) -> Unit) = main.post {
         var isAnswered = false
-        fun answer(value: Answer?) {
+        fun answer(value: Any?) {
+            // Too late: the person was told that it did not work.
             if (isAnswered) return
             isAnswered = true
             main.postDelayed(release, IDLE_MS)
-            then(value ?: Answer(app.tr("Не получилось записать. Откройте приложение"), emptyList()))
+            then(value)
         }
         main.removeCallbacks(release)
         main.postDelayed({ answer(null) }, PATIENCE_MS)
         try {
-            start(app)
+            start(context.applicationContext)
         } catch (t: Throwable) {
             Log.e(TAG, "The engine did not start", t)
             stop()
             return@post answer(null)
         }
-        val ask: () -> Unit = {
-            channel?.invokeMethod("read", mapOf("text" to text, "at" to at), object : MethodChannel.Result {
-                override fun success(result: Any?) {
-                    // Too late: the person was told that it did not work.
-                    if (isAnswered) return
-                    val map = result as? Map<*, *>
-                    val events = map?.get("events") as? String ?: return answer(null)
-                    answer(Answer(map["told"] as? String ?: "", save(app, events)))
-                }
-
+        val call: () -> Unit = {
+            channel?.invokeMethod(method, arguments, object : MethodChannel.Result {
+                override fun success(result: Any?) = answer(result)
                 override fun error(code: String, message: String?, details: Any?) = answer(null)
                 override fun notImplemented() = answer(null)
             })
         }
-        if (isReady) ask() else waiting.add(ask)
+        if (isReady) call() else waiting.add(call)
     }
 
     /** Puts the records into the queue and returns their ids. */

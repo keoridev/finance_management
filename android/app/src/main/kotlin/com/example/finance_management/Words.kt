@@ -18,6 +18,14 @@ fun Context.tr(text: String, vararg values: Any): String {
 
 /** Phrases of the widgets, windows and notifications, by their Russian source. */
 internal val KYRGYZ: Map<String, String> = mapOf(
+    // The category of a payment
+    "На что ушли деньги?" to "Акча эмнеге кетти?",
+    "Записано и запомнено" to "Жазылды, эсте калды",
+    "Категория записана" to "Категория жазылды",
+    "Другая категория" to "Башка категория",
+    "Ещё" to "Дагы",
+    "Изменить" to "Өзгөртүү",
+    "Айбек Б." to "Айбек Б.",
     // Widgets
     "Общий баланс" to "Жалпы баланс",
     "Сегодня без трат" to "Бүгүн чыгаша жок",

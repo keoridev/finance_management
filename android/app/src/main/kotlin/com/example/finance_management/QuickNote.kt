@@ -142,6 +142,7 @@ class PhraseReceiver : BroadcastReceiver() {
             QuickNote.ACTION_UNDO -> {
                 PhraseRecorder.undo(context, intent.getStringArrayExtra(QuickNote.EXTRA_IDS)?.toList().orEmpty())
                 QuickNote.showUndone(context, id)
+                Island.dropped(id)
             }
         }
     }

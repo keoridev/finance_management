@@ -61,6 +61,19 @@ class SmartCategories {
   /// Null when the name says nothing for sure.
   static String? guess(String name) => isOn ? _loaded?.categoryOf(name) : null;
 
+  /// How likely every category is, however unsure. Empty when nothing is known.
+  static Map<String, double> chances(String name) {
+    final model = _loaded;
+    if (!isOn || model == null) return const {};
+    final pieces = features(name, model._buckets);
+    if (pieces.isEmpty) return const {};
+    final found = model.chancesOf(pieces);
+    return {
+      for (final (i, id) in model._categories.indexed)
+        if (id.isNotEmpty) id: found[i],
+    };
+  }
+
   static void learn(String name, String category) => _loaded?.teach(name, category);
 
   /// Starts again from the model itself.

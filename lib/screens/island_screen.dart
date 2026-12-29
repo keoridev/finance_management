@@ -21,6 +21,7 @@ class IslandScreen extends StatefulWidget {
 
 class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver {
   bool _isOn = true;
+  bool _asksCategory = true;
 
   /// The answer about the island of the phone, null until it is given.
   bool? _seen;
@@ -59,6 +60,7 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     if (!mounted) return;
     setState(() {
       _isOn = prefs.getBool(WidgetLaunchService.islandKey) ?? true;
+      _asksCategory = prefs.getBool(WidgetLaunchService.askCategoryKey) ?? true;
       _seen = prefs.getBool(WidgetLaunchService.seenIslandKey);
       _status = status;
     });
@@ -74,8 +76,14 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(persist: false, content: Text(text)));
 
-  Future<void> _try() async {
-    final isShown = await WidgetLaunchService.tryIsland();
+  Future<void> _ask(bool isOn) async {
+    setState(() => _asksCategory = isOn);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(WidgetLaunchService.askCategoryKey, isOn);
+  }
+
+  Future<void> _try(Future<bool> Function() sample) async {
+    final isShown = await sample();
     if (!mounted) return;
     if (!isShown) return _say(tr('Сначала разрешите показ поверх других приложений'));
     if (_isPhoneUsed) _say(tr('Сверните приложение: сумма появится через 4 секунды'));
@@ -161,7 +169,7 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
                         : tr('Рисует ARC Finance вокруг камеры'),
                     value: _isOn,
                     onChanged: _turn,
-                    action: _isOn && !_needsPermission ? RowAction(label: tr('Попробовать'), onPressed: _try) : null,
+                    action: _isOn && !_needsPermission ? RowAction(label: tr('Попробовать'), onPressed: () => _try(WidgetLaunchService.tryIsland)) : null,
                   ),
                   if (_isOn && _needsPermission)
                     SurfaceRow(
@@ -174,6 +182,21 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
                       ),
                     ),
                   if (_isOn && (_isPhoneOpen || (_status?['settings'] ?? false))) _buildPhone(),
+                  SurfaceRow.toggle(
+                    icon: Icons.help_outline_rounded,
+                    title: tr('Спрашивать категорию'),
+                    subtitle: _isOn
+                        ? tr('Если не ясно, на что ушли деньги, выберите прямо в островке. Приложение открывать не нужно')
+                        : tr('Если не ясно, на что ушли деньги, выберите прямо в уведомлении. Приложение открывать не нужно'),
+                    value: _asksCategory,
+                    onChanged: _ask,
+                    action: _isOn && _asksCategory && !_needsPermission
+                        ? RowAction(
+                            label: tr('Посмотреть вопрос'),
+                            onPressed: () => _try(WidgetLaunchService.tryCategoryQuestion),
+                          )
+                        : null,
+                  ),
                 ],
               ),
               if (_isOn) ...[
