@@ -29,6 +29,23 @@ class TransactionDeduplicationManager private constructor(private val context: C
         @Volatile
         private var instance: TransactionDeduplicationManager? = null
 
+        /** The channel of recorded payments, made when it is missing. */
+        fun channel(context: Context): String {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    NOTIFICATION_CHANNEL_ID,
+                    context.tr("ARC Finance Уведомления"),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = context.tr("Автоматический шлюз банковских операций")
+                    enableVibration(true)
+                }
+                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                    .createNotificationChannel(channel)
+            }
+            return NOTIFICATION_CHANNEL_ID
+        }
+
         fun getInstance(context: Context): TransactionDeduplicationManager {
             return instance ?: synchronized(this) {
                 instance ?: TransactionDeduplicationManager(context.applicationContext).also {
@@ -115,20 +132,6 @@ class TransactionDeduplicationManager private constructor(private val context: C
 
     private fun postSystemNotification(tx: StoredTransaction) {
         try {
-            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(
-                    NOTIFICATION_CHANNEL_ID,
-                    context.tr("ARC Finance Уведомления"),
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = context.tr("Автоматический шлюз банковских операций")
-                    enableVibration(true)
-                }
-                notificationManager.createNotificationChannel(channel)
-            }
-
             val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -146,7 +149,7 @@ class TransactionDeduplicationManager private constructor(private val context: C
             val titleText = "${if (tx.isIncome) "+" else "−"}$number $currency"
             val bodyText = listOfNotNull(tx.merchant, tx.bank).joinToString(", ").ifEmpty { context.tr("Операция записана") }
 
-            val builder = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
+            val builder = NotificationCompat.Builder(context, channel(context))
                 .setSmallIcon(R.drawable.ic_stat_capybara)
                 .setContentTitle(titleText)
                 .setContentText(bodyText)
@@ -158,7 +161,20 @@ class TransactionDeduplicationManager private constructor(private val context: C
                 builder.setContentIntent(pendingIntent)
             }
 
-            notificationManager.notify((tx.id % 10000).toInt() + 8000, builder.build())
+            val id = (tx.id % 10000).toInt() + 8000
+            builder.addAction(QuickNote.undo(context, id, listOf(tx.eventId)))
+            Island.tell(
+                context, id, builder,
+                IslandNote(
+                    sum = titleText,
+                    title = tx.merchant ?: tx.bank ?: context.tr(if (tx.isIncome) "Доход" else "Расход"),
+                    detail = listOfNotNull(
+                        context.tr(if (tx.isIncome) "Доход записан" else "Расход записан"),
+                        tx.bank.takeIf { tx.merchant != null }
+                    ).joinToString(", "),
+                    undoIds = listOf(tx.eventId)
+                )
+            )
         } catch (e: Exception) {
             Log.e(TAG, "Failed to post system notification: ${e.message}")
         }

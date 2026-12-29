@@ -494,7 +494,7 @@ class MBankScreenAccessibilityService : AccessibilityService() {
 
         updateBubbleStatus(sum, tr("Записано"), isAlert = false)
         Log.i(TAG, "Receipt recorded: #${recorded.id}")
-        showToast("ARC Finance: ${tr(name)}, $sum")
+        if (!Island.willTell(this)) showToast("ARC Finance: ${tr(name)}, $sum")
     }
 
     private fun currencyLabel(currency: String) = if (currency == "KGS") "сом" else currency

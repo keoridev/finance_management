@@ -47,6 +47,7 @@ class AppearanceSettings extends ChangeNotifier {
 
   static const _groundKey = 'arc_ground';
   static const _accentKey = 'arc_accent';
+  static const islandColorKey = 'arc_island_color';
   static const _secondKey = 'arc_second';
   static const _tyiynKey = 'arc_show_tyiyn';
   static const _sumsKey = 'arc_sums_hidden';
@@ -309,6 +310,7 @@ class AppearanceSettings extends ChangeNotifier {
     final hidden = prefs.getStringList(_hiddenKey);
     _hidden = hidden == null ? _hiddenByDefault : {for (final name in hidden) ?byName[name]};
     _apply();
+    await _tellIsland(prefs);
   }
 
   void setGround(AppGround value) {
@@ -393,9 +395,16 @@ class AppearanceSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The island at the camera is drawn while the app is closed.
+  static Future<void> _tellIsland(SharedPreferences prefs) async {
+    final color = AppColors.primary.toARGB32();
+    if (prefs.getInt(islandColorKey) != color) await prefs.setInt(islandColorKey, color);
+  }
+
   Future<void> _changed() async {
     _apply();
     final prefs = await SharedPreferences.getInstance();
+    await _tellIsland(prefs);
     await prefs.setString(_groundKey, _ground.name);
     await prefs.setString(_accentKey, _accent.name);
     if (_second case final second?) {

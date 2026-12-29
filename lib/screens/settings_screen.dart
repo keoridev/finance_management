@@ -22,6 +22,7 @@ import '../widgets/widget_installation_guide_modal.dart';
 import '../state/app_lock.dart';
 import '../widgets/export_sheet.dart';
 import 'help_screen.dart';
+import 'island_screen.dart';
 import 'killer_features_screen.dart';
 import 'mbank_sync_screen.dart';
 import 'quick_entry_screen.dart';
@@ -392,6 +393,14 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             words: 'siri шторка голос микрофон уведомление плитка үн айтуу',
             onTap: () => QuickEntryScreen.open(context, reminders: reminders),
           ),
+          if (!isIphone)
+            _Item(
+              icon: Icons.camera_front_rounded,
+              title: tr('Островок у камеры'),
+              subtitle: tr('Показывает оплату вокруг камеры, как на iPhone'),
+              words: 'dynamic island динамический остров камера вырез шторка аралча',
+              onTap: () => IslandScreen.open(context),
+            ),
           _Item(
             icon: Icons.tune_rounded,
             title: tr('Паузы и кнопка поверх банка'),

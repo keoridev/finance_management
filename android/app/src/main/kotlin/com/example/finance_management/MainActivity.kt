@@ -85,12 +85,14 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onPause() {
+        isInFront = false
         phoneLock.onPause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        isInFront = true
         phoneLock.onResume()
         sanitizeFlutterSharedPreferences()
         setupBankNotificationReceiver()
@@ -289,6 +291,12 @@ class MainActivity : FlutterActivity() {
                 "offerQuickTile" -> QuickTileService.offer(this) { result.success(it) }
                 "setQuickLine" -> {
                     QuickNote.setLine(this, call.arguments == true)
+                    result.success(null)
+                }
+                "islandStatus" -> result.success(Island.status(this))
+                "tryIsland" -> result.success(Island.tryOut(this))
+                "openPhoneIslandSettings" -> {
+                    Island.openPhoneSettings(this)
                     result.success(null)
                 }
                 "openQuickRecord" -> {
@@ -859,5 +867,12 @@ class MainActivity : FlutterActivity() {
             bankReceiver = null
         }
         super.onDestroy()
+    }
+
+    companion object {
+        /** The app itself shows what was recorded, the island is for the other times. */
+        @Volatile
+        var isInFront = false
+            private set
     }
 }

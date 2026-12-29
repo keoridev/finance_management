@@ -78,7 +78,7 @@ object QuickNote {
     fun speak(context: Context): NotificationCompat.Action =
         NotificationCompat.Action.Builder(0, context.tr("Сказать"), QuickRecordActivity.pending(context)).build()
 
-    private fun undo(context: Context, id: Int, ids: List<String>): NotificationCompat.Action {
+    fun undo(context: Context, id: Int, ids: List<String>): NotificationCompat.Action {
         val intent = Intent(context, PhraseReceiver::class.java).setAction(ACTION_UNDO)
             .putExtra(EXTRA_ID, id).putExtra(EXTRA_IDS, ids.toTypedArray())
         return NotificationCompat.Action.Builder(

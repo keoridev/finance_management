@@ -336,6 +336,37 @@ class WidgetLaunchService {
     } catch (_) {}
   }
 
+  /// The payment told at the camera, see Island.kt.
+  static const String islandKey = 'arc_island';
+
+  /// The island is drawn by the app even if the phone has its own.
+  static const String ownIslandKey = 'arc_island_own';
+
+  /// `phone`: the phone lets the app into its island; `canDraw`: the app may
+  /// draw its own; `settings`: the phone has a page to allow the first.
+  static Future<Map<String, bool>> islandStatus() async {
+    try {
+      return await _channel.invokeMapMethod<String, bool>('islandStatus') ?? const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Shows a sample. False when the island has nowhere to appear.
+  static Future<bool> tryIsland() async {
+    try {
+      return await _channel.invokeMethod<bool>('tryIsland') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> openPhoneIslandSettings() async {
+    try {
+      await _channel.invokeMethod('openPhoneIslandSettings');
+    } catch (_) {}
+  }
+
   static Future<void> openQuickRecord() async {
     try {
       await _channel.invokeMethod('openQuickRecord');

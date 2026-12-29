@@ -1,0 +1,50 @@
+package com.example.finance_management
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class IslandShapeTest {
+
+    private fun shape(width: Int = 1080, hole: CameraHole? = null) = IslandShape.of(width, 100, hole, 3f)
+
+    @Test
+    fun standsAroundTheCamera() {
+        // The phone tells the box from the edge of the screen down to the end of the lens.
+        val hole = CameraHole(504, 0, 576, 108)
+        val shape = shape(hole = hole)
+        assertEquals(540f, shape.centerX)
+        assertEquals(72f, hole.centerY)
+        assertTrue(shape.top <= 36 && shape.top + shape.smallHeight >= 108)
+        assertTrue("the words are below the camera", shape.top + shape.cardPadding >= 108)
+        assertTrue("the sides do not go under the camera", shape.gap >= hole.width)
+    }
+
+    @Test
+    fun aCameraInTheCornerIsLeftAlone() {
+        val shape = shape(hole = CameraHole(40, 0, 120, 110))
+        assertEquals(540f, shape.centerX)
+        assertEquals(24, shape.gap)
+    }
+
+    @Test
+    fun aPhoneWithoutACameraInTheScreenHasItToo() {
+        val shape = shape()
+        assertEquals(540f, shape.centerX)
+        assertTrue(shape.top >= 0)
+    }
+
+    @Test
+    fun aCameraNextToTheMiddleKeepsTheCardOnTheScreen() {
+        val shape = shape(hole = CameraHole(420, 10, 500, 90))
+        assertTrue(shape.centerX - shape.cardWidth / 2f >= 0)
+        assertTrue(shape.centerX + shape.cardWidth / 2f <= 1080)
+    }
+
+    @Test
+    fun aLongSumDoesNotCoverTheClock() {
+        val shape = shape(hole = CameraHole(504, 0, 576, 108))
+        assertTrue(shape.smallWidth(shape.widestSide) <= 1080 * 0.65)
+        assertEquals(shape.cardWidth, shape.smallWidth(5000))
+    }
+}
