@@ -169,7 +169,7 @@ final class BankTextTests: XCTestCase {
     // payments and writes down what is left by itself: then both are prepared
     // and the question is asked again.
     func ask(_ payment: [String: Any], after queue: [[String: Any]]) async throws -> String? {
-      for _ in 0..<30 {
+      for _ in 0..<20 {
         UserDefaults.standard.set(left, forKey: key)
         PendingRecords.clearPayments()
         queue.forEach(PendingRecords.addPayment)

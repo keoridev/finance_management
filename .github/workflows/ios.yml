@@ -33,10 +33,12 @@ jobs:
           print('WATCH=' + last('watchOS', 'Series'))
           PY
       - run: flutter build ios --simulator --debug -d "$PHONE"
+      # A test that hangs is stopped and named, it does not take the whole time.
       - name: Tests of the bank parser
+        timeout-minutes: 25
         run: |
           set -o pipefail
-          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$PHONE" CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO | grep -E "error:|warning: .*(Runner|ArcLive|ArcWatch|ArcFace|Shared)/|Test Case|failed|passed|\*\*"
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$PHONE" CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 | grep --line-buffered -E "error:|warning: .*(Runner|ArcLive|ArcWatch|ArcFace|Shared)/|Test Case|failed|passed|\*\*"
       - name: A picture of the app on the watch
         if: ${{ !cancelled() }}
         continue-on-error: true
