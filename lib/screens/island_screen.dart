@@ -98,6 +98,12 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     if (!mounted || !isSent) return;
     setState(() => _isAsking = true);
     _say(tr('Сверните приложение: сумма появится через 4 секунды'));
+    // The question must not be left under the words at the bottom.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _phoneRow.currentContext;
+      if (row == null || !row.mounted) return;
+      Scrollable.ensureVisible(row, alignment: 0.3, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
   }
 
   Future<void> _answer(bool seen) async {
@@ -197,6 +203,8 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     _say(tr('Отчёт скопирован, вставьте его в сообщение'));
   }
 
+  final _phoneRow = GlobalKey();
+
   Widget _buildPhone() {
     if (!_isPhoneOpen) {
       return SurfaceRow(
@@ -208,6 +216,7 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
     }
     final isAsking = _isAsking && !_isRefused;
     return SurfaceRow(
+      key: _phoneRow,
       icon: Icons.phone_android_rounded,
       title: isAsking ? tr('Сумма была в островке телефона?') : tr('Островок телефона'),
       subtitle: isAsking
@@ -253,7 +262,7 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
               IslandPreview(isOn: _isOn),
               const SizedBox(height: 14),
               Text(
-                tr('Когда оплата из банка записалась, у камеры появится сумма. Нажмите, чтобы раскрыть, смахните вверх, чтобы убрать.'),
+                tr('Когда оплата из банка записалась, у камеры появится сумма. Нажмите, чтобы раскрыть, смахните вверх, чтобы убрать. Если место у камеры занято музыкой или звонком, он встанет ниже.'),
                 style: TextStyle(fontSize: 15, height: 1.45, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),

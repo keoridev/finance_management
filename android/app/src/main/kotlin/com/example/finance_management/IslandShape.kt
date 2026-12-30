@@ -25,7 +25,9 @@ class IslandShape(
     val cardWidth: Int,
     /** The text of the card starts below the camera. */
     val cardPadding: Int,
-    private val margin: Int
+    private val margin: Int,
+    /** Not at the camera: the phone has its own island there. */
+    val isUnder: Boolean = false
 ) {
     /** The small island, with sides just wide enough for [side]. */
     fun smallWidth(side: Int): Int = (gap + 2 * side).coerceAtMost(cardWidth)
@@ -42,7 +44,9 @@ class IslandShape(
             inStatusBar: Boolean = true,
             /** Set by hand when the phone tells a wrong hole: its size, or 0, and how much lower it is. */
             size: Int = 0,
-            shift: Int = 0
+            shift: Int = 0,
+            /** The lower edge of the phone's own island when it is up. */
+            taken: Int = 0
         ): IslandShape {
             fun dp(value: Int) = (value * density).toInt()
             val found = if (!inStatusBar) null else hole?.takeIf {
@@ -58,6 +62,20 @@ class IslandShape(
                 CameraHole(left, top, left + lens, top + lens)
             }
             val margin = dp(8)
+            if (taken > 0 && inStatusBar) {
+                val middle = found?.centerX ?: (screenWidth / 2f)
+                val side = minOf(middle, screenWidth - middle).toInt()
+                return IslandShape(
+                    centerX = middle,
+                    top = taken + dp(6),
+                    gap = dp(16),
+                    smallHeight = dp(34),
+                    cardWidth = minOf(2 * side - 2 * margin, dp(400)),
+                    cardPadding = dp(16),
+                    margin = margin,
+                    isUnder = true
+                )
+            }
             val centerX = camera?.centerX ?: (screenWidth / 2f)
             val reach = minOf(centerX, screenWidth - centerX).toInt()
             val lens = camera?.let { minOf(it.width, it.height) } ?: 0

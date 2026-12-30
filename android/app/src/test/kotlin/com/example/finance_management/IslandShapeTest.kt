@@ -36,6 +36,25 @@ class IslandShapeTest {
     }
 
     @Test
+    fun theIslandOfThePhoneIsNotCovered() {
+        val hole = CameraHole(500, 0, 580, 100)
+        val under = IslandShape.of(1080, 100, hole, 3f, taken = 120)
+        assertTrue(under.isUnder && under.top > 120)
+        // No empty band for the camera, and the same width, so that it can move while shown.
+        assertEquals(48, under.cardPadding)
+        assertEquals(shape(hole = hole).cardWidth, under.cardWidth)
+        assertEquals(shape(hole = hole).centerX, under.centerX)
+        // Windows below the status bar are away from it anyway.
+        assertTrue(!IslandShape.of(1080, 100, hole, 3f, inStatusBar = false, taken = 120).isUnder)
+    }
+
+    @Test
+    fun phonesWithAnIslandOfTheirOwn() {
+        assertTrue(PhoneIsland.hasOne("vivo", "vivo") && PhoneIsland.hasOne("Xiaomi", "POCO"))
+        assertTrue(!PhoneIsland.hasOne("Google", "google") && !PhoneIsland.hasOne(null, null))
+    }
+
+    @Test
     fun aCameraInTheCornerIsLeftAlone() {
         val shape = shape(hole = CameraHole(40, 0, 120, 110))
         assertEquals(540f, shape.centerX)

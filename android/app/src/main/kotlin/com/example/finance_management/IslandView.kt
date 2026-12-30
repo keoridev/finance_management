@@ -51,7 +51,7 @@ data class IslandNote(
 @SuppressLint("ViewConstructor")
 class IslandView(
     context: Context,
-    val shape: IslandShape,
+    shape: IslandShape,
     note: IslandNote,
     private val color: Int,
     private val onOpen: () -> Unit,
@@ -62,6 +62,9 @@ class IslandView(
 ) : FrameLayout(context) {
 
     enum class Size { HIDDEN, SMALL, CARD }
+
+    var shape = shape
+        private set
 
     private val density = resources.displayMetrics.density
     private fun dp(value: Int) = (value * density).toInt()
@@ -131,7 +134,11 @@ class IslandView(
 
     /** The window has to be as big as this, and no bigger: it takes the touches. */
     val windowWidth get() = if (size == Size.CARD) shape.cardWidth else smallWidth + dp(8)
-    val windowHeight get() = shape.top + if (size == Size.CARD) maxOf(cardHeight, drawnHeight.toInt()) + slack else shape.smallHeight
+    val windowHeight get() = lead + if (size == Size.CARD) maxOf(cardHeight, drawnHeight.toInt()) + slack else shape.smallHeight
+
+    /** Where the window begins: under the island of the phone it must not take its touches. */
+    val windowTop get() = shape.top - lead
+    private val lead get() = if (shape.isUnder) minOf(dp(6), shape.top) else shape.top
 
     var onMoved: () -> Unit = {}
     var onTurned: () -> Unit = {}
@@ -249,6 +256,41 @@ class IslandView(
         stripMark.visibility = if (note.isAsked) VISIBLE else GONE
         stripPicture.visibility = if (note.isAsked) GONE else VISIBLE
 
+        this.note = note
+        buildSides(note)
+
+        sumText.textSize = 21f
+        measureCard()
+        // The sum is shown whole.
+        while (sumText.paint.measureText(note.sum) > sumText.measuredWidth && sumText.textSize > 11 * density) {
+            sumText.setTextSize(TypedValue.COMPLEX_UNIT_PX, sumText.textSize - density)
+            measureCard()
+        }
+        fit()
+    }
+
+    private lateinit var note: IslandNote
+
+    /** Goes under the island of the phone, which has come up meanwhile. */
+    fun moveTo(place: IslandShape) {
+        shape = place
+        card.setPadding(dp(16), place.cardPadding, dp(16), dp(12))
+        buildSides(note)
+        measureCard()
+        cardHeight = card.measuredHeight
+        stretching?.removeAllListeners()
+        stretching?.cancel()
+        categories.alpha = 1f
+        categories.translationY = 0f
+        drawnHeight = cardHeight.toFloat()
+        place()
+        onMoved()
+        if (!canMove()) return
+        alpha = 0f
+        animate().alpha(1f).setDuration(220).start()
+    }
+
+    private fun buildSides(note: IslandNote) {
         // A long sum goes without the name of the money, then in smaller letters: it is never rounded.
         val room = shape.widestSide - dp(20)
         stripSum.textSize = 14f
@@ -259,15 +301,6 @@ class IslandView(
         }
         smallWidth = shape.smallWidth(maxOf(stripWidth() + dp(20), dp(44)))
         strip.layoutParams = LayoutParams(smallWidth, shape.smallHeight, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-
-        sumText.textSize = 21f
-        measureCard()
-        // The sum is shown whole.
-        while (sumText.paint.measureText(note.sum) > sumText.measuredWidth && sumText.textSize > 11 * density) {
-            sumText.setTextSize(TypedValue.COMPLEX_UNIT_PX, sumText.textSize - density)
-            measureCard()
-        }
-        fit()
     }
 
     /** The card takes as much room as its words and buttons need. */
@@ -309,7 +342,7 @@ class IslandView(
         val place = LayoutParams(
             shape.cardWidth, maxOf(cardHeight, drawnHeight.toInt()) + slack, Gravity.TOP or Gravity.CENTER_HORIZONTAL
         )
-        place.topMargin = shape.top
+        place.topMargin = lead
         if (body.parent == null) addView(body, place) else body.layoutParams = place
         apply(level)
         if (size == Size.CARD) onMoved()

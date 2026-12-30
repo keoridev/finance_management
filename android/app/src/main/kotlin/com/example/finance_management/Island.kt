@@ -11,6 +11,8 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.hardware.display.DisplayManager
 import android.net.Uri
+import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -526,6 +528,7 @@ object Island {
         island.onMoved = {
             params.width = island.windowWidth
             params.height = island.windowHeight
+            params.y = island.windowTop
             if (island.isAttachedToWindow) {
                 runCatching { manager.updateViewLayout(island, params) }
             }
@@ -536,12 +539,13 @@ object Island {
         windows = manager
         view = island
         shown = payment
+        listenToMusic(app)
         island.post {
             if (inStatusBar && type != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
                 val place = IntArray(2)
                 island.getLocationOnScreen(place)
                 // Some phones keep windows of apps under the status bar: there is no camera to go around.
-                if (place[1] > 8 * app.resources.displayMetrics.density) {
+                if (place[1] - params.y > 8 * app.resources.displayMetrics.density) {
                     isPushedDown = true
                     remove(island)
                     createOverlayWindow(app, context, type, payment)
@@ -569,6 +573,7 @@ object Island {
             PixelFormat.TRANSLUCENT
         )
         params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        params.y = island.windowTop
         params.x = (island.shape.centerX - screenWidth(context) / 2f).toInt()
         params.title = "ARC Island"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -609,16 +614,48 @@ object Island {
 
     private fun number(context: Context, key: String) = (prefs(context).all[key] as? Number)?.toInt() ?: 0
 
+    private fun reasonOf(context: Context, hole: CameraHole?): String? =
+        PhoneIsland.reason(context, screenWidth(context), statusBar(context), hole?.width ?: 0)
+
+    /** The phone's own island has come up while ours is shown: ours goes under it and stays there. */
+    private fun makeRoom(island: IslandView) {
+        if (island.shape.isUnder || isPushedDown || island !== view) return
+        val shape = shapeOf(island.context, windows ?: return, true)
+        if (shape.isUnder) island.moveTo(shape)
+    }
+
+    private var music: AudioManager.AudioPlaybackCallback? = null
+
+    private fun listenToMusic(app: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || music != null) return
+        val listener = object : AudioManager.AudioPlaybackCallback() {
+            override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+                if (PhoneIsland.isPlaying(configs)) view?.let(::makeRoom)
+            }
+        }
+        music = listener
+        app.getSystemService(AudioManager::class.java).registerAudioPlaybackCallback(listener, main)
+    }
+
+    private fun stopListening(context: Context) {
+        val listener = music ?: return
+        music = null
+        context.getSystemService(AudioManager::class.java).unregisterAudioPlaybackCallback(listener)
+    }
+
     private fun shapeOf(context: Context, manager: WindowManager, inStatusBar: Boolean): IslandShape {
         val density = context.resources.displayMetrics.density
+        val hole = holeOf(cutoutOf(context, manager), statusBar(context))
+        val isTaken = inStatusBar && reasonOf(context, hole) != null
         return IslandShape.of(
             screenWidth = screenWidth(context),
             statusBar = statusBar(context),
-            hole = holeOf(cutoutOf(context, manager), statusBar(context)),
+            hole = hole,
             density = density,
             inStatusBar = inStatusBar,
             size = (number(context, KEY_HOLE) * density).toInt(),
-            shift = (number(context, KEY_SHIFT) * density).toInt()
+            shift = (number(context, KEY_SHIFT) * density).toInt(),
+            taken = if (isTaken) PhoneIsland.edge(screenWidth(context), statusBar(context), hole, density) else 0
         )
     }
 
@@ -662,6 +699,7 @@ object Island {
             add("screen ${screenWidth(context)}, density ${context.resources.displayMetrics.density}, status bar ${statusBar(context)}")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) add("cutout ${cutout?.boundingRects}, lens ${cutout?.let(::lensOf)}, used $hole")
             add("set by hand ${number(app, KEY_HOLE)} ${number(app, KEY_SHIFT)}, pushed down $isPushedDown")
+            add("camera taken by ${reasonOf(context, hole)}, windows ${PhoneIsland.systemWindows().map { it.toShortString() }}")
             add("service ${MBankScreenAccessibilityService.instance != null}, overlay ${Settings.canDrawOverlays(app)}")
             add("live ${isAndroidLiveOpen(app)}, hyper ${hyperFocusProtocol(app)}, vivo ${VivoIsland.isHere}")
             add("seen ${seen(app)}, refused ${prefs(app).getBoolean(KEY_REFUSED, false)}, phone ${isPhoneUsed(app)}")
@@ -669,11 +707,13 @@ object Island {
     }
 
     private fun turnToCard(island: IslandView) {
+        makeRoom(island)
         island.turnTo(IslandView.Size.CARD)
         rest(shrink, cardTime(island.context))
     }
 
     private fun turnToStrip(island: IslandView) {
+        makeRoom(island)
         island.turnTo(IslandView.Size.SMALL)
         rest(leave, if (shown?.isAsked == true) QUESTION_STRIP_MS else STRIP_MS)
     }
@@ -714,6 +754,7 @@ object Island {
         if (view === island) {
             main.removeCallbacks(shrink)
             main.removeCallbacks(leave)
+            stopListening(island.context)
             view = null
             windows = null
             shown = null

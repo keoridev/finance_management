@@ -13,11 +13,16 @@ class MBankNotificationListenerService : NotificationListenerService() {
 
         @Volatile
         var isListenerRunning = false
+
+        @Volatile
+        internal var instance: MBankNotificationListenerService? = null
+            private set
     }
 
     override fun onListenerConnected() {
         super.onListenerConnected()
         isListenerRunning = true
+        instance = this
         Log.i(TAG, "MBankNotificationListener connected")
         try {
             val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -30,6 +35,7 @@ class MBankNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         isListenerRunning = false
+        instance = null
         super.onListenerDisconnected()
     }
 
