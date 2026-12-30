@@ -145,7 +145,8 @@ object Island {
         "open" to isPhoneIslandOpen(context),
         "refused" to prefs(context).getBoolean(KEY_REFUSED, false),
         "canDraw" to canDraw(context),
-        "settings" to (phoneSettings(context) != null)
+        "settings" to (phoneSettings(context) != null),
+        "vivo" to VivoIsland.isHere
     )
 
     /** The page where live / focus notifications of the app are allowed, if the phone has one. */
@@ -184,7 +185,8 @@ object Island {
         isOpen = isPhoneIslandOpen(context) && !prefs(context).getBoolean(KEY_REFUSED, false),
         seen = seen(context),
         isGoogle = isGoogle,
-        canDraw = canDraw(context),
+        // vivo lets in only the apps it has approved: not without having been seen there.
+        canDraw = canDraw(context) || VivoIsland.isHere,
         isTrustedNative = isTrustedNative(context)
     )
 
@@ -215,7 +217,7 @@ object Island {
             val isInAndroidLive = Build.VERSION.SDK_INT >= 36 && isAndroidLiveOpen(app) &&
                 now.flags and Notification.FLAG_ONGOING_EVENT != 0
             val updated = when {
-                isInAndroidLive -> promoted(app, plain, payment.forIsland(app)).also { attachMaker(app, it, payment.forIsland(app)) }
+                isInAndroidLive -> promoted(app, plain, payment.forIsland(app)).also { attachMaker(app, it, payment.forIsland(app), isUpdate = true) }
                 hasMakerIsland(app) && now.flags and Notification.FLAG_ONGOING_EVENT != 0 ->
                     payment.notification(app)
                         .setOngoing(true)
@@ -223,7 +225,7 @@ object Island {
                         .setSilent(true)
                         .setTimeoutAfter(60_000)
                         .build()
-                        .also { attachMaker(app, it, payment.forIsland(app)) }
+                        .also { attachMaker(app, it, payment.forIsland(app), isUpdate = true) }
                 else -> plain
             }
             post(app, payment.id, updated)
@@ -350,6 +352,8 @@ object Island {
             // Undone or swiped away meanwhile: do not bring it back.
             val note = posted(app, id) ?: return
             if (note.flags and Notification.FLAG_ONGOING_EVENT != 0) {
+                // There the event ends when it is taken away; the usual notification stays.
+                if (VivoIsland.isHere) notifications(app).cancel(id)
                 post(app, id, now().notification(app).setOngoing(false).setAutoCancel(true).setSilent(true).build())
             }
         }
@@ -359,9 +363,9 @@ object Island {
     private fun hasMakerIsland(context: Context) = isHyperIslandOpen(context) || VivoIsland.isHere
 
     /** What the makers want in a notification besides the rules of Android. */
-    private fun attachMaker(app: Context, notification: Notification, note: IslandNote) {
+    private fun attachMaker(app: Context, notification: Notification, note: IslandNote, isUpdate: Boolean = false) {
         if (isHyperIslandOpen(app)) attachHyperIslandExtras(notification, note, hyperFocusProtocol(app))
-        if (VivoIsland.isHere) VivoIsland.attach(app, notification, note)
+        if (VivoIsland.isHere) VivoIsland.attach(app, notification, note, isUpdate)
     }
 
     /** Posts a notification for the island of Xiaomi or vivo and falls back if dropped. */
@@ -386,6 +390,8 @@ object Island {
         fun release() {
             val note = posted(app, id) ?: return
             if (note.flags and Notification.FLAG_ONGOING_EVENT != 0) {
+                // There the event ends when it is taken away; the usual notification stays.
+                if (VivoIsland.isHere) notifications(app).cancel(id)
                 post(app, id, now().notification(app).setOngoing(false).setAutoCancel(true).setSilent(true).build())
             }
         }
@@ -714,6 +720,8 @@ object Island {
 
     private fun turnToStrip(island: IslandView) {
         makeRoom(island)
+        // There is one island: having told its news, ours leaves the place to the phone's. A question waits.
+        if (island.shape.isUnder && shown?.isAsked != true) return hide()
         island.turnTo(IslandView.Size.SMALL)
         rest(leave, if (shown?.isAsked == true) QUESTION_STRIP_MS else STRIP_MS)
     }

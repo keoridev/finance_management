@@ -225,6 +225,8 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
           ? tr('Телефон не пускает туда ARC Finance, поэтому островок рисует само приложение')
           : _seen == true
           ? tr('Телефон пускает туда ARC Finance')
+          : _status?['vivo'] ?? false
+          ? tr('vivo пускает туда только приложения, которые одобрила сама. Пока ARC Finance нет в её списке, островок рисует приложение')
           : tr('Проверьте, пускает ли он ARC Finance. Большинство телефонов пускает только избранные приложения'),
       action: isAsking
           ? Row(
@@ -262,7 +264,7 @@ class _IslandScreenState extends State<IslandScreen> with WidgetsBindingObserver
               IslandPreview(isOn: _isOn),
               const SizedBox(height: 14),
               Text(
-                tr('Когда оплата из банка записалась, у камеры появится сумма. Нажмите, чтобы раскрыть, смахните вверх, чтобы убрать. Если место у камеры занято музыкой или звонком, он встанет ниже.'),
+                tr('Когда оплата из банка записалась, у камеры появится сумма. Нажмите, чтобы раскрыть, смахните вверх, чтобы убрать. Если место у камеры занято музыкой или звонком, он ненадолго появится ниже.'),
                 style: TextStyle(fontSize: 15, height: 1.45, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
