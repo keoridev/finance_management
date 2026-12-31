@@ -352,8 +352,8 @@ object Island {
             // Undone or swiped away meanwhile: do not bring it back.
             val note = posted(app, id) ?: return
             if (note.flags and Notification.FLAG_ONGOING_EVENT != 0) {
-                // There the event ends when it is taken away; the usual notification stays.
-                if (VivoIsland.isHere) notifications(app).cancel(id)
+                // The maker asks not to repeat its island as a usual notification: the payment is in the app.
+                if (VivoIsland.isHere) return notifications(app).cancel(id)
                 post(app, id, now().notification(app).setOngoing(false).setAutoCancel(true).setSilent(true).build())
             }
         }
@@ -390,8 +390,8 @@ object Island {
         fun release() {
             val note = posted(app, id) ?: return
             if (note.flags and Notification.FLAG_ONGOING_EVENT != 0) {
-                // There the event ends when it is taken away; the usual notification stays.
-                if (VivoIsland.isHere) notifications(app).cancel(id)
+                // The maker asks not to repeat its island as a usual notification: the payment is in the app.
+                if (VivoIsland.isHere) return notifications(app).cancel(id)
                 post(app, id, now().notification(app).setOngoing(false).setAutoCancel(true).setSilent(true).build())
             }
         }

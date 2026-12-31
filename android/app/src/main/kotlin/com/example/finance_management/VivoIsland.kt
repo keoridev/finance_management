@@ -29,6 +29,9 @@ internal object VivoIsland {
     /** In seconds, then the island goes back to what was there. */
     private const val SHOW_TIME = 10
 
+    /** A question waits longer, as long as the notification itself stays in place. */
+    private const val QUESTION_TIME = 24
+
     /** The card with a picture, two lines and one button. */
     private const val BASIC = 4
 
@@ -41,6 +44,7 @@ internal object VivoIsland {
         val open = notification.contentIntent
         // The first button of the notification: «Отменить», or the likeliest category.
         val button = notification.actions?.firstOrNull()
+        val time = if (note.isAsked) QUESTION_TIME else SHOW_TIME
         putInt("$N.operation", if (isUpdate) 1 else 0)
         // A refusal must leave the usual notification.
         putBoolean("$N.showNotify", true)
@@ -53,8 +57,9 @@ internal object VivoIsland {
         putParcelable("$N.clickResp", open)
         putBundle("$N.baseInfos", Bundle().apply {
             putParcelable("$N.baseInfos.icon", icon)
-            putCharSequence("$N.baseInfos.title", note.sum)
-            putCharSequence("$N.baseInfos.content", listOf(note.title, note.detail).filter { it.isNotEmpty() }.joinToString(". "))
+            // The maker asks to part the pieces of a line with this sign. The second line has no room for the shop.
+            putCharSequence("$N.baseInfos.title", listOf(note.sum, note.title).filter { it.isNotEmpty() }.joinToString("｜"))
+            putCharSequence("$N.baseInfos.content", note.detail)
             putInt("$N.baseInfos.subInfo", if (button == null) 1 else 2)
             putString("$N.baseInfos.subText", button?.title?.toString() ?: note.category?.name ?: note.title)
             button?.actionIntent?.let { putParcelable("$N.baseInfos.subInfoClickResp", it) }
@@ -70,7 +75,7 @@ internal object VivoIsland {
             putInt("$I.leftTemplate", 1)
             putInt("$I.rightTemplate", 4)
             putInt("$I.template", BASIC)
-            putInt("$I.showTime", SHOW_TIME)
+            putInt("$I.showTime", time)
             // A tap opens the card, a tap on the card opens the app.
             putInt("$I.islandClick", 0)
             putParcelable("$I.clickResp", open)
@@ -82,7 +87,7 @@ internal object VivoIsland {
             putInt("$N.capsule.state", 1)
             putParcelable("$N.capsule.icon", icon)
             putString("$N.capsule.content", note.sum)
-            putInt("$N.capsule.showTime", SHOW_TIME)
+            putInt("$N.capsule.showTime", time)
         })
     }
 }
