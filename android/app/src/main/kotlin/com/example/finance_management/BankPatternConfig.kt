@@ -62,8 +62,16 @@ object BankPatternConfig {
         Bank("MegaPay", packageWords = listOf("megapay"), senderWords = listOf("megapay", "мегапей"))
     )
 
-    /** Google Wallet reports a payment without naming the bank. */
-    private const val WALLET_PACKAGE = "com.google.android.apps.walletnfcrel"
+    /**
+     * Wallets that pay by touching the terminal. On most phones, those of Honor
+     * among them, it is Google Wallet; its messages may come from Google Play services.
+     */
+    private val TRUSTED_WALLETS = setOf(
+        "com.google.android.apps.walletnfcrel", "com.samsung.android.spay", "com.samsung.android.spaylite"
+    )
+    private const val PLAY_SERVICES = "com.google.android.gms"
+    /** Wallets of the makers. «Wallet» alone is not enough: those of cryptocurrencies are called so too. */
+    private val MAKER_WALLET = Regex("^com\\.(?:huawei|honor|hihonor|vivo|mipay|miui|xiaomi|coloros|heytap|finshell|oppo|oneplus)\\.(?:.*\\.)?wallet")
 
     fun bankByPackage(pkg: String): Bank? {
         val lower = pkg.lowercase(Locale.ROOT)
@@ -94,7 +102,11 @@ object BankPatternConfig {
 
     fun isBankApp(pkg: String): Boolean = bankByPackage(pkg) != null
 
-    fun isWallet(pkg: String): Boolean = pkg.lowercase(Locale.ROOT) == WALLET_PACKAGE
+    fun isTrustedWallet(pkg: String): Boolean = pkg.lowercase(Locale.ROOT) in TRUSTED_WALLETS
+
+    /** The rest are read only when they name the card. */
+    fun isWallet(pkg: String): Boolean =
+        isTrustedWallet(pkg) || pkg.lowercase(Locale.ROOT).let { it == PLAY_SERVICES || MAKER_WALLET.containsMatchIn(it) }
 
     fun isSmsApp(pkg: String): Boolean {
         val lower = pkg.lowercase(Locale.ROOT)
@@ -108,13 +120,14 @@ object BankPatternConfig {
 
     private val ACTION = Regex(
         "оплат|оплачен|покупк|списан|перевод|перевел|перевёл|пополнен|зачислен|поступ|снятие|снят[оаы]|(?:выдач[аи]|выдан[оы]?) наличн|внесен|withdrawal|(?<![a-z])atm(?![a-z])|банкомат|возврат|" +
-            "зарплат|заработн|төлөм|которул|толукталды|түштү|oplat|pokupk|spisan|perevod|popoln|zachisl|purchase|payment|paid"
+            "зарплат|заработн|төлөм|которул|толукталды|түштү|oplat|pokupk|spisan|perevod|popoln|zachisl|purchase|payment|paid|" +
+            "(?<![а-яё])приход(?![а-яё])|пришл[иоа]|получен[оы]?(?![а-яё])|вы получили|отправил|возвращ[её]н|credited|debited|received|refund|charged|sent you"
     )
     private val SECRET_CODE = Regex(
         "код подтвержд|код для|код:|кодуңуз|одноразов|никому не (?:сообщ|говор|показ)|смс-код|sms-код|otp|parol|пароль|verification code"
     )
     private val DECLINED = Regex(
-        "отклон[её]н|отказ|недостаточно средств|не удалось|не прошл|не выполнен|не провед[её]н|отмен[её]н|declined|insufficient"
+        "отклон[её]н|отказ|недостаточно средств|не удалось|не прошл|не выполнен|не провед[её]н|отмен[её]н|declined|insufficient|not completed|didn.t go through"
     )
     private val PROMO = Regex(
         "акци[яию]|скидк|розыгрыш|выигра|оформите|оформи |получите|получи |подключите|успейте|приглас|одобрен|предлага|" +
@@ -123,10 +136,19 @@ object BankPatternConfig {
 
     /** True for messages that name a sum but report no completed payment. */
     fun isNotAPayment(text: String): Boolean {
+        if (isSecretOrDeclined(text)) return true
+        if (!ACTION.containsMatchIn(text.lowercase(Locale.ROOT)) && !Money.findAll(text).any { it.sign != 0 }) return true
+        return isAdvert(text)
+    }
+
+    fun isSecretOrDeclined(text: String): Boolean {
         val lower = text.lowercase(Locale.ROOT)
-        if (SECRET_CODE.containsMatchIn(lower) || DECLINED.containsMatchIn(lower)) return true
-        if (!ACTION.containsMatchIn(lower) && !Money.findAll(text).any { it.sign != 0 }) return true
-        // A real message names the card or the balance. An advert does not.
+        return SECRET_CODE.containsMatchIn(lower) || DECLINED.containsMatchIn(lower)
+    }
+
+    /** A real message names the card or the balance. An advert does not. */
+    fun isAdvert(text: String): Boolean {
+        val lower = text.lowercase(Locale.ROOT)
         val hasAccount = BankScreenParser.maskOf(text) != null || BALANCE.containsMatchIn(lower)
         return PROMO.containsMatchIn(lower) && !hasAccount
     }
@@ -168,12 +190,14 @@ object BankPatternConfig {
 
     private val INCOME = Regex(
         "зарплат|заработн|(?:^|\\s)з/п|salary|аванс|вам перев|перевод от |перевели вам|входящ|возврат|vozvrat|" +
-            "поступил|поступлен|perevod ot|postupil|түштү"
+            "поступил|поступлен|perevod ot|postupil|түштү|(?<![а-яё])приход(?![а-яё])|(?:вам|к вам) приш|пришл[иоа] |вам отправ|отправил[аи]? вам|вы получили|получен[оы]?(?![а-яё])|" +
+            "возвращ[её]н|на ваш[уае]? (?:карт|сч[её]т|кошел)|зачислен[а-я]* (?:вам|на (?:карт|сч[её]т)(?![а-я]* получател))|" +
+            "credited|you received|you.ve received|refund|sent you"
     )
     private val EXPENSE = Regex(
         "оплат|покупк|списан|снятие|снят[оаы]|(?:выдач[аи]|выдан[оы]?) наличн|перевод клиент|перевод на |перевод отправлен|вы перевели|" +
             "пополнен[а-я]* (?:баланса|телефон|мобильн|номер|о!|megacom|мегаком|beeline|билайн)|" +
-            "oplat|pokupk|spisan|төлөм"
+            "oplat|pokupk|spisan|төлөм|debited|charged|зачислен[а-я]* (?:на сч[её]т |на карту )?получател"
     )
     private val TOP_UP = Regex("пополнен|зачислен|начислен|внесен|popoln|zachisl|толукталды|которулган")
 }

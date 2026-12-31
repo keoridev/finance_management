@@ -107,7 +107,7 @@ class TransactionDatabaseHelper(context: Context) :
 
 data class StoredTransaction(
     val id: Long = 0,
-    /** A name from [BankPatternConfig.BANKS], or null for Google Wallet. */
+    /** A name from [BankPatternConfig.BANKS], or null when a wallet does not say it. */
     val bank: String?,
     val packageName: String,
     val amount: Double,

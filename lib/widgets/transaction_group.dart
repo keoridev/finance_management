@@ -161,6 +161,8 @@ class TransactionGroup extends StatelessWidget {
       onDebt: (debt) => _debt(context, tx, debt),
       onDebts: (names, part) => controller.splitWithFriends(tx, names, part),
       onCategoryChanged: (id) => controller.updateTransactionCategory(tx.id, id),
+      accounts: tx.type == TransactionType.transfer ? const [] : controller.accounts,
+      onAccountChanged: (id) => controller.moveToAccount(tx.id, id),
       strayCount: (id) => controller.strayPayments(tx.id, id).length,
       onMoveStray: (id) => controller.moveStrayPayments(tx.id, id),
     );

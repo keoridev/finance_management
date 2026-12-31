@@ -58,46 +58,34 @@ class MBankNotificationListenerService : NotificationListenerService() {
             val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim() ?: ""
             if (title.isEmpty() && text.isEmpty() && bigText.isEmpty()) return
 
-            val isWallet = BankPatternConfig.isWallet(pkg)
-            // Any app may name a bank in its title, so only SMS are trusted by sender.
-            val bank = BankPatternConfig.bankByPackage(pkg)
-                ?: if (BankPatternConfig.isSmsApp(pkg)) BankPatternConfig.bankBySender(title) else null
-            if (bank == null && !isWallet) return
-
-            val body = if (bigText.contains(text)) bigText else listOf(text, bigText).filter { it.isNotEmpty() }.joinToString(". ")
-            // The title may hold the sum («−500 с») or the shop, not only the name of the bank.
-            val isNamed = title.isEmpty() || title in body || BankPatternConfig.bankBySender(title) != null
-            val message = if (isNamed) body else "$title. $body"
-            val balance = BankPatternConfig.balanceIn(message)
-            val digits = BankScreenParser.maskOf(message)
-
-            if (!isWallet && BankPatternConfig.isNotAPayment(message)) {
-                if (balance != null && BankPatternConfig.isBalanceMessage(message)) {
-                    BankBalanceStore.publish(this, bank!!.name, ScreenAccount(digits, balance), sbn.postTime)
-                }
-                return
+            val note = BankNote.read(pkg, title, text, bigText) ?: return
+            when (note.verdict) {
+                BankNote.Verdict.NOTHING -> return
+                BankNote.Verdict.UNCLEAR -> return MissedNotes.add(this, note, sbn.postTime)
+                BankNote.Verdict.BALANCE -> return publishBalance(note, sbn.postTime)
+                BankNote.Verdict.PAYMENT -> Unit
             }
-            val sum = BankPatternConfig.extractTransactionAmount(message) ?: return
-
+            val sum = note.sum ?: return
             val recorded = TransactionDeduplicationManager.getInstance(this).onPushNotificationCaptured(
                 packageName = pkg,
-                bank = bank?.name,
+                bank = note.bank,
                 amount = sum.amount,
                 currency = sum.currency,
-                // Google Wallet puts the shop into the title.
-                merchant = if (isWallet) title.ifEmpty { null } else null,
-                cardDigits = digits,
-                balanceAfter = balance,
-                body = message,
+                merchant = note.merchant,
+                cardDigits = note.digits,
+                balanceAfter = note.balance,
+                body = note.message,
                 timestamp = sbn.postTime,
-                isIncome = !isWallet && BankPatternConfig.isIncome(message, sum)
+                isIncome = note.isIncome
             )
             // The payment is known from another app, but the balance may be new.
-            if (recorded == null && balance != null && bank != null) {
-                BankBalanceStore.publish(this, bank.name, ScreenAccount(digits, balance), sbn.postTime)
-            }
+            if (recorded == null) publishBalance(note, sbn.postTime)
         } catch (e: Exception) {
             Log.e(TAG, "Error handling notification: ${e.message}", e)
         }
+    }
+
+    private fun publishBalance(note: BankNote, at: Long) {
+        BankBalanceStore.publish(this, note.bank ?: return, ScreenAccount(note.digits, note.balance ?: return), at)
     }
 }

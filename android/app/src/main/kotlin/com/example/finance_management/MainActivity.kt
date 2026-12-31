@@ -468,6 +468,13 @@ class MainActivity : FlutterActivity() {
                 "getBankScreenLog" -> {
                     result.success(ScreenReadLog.read(this))
                 }
+                "getMissedNotes" -> {
+                    result.success(MissedNotes.read(this))
+                }
+                "forgetMissedNote" -> {
+                    MissedNotes.remove(this, call.argument<String>("eventId").orEmpty())
+                    result.success(true)
+                }
                 "openAccessibilitySettings" -> {
                     openAccessibilitySettings()
                     result.success(true)

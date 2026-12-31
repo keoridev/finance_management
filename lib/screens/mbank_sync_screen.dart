@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/add_bank_account_modal.dart';
 import '../widgets/bank_reading_check.dart';
+import '../widgets/missed_notes_card.dart';
 import '../widgets/iphone_reading_guide.dart';
 import '../widgets/edit_account_modal.dart';
 import '../widgets/glass_container.dart';
@@ -32,6 +33,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
   String _accessibilityState = 'off';
   List<Map<String, dynamic>> _screenLog = const [];
   Set<String> _taughtBanks = const {};
+  List<Map<String, dynamic>> _missed = const [];
   bool _isListenerEnabled = false;
   bool _canDrawOverlays = false;
   List<Map<String, dynamic>> _pendingNotifications = [];
@@ -82,6 +84,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
     final accessibilityState = await WidgetLaunchService.getAccessibilityState();
     final screenLog = await WidgetLaunchService.getBankScreenLog();
     final taughtBanks = await WidgetLaunchService.getTaughtBanks();
+    final missed = await WidgetLaunchService.getMissedNotes();
     final listenerEnabled = await WidgetLaunchService.isNotificationListenerEnabled();
     final canDrawOverlays = await WidgetLaunchService.canDrawOverlays();
     final rawPending = await WidgetLaunchService.getPendingBankNotifications();
@@ -99,6 +102,7 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         _accessibilityState = accessibilityState;
         _screenLog = screenLog;
         _taughtBanks = taughtBanks;
+        _missed = missed;
         _isListenerEnabled = listenerEnabled;
         _canDrawOverlays = canDrawOverlays;
         _pendingNotifications = pendingList;
@@ -113,6 +117,24 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
         _parsedTestResult = parsed;
       });
     }
+  }
+
+  Future<void> _answerMissed(Map<String, dynamic> note, bool? isIncome) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = isIncome == null ? null : widget.controller.importBankEvent({...note, 'isIncome': isIncome});
+    // Without the rate of its currency it waits further.
+    final isWaiting = result?.outcome == BankEventOutcome.unknownRate;
+    if (!isWaiting) await WidgetLaunchService.forgetMissedNote('${note['eventId']}');
+    if (result != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            isWaiting ? tr('Нет курса этой валюты. Обновите курсы в настройках') : tr('Операция записана'),
+          ),
+        ),
+      );
+    }
+    await _checkPermissionAndPending();
   }
 
   Future<void> _importPendingNotifications() async {
@@ -250,8 +272,13 @@ class _MBankSyncScreenState extends State<MBankSyncScreen> with WidgetsBindingOb
             children: [
               if (_isIphone) const IphoneReadingGuide() else _buildPermissions(),
               const SizedBox(height: 16),
+              if (_missed.isNotEmpty) ...[
+                MissedNotesCard(notes: _missed, onAnswer: _answerMissed),
+                const SizedBox(height: 16),
+              ],
               if (!_isIphone) BankReadingCheck(
                 state: _accessibilityState,
+                missed: _missed,
                 log: _screenLog,
                 taughtBanks: _taughtBanks,
                 ownBanks: {

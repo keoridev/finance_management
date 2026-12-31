@@ -62,6 +62,7 @@ class BackupService extends ChangeNotifier {
     'arc_learned_merchants_v2',
     'arc_hidden_bank_accounts',
     'arc_joined_bank_events',
+    'arc_card_accounts',
     'arc_accent',
     'arc_second',
     'arc_ground',

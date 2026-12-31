@@ -102,12 +102,17 @@ class MBankParserService {
   static final RegExp _notTheSum = RegExp('комисси|кэшбэк|кешбэк|cashback|бонус|лимит|курс');
   static final RegExp _income = RegExp(
     r'зарплат|заработн\S* плат|(?:^|\s)з/п|salary|аванс|avans|вам перев|перевод от |перевели вам|входящ|возврат|vozvrat|'
-    'поступил|поступлен|perevod ot|postupil|түштү',
+    'поступил|поступлен|perevod ot|postupil|түштү|(?<![а-яё])приход(?![а-яё])|(?:вам|к вам) приш|пришл[иоа] |вам отправ|отправил[аи]? вам|'
+    'вы получили|получен[оы]?(?![а-яё])|возвращ[её]н|на ваш[уае]? (?:карт|сч[её]т|кошел)|'
+    'зачислен[а-я]* (?:вам|на (?:карт|сч[её]т)(?![а-я]* получател))|credited|you received|you.ve received|refund|sent you',
   );
+
+  /// Simbank tells that money came by a sum and the name of the sender: «🤑 5 с».
+  static final RegExp _came = RegExp(r'^\s*(?:🤑|💰|📥|➕)', unicode: true);
   static final RegExp _expense = RegExp(
     'оплат|покупк|списан|снятие|снят[оаы]|выдач[аи] наличн|выдан[оы]? наличн|перевод клиент|перевод на |перевод отправлен|вы перевели|'
     'пополнен[а-я]* (?:баланса|телефон|мобильн|номер|о!|megacom|мегаком|beeline|билайн)|'
-    'oplat|pokupk|spisan|төлөм',
+    'oplat|pokupk|spisan|төлөм|debited|charged|зачислен[а-я]* (?:на сч[её]т |на карту )?получател',
   );
   static final RegExp _topUp = RegExp('пополнен|зачислен|начислен|внесен|popoln|zachisl|толукталды|которулган');
   static final RegExp _salary = RegExp(r'зарплат|заработн\S* плат|(?:^|\s)з/п|salary|аванс|avans');
@@ -273,7 +278,7 @@ class MBankParserService {
 
   static bool _isIncome(String clean, _Sum sum) {
     final lower = clean.toLowerCase();
-    if (_income.hasMatch(lower)) return true;
+    if (_income.hasMatch(lower) || _came.hasMatch(clean)) return true;
     if (sum.sign != 0) return sum.sign > 0;
     return !_expense.hasMatch(lower) && _topUp.hasMatch(lower);
   }
@@ -348,7 +353,10 @@ class MBankParserService {
   static const Set<String> nameless = {'Входящий перевод', 'Исходящий перевод', 'Поступление', 'Платёж'};
 
   /// «Айбек Б.»
-  static final RegExp _person = RegExp(r'^[А-ЯЁA-Z][а-яёa-z]+(?: [А-ЯЁA-Z][а-яёa-z]+)? [А-ЯЁA-Z]\.?$');
+  static final RegExp _person = RegExp(r'^[А-ЯЁA-Z][а-яёa-z]+(?: [А-ЯЁA-Z][а-яёa-z]+)? [А-ЯЁA-Z]\.?(?: ?[А-ЯЁA-Z]\.?)?$');
+
+  /// The four last digits of the card named in [text].
+  static String? cardIn(String text) => _cardDigits.firstMatch(_clean(text))?.group(1);
 
   static String? _expenseCategory(String? name, String text) {
     if (name == null) return MerchantMemoryService.guessCategory(text);
@@ -373,7 +381,15 @@ class MBankParserService {
 
   static final RegExp _sender = RegExp('(?:^|\\s)(?:от|ot)\\s+($_name\\.?)(?=\\s*(?:[.,;:\\n\\d]|на сумму|\$))', caseSensitive: false);
 
-  static String? _senderIn(String text) => _valid(_sender.firstMatch(_clean(text))?.group(1));
+  /// «Мамбеткулов О.А.» or «Айбек Б.» on a line or in a sentence of its own.
+  static final RegExp _nameOnly = RegExp(
+    r'(?:^|\n|\. )\s*([А-ЯЁҮӨҢ][а-яёүөң]+(?: [А-ЯЁҮӨҢ][а-яёүөң]+)?(?: [А-ЯЁҮӨҢ]\.){1,2}|[А-ЯЁҮӨҢ][а-яёүөң]+ [А-ЯЁҮӨҢ]\.[А-ЯЁҮӨҢ]\.?)(?=\s|$|[,;])',
+  );
+
+  static String? _senderIn(String text) {
+    final clean = _clean(text);
+    return _valid(_sender.firstMatch(clean)?.group(1)) ?? _valid(_nameOnly.firstMatch(clean)?.group(1));
+  }
 
   static String? _merchantIn(String text) {
     final clean = _clean(text);

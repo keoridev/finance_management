@@ -15,6 +15,9 @@ class BankReadingCheck extends StatelessWidget {
   /// The last screens, newest first.
   final List<Map<String, dynamic>> log;
 
+  /// Notifications that could not be understood.
+  final List<Map<String, dynamic>> missed;
+
   /// Banks of the accounts in the app.
   final Set<String> ownBanks;
 
@@ -29,6 +32,7 @@ class BankReadingCheck extends StatelessWidget {
     super.key,
     required this.state,
     required this.log,
+    this.missed = const [],
     this.ownBanks = const {},
     this.taughtBanks = const {},
     this.onChanged,
@@ -153,17 +157,18 @@ class BankReadingCheck extends StatelessWidget {
     style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
   );
 
-  static String report(String state, List<Map<String, dynamic>> log) => [
+  static String report(String state, List<Map<String, dynamic>> log, [List<Map<String, dynamic>> missed = const []]) => [
     tr('Чтение экрана: {0}', [state]),
     for (final e in log) ...[
       '',
       '${e['bank']} (${e['package']}): ${e['result']}',
       ...(e['texts'] as List? ?? const []).map((t) => '| $t'),
     ],
+    for (final e in missed) ...['', tr('Уведомление {0}', ['${e['bank']}']), '| ${'${e['body']}'.replaceAll(RegExp(r'\d'), '0')}'],
   ].join('\n');
 
   Future<void> _showReport(BuildContext context) {
-    final text = report(state, log);
+    final text = report(state, log, missed);
     return showDialog<void>(
       context: context,
       builder: (dialog) => AlertDialog(

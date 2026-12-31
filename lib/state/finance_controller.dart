@@ -1126,6 +1126,66 @@ class FinanceController extends ChangeNotifier {
     return isDone;
   }
 
+  /// Moves a payment to the account it was really made from. The card named in
+  /// it belongs to that account from now on, and its other payments go along.
+  /// Returns how many of them did, or null when nothing was moved.
+  int? moveToAccount(String transactionId, String accountId) {
+    final tx = _transactions.where((t) => t.id == transactionId).firstOrNull;
+    if (tx == null || tx.type == TransactionType.transfer || getAccountById(accountId) == null) return null;
+    final card = _cardOf(tx);
+    _putOn(tx, accountId);
+    var moved = 0;
+    if (card != null) {
+      _cardAccounts[card] = accountId;
+      for (final other in _transactions.toList()) {
+        if (other.id == tx.id || other.accountId != tx.accountId || other.type == TransactionType.transfer) continue;
+        if (_cardOf(other) != card) continue;
+        _putOn(other, accountId);
+        moved++;
+      }
+    }
+    invalidateCapybaraHealthCache();
+    _saveToStorage();
+    notifyListeners();
+    return moved;
+  }
+
+  void _putOn(Transaction tx, String accountId) {
+    final index = _transactions.indexWhere((t) => t.id == tx.id);
+    if (index == -1 || tx.accountId == accountId) return;
+    final moved = tx.copyWith(accountId: accountId);
+    _shiftBalances(tx, -tx.amount);
+    _shiftBalances(moved, moved.amount);
+    _transactions[index] = moved;
+  }
+
+  /// The card named in the message of the bank.
+  static String? _cardOf(Transaction tx) =>
+      _isFromBank(tx) && tx.note != null ? MBankParserService.cardIn(tx.note!) : null;
+
+  /// Cards the person has put on an account: the digits and the account.
+  Map<String, String> _cardAccounts = {};
+  static const String _cardAccountsKey = 'arc_card_accounts';
+  static const String _walletRepairKey = 'arc_wallet_payments_repaired';
+
+  static final RegExp _walletCard = RegExp(r'с карты ([^.\n]{2,30}?)\s*[•*·]{2}\s?\d{4}');
+
+  /// Earlier versions put the payments of Google Wallet with an unknown card on
+  /// the first account, although the name of the card has the bank in it.
+  bool _repairWalletPayments() {
+    var isAny = false;
+    for (final tx in _transactions.toList()) {
+      if (tx.type != TransactionType.expense || !_isFromBank(tx)) continue;
+      final bank = Bank.of(_walletCard.firstMatch(tx.note ?? '')?.group(1));
+      if (bank == null || Bank.of(getAccountById(tx.accountId)?.bankName) == bank || _isBankHidden(bank)) continue;
+      final index = _findBankAccount(bank, _cardOf(tx), isPayment: true);
+      if (index == -1) continue;
+      _putOn(tx, _accounts[index].id);
+      isAny = true;
+    }
+    return isAny;
+  }
+
   /// Moves a transaction to another category and remembers it for this shop.
   bool updateTransactionCategory(String transactionId, String newCategoryId) {
     final idx = _transactions.indexWhere((t) => t.id == transactionId);
@@ -2191,6 +2251,7 @@ class FinanceController extends ChangeNotifier {
     await envelopes.load();
     await paymentWarnings.load();
 
+    var isWalletRepaired = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       _smartRoundUpEnabled = prefs.getBool('arc_smart_round_up_enabled') ??
@@ -2210,6 +2271,8 @@ class FinanceController extends ChangeNotifier {
       _hiddenAccounts = (prefs.getStringList(_hiddenAccountsKey) ?? []).toSet();
       _joinedBankEvents = (prefs.getStringList(_joinedKey) ?? []).toSet();
       _loadBankBalances(prefs);
+      _cardAccounts = Map<String, String>.from(jsonDecode(prefs.getString(_cardAccountsKey) ?? '{}') as Map);
+      isWalletRepaired = prefs.getBool(_walletRepairKey) ?? false;
       // Needed at once for queued payments in a foreign currency.
       _currencyRates = await NbkrRatesService.readCache();
       _dailyDisciplineSteps = prefs.getInt(_disciplineStepsKey) ?? 0;
@@ -2225,6 +2288,7 @@ class FinanceController extends ChangeNotifier {
     } catch (_) {}
 
     _isStorageLoaded = true;
+    if (!isWalletRepaired && _repairWalletPayments()) _saveToStorage();
     _giveClothes();
     paymentWarnings.update(_recurringPayments, _accounts);
     notifyListeners();
@@ -2593,9 +2657,12 @@ class FinanceController extends ChangeNotifier {
   /// one it meets. A bank or a card that is seen for the first time gets an
   /// account of its own, so that no bank changes the balance of another.
   int _findBankAccount(Bank? bank, String? digits, {required bool isPayment, double? balance}) {
+    // The person knows better, unless the bank is another one.
+    final told = isPayment ? _accounts.indexWhere((a) => a.id == _cardAccounts[digits]) : -1;
+    if (told != -1 && (bank == null || Bank.of(_accounts[told].bankName) == bank)) return told;
     if (bank == null) {
       if (!isPayment) return -1;
-      // Google Wallet names the card, but not the bank.
+      // A wallet names the card, but not always the bank.
       final byCard = digits == null ? -1 : _accounts.indexWhere((a) => a.lastDigits == digits);
       if (byCard != -1) return byCard;
       final primary = _accounts.indexWhere((a) => a.id == 'acc_mbank');
@@ -2945,6 +3012,8 @@ class FinanceController extends ChangeNotifier {
           jsonEncode({for (final e in _bankBalanceAt.entries) e.key: e.value.millisecondsSinceEpoch}),
         );
         await prefs.setString(_overspentKey, jsonEncode(_overspent));
+        await prefs.setString(_cardAccountsKey, jsonEncode(_cardAccounts));
+        await prefs.setBool(_walletRepairKey, true);
         await prefs.setInt(_disciplineStepsKey, _dailyDisciplineSteps);
         await prefs.setString(
           _disciplineDateKey,

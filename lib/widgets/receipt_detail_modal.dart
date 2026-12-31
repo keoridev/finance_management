@@ -38,6 +38,11 @@ class ReceiptDetailModal extends StatefulWidget {
   /// Says that the expense was cash taken from an ATM. Null when it cannot be.
   final VoidCallback? onWithdrawal;
 
+  /// The accounts to choose from. The callback returns how many other payments
+  /// of the same card went along, or null when nothing was moved.
+  final List<Account> accounts;
+  final int? Function(String accountId)? onAccountChanged;
+
   /// The debts this operation has begun or paid.
   final List<Debt> debts;
 
@@ -59,6 +64,8 @@ class ReceiptDetailModal extends StatefulWidget {
     this.onPhotoChanged,
     this.onDebts,
     this.onWithdrawal,
+    this.accounts = const [],
+    this.onAccountChanged,
     this.debts = const [],
     this.onDebt,
   });
@@ -78,6 +85,8 @@ class ReceiptDetailModal extends StatefulWidget {
     PhotoChanged? onPhotoChanged,
     DebtsOfFriends? onDebts,
     VoidCallback? onWithdrawal,
+    List<Account> accounts = const [],
+    int? Function(String accountId)? onAccountChanged,
     List<Debt> debts = const [],
     void Function(Debt? debt)? onDebt,
   }) {
@@ -100,6 +109,8 @@ class ReceiptDetailModal extends StatefulWidget {
         onPhotoChanged: onPhotoChanged,
         onDebts: onDebts,
         onWithdrawal: onWithdrawal,
+        accounts: accounts,
+        onAccountChanged: onAccountChanged,
         debts: debts,
         onDebt: onDebt,
       ),
@@ -118,6 +129,9 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
   bool _isWriting = false;
   late TransactionCategory? _category = widget.category;
   bool _isChoosingCategory = false;
+  late Account? _account = widget.account;
+  bool _isChoosingAccount = false;
+  int _movedWithCard = 0;
 
   /// Payments to the same shop to move after this one, and how many were moved.
   int _stray = 0;
@@ -189,7 +203,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
           _transaction.title,
           tr('Сумма: {0}', [_signedAmount]),
           tr('Дата: {0}', [_date]),
-          if (widget.account != null) tr('Счёт: {0}', [widget.account!.bankName]),
+          if (_account != null) tr('Счёт: {0}', [_account!.bankName]),
           if (_category != null) tr('Категория: {0}', [_category!.name]),
           if (_transaction.comment != null) tr('Комментарий: {0}', [_transaction.comment]),
         ].join('\n'),
@@ -243,7 +257,7 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
                 if (_isEditing) _buildAmountField() else _buildAmount(),
                 const SizedBox(height: 20),
                 _buildRow(tr('Дата'), _date),
-                _buildRow(tr('Счёт'), widget.account?.bankName ?? tr('Счёт удалён')),
+                _buildAccount(),
                 _buildCategory(),
                 _buildComment(),
                 if (note != null && note.isNotEmpty) _buildRow(tr('Источник'), CurrencyFormatter.masked(note)),
@@ -351,6 +365,82 @@ class _ReceiptDetailModalState extends State<ReceiptDetailModal> {
       _isChoosingCategory = false;
       _isCopied = false;
     });
+  }
+
+  /// Two cards of one bank differ only by the name.
+  String _nameOf(Account account) =>
+      widget.accounts.where((a) => a.bankName == account.bankName).length > 1 ? tr(account.name) : account.bankName;
+
+  void _chooseAccount(Account account) {
+    HapticFeedback.selectionClick();
+    var moved = 0;
+    if (account.id != _account?.id) {
+      final result = widget.onAccountChanged!(account.id);
+      if (result == null) return;
+      moved = result;
+    }
+    setState(() {
+      _movedWithCard = moved;
+      _account = account;
+      _isChoosingAccount = false;
+      _isCopied = false;
+    });
+  }
+
+  Widget _buildAccount() {
+    final account = _account;
+    final row = _buildRow(tr('Счёт'), account == null ? tr('Счёт удалён') : _nameOf(account));
+    if (widget.onAccountChanged == null || widget.accounts.every((a) => a.id == account?.id)) return row;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          child: InkWell(
+            onTap: () => setState(() => _isChoosingAccount = !_isChoosingAccount),
+            child: Row(
+              children: [
+                Expanded(child: row),
+                Text(
+                  _isChoosingAccount ? tr('Скрыть') : tr('Изменить'),
+                  style: TextStyle(fontSize: 14, color: AppColors.accentText),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_isChoosingAccount)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 10),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final a in widget.accounts)
+                  ActionChip(
+                    label: Text(_nameOf(a)),
+                    labelStyle: TextStyle(fontSize: 14, color: AppColors.textPrimary),
+                    backgroundColor: a.id == account?.id
+                        ? AppColors.primary.withValues(alpha: 0.28)
+                        : AppColors.surfaceElevated,
+                    side: BorderSide.none,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    onPressed: () => _chooseAccount(a),
+                  ),
+              ],
+            ),
+          )
+        else if (_movedWithCard > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              tr('Вместе с ней перенесено операций по этой карте: {0}', [_movedWithCard]),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _buildCategory() {

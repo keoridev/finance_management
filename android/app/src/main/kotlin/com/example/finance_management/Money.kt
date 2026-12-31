@@ -55,6 +55,13 @@ data class Money(
             )
         }.toList()
 
+        private val CODE_FIRST = Regex("$PREFIX\\s?$NUMBER(?=\\s|$)", RegexOption.IGNORE_CASE)
+
+        /** «ASIA 45-2 KGS 159.98»: the number of the shop before the currency is not the sum. */
+        fun codeFirst(text: String): Money? = CODE_FIRST.find(clean(text))?.let { match ->
+            number(match.groupValues[2])?.let { Money(it, currencyCode(match.groupValues[1]), 0, match.range.first, match.range.last + 1) }
+        }
+
         /** The whole text is a number, as in the field for the sum. */
         fun plainNumber(text: String): Double? =
             PLAIN_NUMBER.find(clean(text).trim())?.let { number(it.groupValues[1]) }

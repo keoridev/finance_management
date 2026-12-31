@@ -31,6 +31,11 @@ class TransactionTile extends StatelessWidget {
   final DebtsOfFriends? onDebts;
   final VoidCallback? onWithdrawal;
 
+  /// The accounts to choose from. The callback returns how many other payments
+  /// of the same card went along, or null when nothing was moved.
+  final List<Account> accounts;
+  final int? Function(String accountId)? onAccountChanged;
+
   /// The debts this operation has begun or paid.
   final List<Debt> debts;
 
@@ -64,6 +69,8 @@ class TransactionTile extends StatelessWidget {
     this.onPhotoChanged,
     this.onDebts,
     this.onWithdrawal,
+    this.accounts = const [],
+    this.onAccountChanged,
     this.debts = const [],
     this.onDebt,
     this.showDate = true,
@@ -186,6 +193,8 @@ class TransactionTile extends StatelessWidget {
               onPhotoChanged: onPhotoChanged,
               onDebts: onDebts,
               onWithdrawal: onWithdrawal,
+              accounts: accounts,
+              onAccountChanged: onAccountChanged,
               debts: debts,
               onDebt: onDebt,
             );

@@ -492,6 +492,24 @@ class WidgetLaunchService {
     }
   }
 
+  /// Notifications of banks with a sum but without a word on whether it came or
+  /// went, newest first. They are events for FinanceController.importBankEvent
+  /// that lack `isIncome`.
+  static Future<List<Map<String, dynamic>>> getMissedNotes() async {
+    try {
+      final list = jsonDecode(await _channel.invokeMethod<String>('getMissedNotes') ?? '[]') as List;
+      return [for (final e in list.whereType<Map>()) Map<String, dynamic>.from(e)];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> forgetMissedNote(String eventId) async {
+    try {
+      await _channel.invokeMethod('forgetMissedNote', {'eventId': eventId});
+    } catch (_) {}
+  }
+
   /// Remembers that the balance of [bank] stands between these two texts.
   static Future<bool> teachBalance(String bank, String above, String below) async {
     try {
